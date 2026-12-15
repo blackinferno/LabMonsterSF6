@@ -1,7 +1,8 @@
 param(
     [string]$Repo = "blackinferno/LabMonsterSF6",
     [switch]$SkipUpdateCheck,
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    [switch]$ShowCompletionReport
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,6 +29,99 @@ function Resolve-AppRoot([string]$ScriptRoot) {
         return $parent
     }
     throw "Could not resolve app root from script root: $ScriptRoot"
+}
+
+function New-UpdateRunContext([string]$AppRoot) {
+    $logDir = Join-Path $AppRoot "logs"
+    if (-not (Test-Path $logDir)) {
+        New-Item -Path $logDir -ItemType Directory -Force | Out-Null
+    }
+    $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+    return [ordered]@{
+        StartedAt = Get-Date
+        LogDir = $logDir
+        LogPath = Join-Path $logDir ("update_$stamp.log")
+        ReportPath = Join-Path $logDir "update_last_report.txt"
+        Status = "Started"
+        LocalVersion = ""
+        LatestVersion = ""
+        LatestTag = ""
+        Applied = $false
+        Error = ""
+        FilesCopied = 0
+        AssetsSynced = $false
+        IndexUpdated = $false
+        LauncherStaged = $false
+        ExeUpdated = $false
+    }
+}
+
+function Write-UpdateLog($Context, [string]$Message) {
+    $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
+    Write-Host $line
+    if ($Context -and $Context.LogPath) {
+        Add-Content -Path $Context.LogPath -Value $line -Encoding UTF8
+    }
+}
+
+function Write-UpdateWarning($Context, [string]$Message) {
+    $line = "[{0}] WARNING: {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
+    Write-Warning $Message
+    if ($Context -and $Context.LogPath) {
+        Add-Content -Path $Context.LogPath -Value $line -Encoding UTF8
+    }
+}
+
+function Write-UpdateReport($Context) {
+    if (-not $Context) { return }
+    $finished = Get-Date
+    $duration = [int][Math]::Round(($finished - $Context.StartedAt).TotalSeconds)
+    $lines = @(
+        "Lab Monster SF6 Update Report",
+        "Status: $($Context.Status)",
+        "Started: $($Context.StartedAt.ToString('yyyy-MM-dd HH:mm:ss'))",
+        "Finished: $($finished.ToString('yyyy-MM-dd HH:mm:ss'))",
+        "Duration: $duration sec",
+        "Local Version: $($Context.LocalVersion)",
+        "Latest Version: $($Context.LatestVersion)",
+        "Latest Tag: $($Context.LatestTag)",
+        "Applied Update: $($Context.Applied)",
+        "Assets Synced: $($Context.AssetsSynced)",
+        "Index Updated: $($Context.IndexUpdated)",
+        "Launcher Update Staged: $($Context.LauncherStaged)",
+        "Launcher EXE Updated: $($Context.ExeUpdated)",
+        "Files Copied/Updated: $($Context.FilesCopied)",
+        "Log: $($Context.LogPath)"
+    )
+    if ([string]$Context.Error) {
+        $lines += "Error: $($Context.Error)"
+    }
+    $text = ($lines -join [Environment]::NewLine)
+    Set-Content -Path $Context.ReportPath -Value $text -Encoding UTF8
+}
+
+function Show-UpdateCompletionPopup($Context) {
+    if (-not $Context) { return }
+    $report = ""
+    if ($Context.ReportPath -and (Test-Path $Context.ReportPath)) {
+        $report = Get-Content -Path $Context.ReportPath -Raw -ErrorAction SilentlyContinue
+    }
+    if (-not $report) {
+        $report = "Update finished. Report: $($Context.ReportPath)"
+    }
+    try {
+        Add-Type -AssemblyName PresentationFramework -ErrorAction Stop
+        [System.Windows.MessageBox]::Show($report, "Lab Monster SF6 Update", "OK", "Information") | Out-Null
+    }
+    catch {
+        try {
+            $shell = New-Object -ComObject WScript.Shell
+            [void]$shell.Popup($report, 0, "Lab Monster SF6 Update", 64)
+        }
+        catch {
+            Write-Host $report
+        }
+    }
 }
 
 function Parse-SemVer([string]$Value) {
@@ -104,22 +198,40 @@ function Get-LatestReleaseTag([string]$RepoName) {
     return $tag.Trim()
 }
 
-function Sync-DirectoryMirror([string]$SourceDir, [string]$TargetDir) {
+function Sync-DirectoryMirror([string]$SourceDir, [string]$TargetDir, $Context = $null) {
     if (-not (Test-Path $SourceDir)) {
         throw "Source directory missing: $SourceDir"
     }
     if (-not (Test-Path $TargetDir)) {
         New-Item -Path $TargetDir -ItemType Directory -Force | Out-Null
     }
-    & robocopy $SourceDir $TargetDir /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
+    $output = & robocopy $SourceDir $TargetDir /MIR /R:2 /W:1 /NP 2>&1
     $code = $LASTEXITCODE
+    if ($Context) {
+        foreach ($line in $output) {
+            if ([string]$line) {
+                Add-Content -Path $Context.LogPath -Value ([string]$line) -Encoding UTF8
+            }
+        }
+        $copied = 0
+        foreach ($line in $output) {
+            $text = [string]$line
+            if ($text -match "^\s*Files\s*:\s+(.+)$") {
+                $columns = $matches[1] -split "\s+"
+                if ($columns.Length -ge 2) {
+                    [void][int]::TryParse($columns[1], [ref]$copied)
+                }
+            }
+        }
+        $Context.FilesCopied = [int]$Context.FilesCopied + $copied
+    }
     if ($code -ge 8) {
         throw "robocopy failed with exit code $code while syncing '$SourceDir' -> '$TargetDir'."
     }
 }
 
-function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
-    Write-Host "[update] Downloading $Tag ..."
+function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot, $Context = $null) {
+    Write-UpdateLog $Context "[update] Downloading $Tag ..."
     $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("labmonster_update_" + [guid]::NewGuid().ToString("N"))
     $zipPath = Join-Path $tmpRoot "release.zip"
     $extractDir = Join-Path $tmpRoot "extract"
@@ -128,8 +240,11 @@ function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
 
     try {
         $zipUrl = "https://github.com/$RepoName/archive/refs/tags/$Tag.zip"
+        Write-UpdateLog $Context "[update] Download URL: $zipUrl"
         Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -TimeoutSec 120
+        Write-UpdateLog $Context "[update] Downloaded archive: $zipPath"
         Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+        Write-UpdateLog $Context "[update] Extracted archive: $extractDir"
 
         $runtimeDir = Get-ChildItem -Path $extractDir -Recurse -Directory -Filter "sf6_viewer_unified" |
             Select-Object -First 1
@@ -140,7 +255,8 @@ function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
         $srcRoot = $runtimeDir.FullName
         $srcAssets = Join-Path $srcRoot "assets"
         $dstAssets = Join-Path $AppRoot "assets"
-        Sync-DirectoryMirror -SourceDir $srcAssets -TargetDir $dstAssets
+        Sync-DirectoryMirror -SourceDir $srcAssets -TargetDir $dstAssets -Context $Context
+        if ($Context) { $Context.AssetsSynced = $true }
 
         $srcIndex = Join-Path $srcRoot "index.html"
         $dstIndex = Join-Path $AppRoot "index.html"
@@ -148,6 +264,10 @@ function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
             throw "Downloaded package is missing index.html"
         }
         Copy-Item -Path $srcIndex -Destination $dstIndex -Force
+        if ($Context) {
+            $Context.IndexUpdated = $true
+            $Context.FilesCopied = [int]$Context.FilesCopied + 1
+        }
 
         $srcLauncherDir = Join-Path $srcRoot "launcher"
         $dstLauncherDir = Join-Path $AppRoot "launcher"
@@ -159,12 +279,20 @@ function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
             if (Test-Path $srcPs) {
                 $dstPs = Join-Path $dstLauncherDir "Start_LabMonster.ps1.new"
                 Copy-Item -Path $srcPs -Destination $dstPs -Force
+                if ($Context) {
+                    $Context.LauncherStaged = $true
+                    $Context.FilesCopied = [int]$Context.FilesCopied + 1
+                }
             }
             $srcUpdateBat = Join-Path $srcLauncherDir "Update_LabMonster.bat"
             if (Test-Path $srcUpdateBat) {
                 # Stage updater BAT as .new to avoid replacing a currently running batch file.
                 $dstUpdateBat = Join-Path $dstLauncherDir "Update_LabMonster.bat.new"
                 Copy-Item -Path $srcUpdateBat -Destination $dstUpdateBat -Force
+                if ($Context) {
+                    $Context.LauncherStaged = $true
+                    $Context.FilesCopied = [int]$Context.FilesCopied + 1
+                }
             }
         }
         else {
@@ -173,25 +301,42 @@ function Apply-Update([string]$RepoName, [string]$Tag, [string]$AppRoot) {
             if (Test-Path $srcPsLegacy) {
                 $dstPs = Join-Path $dstLauncherDir "Start_LabMonster.ps1.new"
                 Copy-Item -Path $srcPsLegacy -Destination $dstPs -Force
+                if ($Context) {
+                    $Context.LauncherStaged = $true
+                    $Context.FilesCopied = [int]$Context.FilesCopied + 1
+                }
             }
             $srcUpdateBatLegacy = Join-Path $srcRoot "Update_LabMonster.bat"
             if (Test-Path $srcUpdateBatLegacy) {
                 # Stage updater BAT as .new to avoid replacing a currently running batch file.
                 $dstUpdateBat = Join-Path $dstLauncherDir "Update_LabMonster.bat.new"
                 Copy-Item -Path $srcUpdateBatLegacy -Destination $dstUpdateBat -Force
+                if ($Context) {
+                    $Context.LauncherStaged = $true
+                    $Context.FilesCopied = [int]$Context.FilesCopied + 1
+                }
             }
         }
         $srcExe = Join-Path $srcRoot "Start_LabMonster.exe"
         if (Test-Path $srcExe) {
             $dstExe = Join-Path $AppRoot "Start_LabMonster.exe"
             Copy-Item -Path $srcExe -Destination $dstExe -Force
+            if ($Context) {
+                $Context.ExeUpdated = $true
+                $Context.FilesCopied = [int]$Context.FilesCopied + 1
+            }
         }
 
-        Write-Host "[update] Update applied: $Tag"
+        if ($Context) {
+            $Context.Applied = $true
+            $Context.Status = "Updated"
+        }
+        Write-UpdateLog $Context "[update] Update applied: $Tag"
     }
     finally {
         if (Test-Path $tmpRoot) {
             Remove-Item -Path $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
+            Write-UpdateLog $Context "[update] Cleaned temp folder: $tmpRoot"
         }
     }
 }
@@ -225,6 +370,7 @@ function Finalize-LauncherSelfUpdate([string]$ScriptRoot) {
 
 $scriptRoot = Get-ScriptRoot
 $appRoot = Resolve-AppRoot -ScriptRoot $scriptRoot
+$updateContext = New-UpdateRunContext -AppRoot $appRoot
 $indexPath = Join-Path $appRoot "index.html"
 if (-not (Test-Path $indexPath)) {
     throw "index.html not found: $indexPath"
@@ -233,25 +379,44 @@ if (-not (Test-Path $indexPath)) {
 Finalize-LauncherSelfUpdate -ScriptRoot $scriptRoot
 
 try {
+    Write-UpdateLog $updateContext "[update] App root: $appRoot"
+    Write-UpdateLog $updateContext "[update] Log file: $($updateContext.LogPath)"
     if (-not $SkipUpdateCheck) {
         $localVersion = Get-LocalVersion -AppRoot $appRoot
         $latestTag = Get-LatestReleaseTag -RepoName $Repo
         $latestVersion = ($latestTag -replace "^[vV]", "")
+        $updateContext.LocalVersion = $localVersion
+        $updateContext.LatestVersion = $latestVersion
+        $updateContext.LatestTag = $latestTag
 
-        Write-Host "[update] Local version: $localVersion"
-        Write-Host "[update] Latest version: $latestVersion ($latestTag)"
+        Write-UpdateLog $updateContext "[update] Local version: $localVersion"
+        Write-UpdateLog $updateContext "[update] Latest version: $latestVersion ($latestTag)"
 
         if ((Compare-SemVer $latestVersion $localVersion) -gt 0) {
-            Apply-Update -RepoName $Repo -Tag $latestTag -AppRoot $appRoot
+            Apply-Update -RepoName $Repo -Tag $latestTag -AppRoot $appRoot -Context $updateContext
         }
         else {
-            Write-Host "[update] Already up to date."
+            $updateContext.Status = "Already up to date"
+            Write-UpdateLog $updateContext "[update] Already up to date."
         }
+    }
+    else {
+        $updateContext.Status = "Skipped"
+        Write-UpdateLog $updateContext "[update] Update check skipped."
     }
 }
 catch {
-    Write-Warning ("Update check failed: " + $_.Exception.Message)
-    Write-Warning "Starting current local version."
+    $updateContext.Status = "Failed"
+    $updateContext.Error = $_.Exception.Message
+    Write-UpdateWarning $updateContext ("Update check failed: " + $_.Exception.Message)
+    Write-UpdateWarning $updateContext "Starting current local version."
+}
+finally {
+    Write-UpdateReport $updateContext
+    Write-UpdateLog $updateContext "[update] Report file: $($updateContext.ReportPath)"
+    if ($ShowCompletionReport) {
+        Show-UpdateCompletionPopup $updateContext
+    }
 }
 
 if (-not $NoLaunch) {

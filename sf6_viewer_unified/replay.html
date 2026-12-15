@@ -1,0 +1,766 @@
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lm-release-url" content="https://github.com/blackinferno/LabMonsterSF6/releases/latest">
+<title>Lab Monster SF6 — Replay</title>
+<link rel="icon" type="image/png" href="assets/images/misc/LabMonster_fav.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261214-1800">
+<link rel="stylesheet" href="assets/css/combo_view.css?v=20261215-2300">
+<link rel="stylesheet" href="assets/css/replay.css?v=20261216-0330">
+</head>
+<body data-theme="dark" data-lang="jp" data-version="1.0.9">
+<header id="mainHeader" class="site-header">
+  <div class="site-header-inner">
+    <div class="site-brand">
+      <a class="site-logo" href="index.html" aria-label="Lab Monster SF6 Home"><img src="assets/images/misc/lab_monster_header.png" alt="Lab Monster SF6"></a>
+    </div>
+    <p class="header-title">Replay</p>
+    <nav class="site-nav" aria-label="Theme toggle">
+      <div class="lang-toggle" role="group" aria-label="Language select">
+        <button type="button" class="lang-btn active" data-lang="jp">JP</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <label class="theme-toggle">
+        <span class="theme-toggle-label">DARK</span>
+        <span class="theme-toggle-track"> <input type="checkbox" id="themeToggle" aria-label="Toggle light theme" /> <span class="theme-toggle-thumb"></span> </span>
+        <span class="theme-toggle-label">LIGHT</span>
+      </label>
+    </nav>
+  </div>
+</header>
+<div class="site-wrapper">
+<main class="site-main replay-main">
+<section class="app-tabs" role="tablist" aria-label="Mode select">
+  <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.combo">COMBO LIST</a>
+  <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.frame">FRAME DATA</a>
+  <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO TREE</a>
+  <span class="app-tab active" role="tab" aria-selected="true" aria-current="page">REPLAY</span>
+  <div class="app-tools">
+    <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
+    <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
+    <a href="https://discord.gg/sffdxpGmDs" id="appDiscordLink" class="header-donate-btn header-donate-discord" target="_blank" rel="noopener noreferrer" aria-label="Discord" title="Discord"><img src="assets/images/misc/icon_discord.svg" alt=""></a>
+    <a href="https://buymeacoffee.com/marshial" id="appDonateBmc" class="header-donate-btn header-donate-bmc" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee" title="Buy Me a Coffee"><img src="assets/images/misc/icon_bmc.svg" alt=""></a>
+    <a href="https://www.patreon.com/cw/MarshialLaw" id="appDonatePatreon" class="header-donate-btn header-donate-patreon" target="_blank" rel="noopener noreferrer" aria-label="Patreon" title="Patreon"><img src="assets/images/misc/icon_patreon.svg" alt=""></a>
+    <a href="https://ko-fi.com/marshiallaw" id="appDonateKofi" class="header-donate-btn header-donate-kofi" target="_blank" rel="noopener noreferrer" aria-label="Ko-fi" title="Ko-fi"><img src="assets/images/misc/icon_kofi.svg" alt=""></a>
+  </div>
+</section>
+
+<div id="toolbar">
+  <span class="spacer"></span>
+  <button id="btn-review" title="Open the match review. Esc or click outside closes" aria-expanded="false" aria-controls="review-drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg>Review</button>
+  <button id="btn-ai-export" title="Export evidence pack for AI review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>AI Export</button>
+  <button id="btn-ai-load" title="Load AI review zip / JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>AI Load</button><input id="ai-file-input" type="file" accept=".zip,.json,application/zip,application/json" hidden>
+  <button id="btn-reset" title="Reset layout proportions">Reset layout</button>
+  <button type="button" class="tutorial-flow-trigger replay-help" data-help-open="library" title="Replay guide" aria-label="Replay guide">?</button>
+</div>
+
+<main id="layout">
+  <!-- Library -->
+  <aside id="library" class="panel">
+    <div class="lib-head"><h2>SAVED REPLAYS</h2><span id="lib-count"></span></div>
+    <input id="lib-search" type="search" aria-label="Search replays" placeholder="Search replays…" autocomplete="off">
+    <div class="lib-filter-bar">
+      <button id="lib-filter-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="lib-filter-modal">ADVANCED SEARCH<span id="lib-filter-count" hidden></span></button>
+      <button id="lib-filter-clear" type="button" hidden>Clear</button>
+    </div>
+    <div id="lib-filter-modal" class="lib-filter-modal" hidden>
+      <div class="lib-filter-dialog" role="dialog" aria-modal="true" aria-labelledby="lib-filter-title">
+        <div class="lib-filter-head"><h3 id="lib-filter-title">ADVANCED SEARCH</h3><div class="lib-filter-head-actions"><button type="button" class="header-help-btn tutorial-flow-trigger sec-help" data-help-open="library" title="Library guide" aria-label="Library guide">?</button><button id="lib-filter-close" type="button" aria-label="Close advanced search">×</button></div></div>
+        <div class="lib-filter-search-grid">
+          <label class="lib-filter-range-row"><span>Replay ID</span><div><input type="search" data-lib-range="idSearch" aria-label="Replay ID" placeholder="Replay ID…" autocomplete="off" spellcheck="false"></div></label>
+          <label class="lib-filter-range-row"><span>P1 Player</span><div><input type="search" data-lib-range="p1Name" aria-label="P1 player name" placeholder="Player name…" autocomplete="off"></div></label>
+          <label class="lib-filter-range-row"><span>P2 Player</span><div><input type="search" data-lib-range="p2Name" aria-label="P2 player name" placeholder="Player name…" autocomplete="off"></div></label>
+        </div>
+        <div class="lib-filter-options">
+          <div class="lib-filter-group wide"><span class="lib-filter-label">P1 Character</span><div class="lib-filter-checks scroll" data-lib-filter-group="p1Char"></div></div>
+          <div class="lib-filter-group wide"><span class="lib-filter-label">P2 Character</span><div class="lib-filter-checks scroll" data-lib-filter-group="p2Char"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">P1 Rank</span><div class="lib-filter-checks" data-lib-filter-group="p1Rank"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">P2 Rank</span><div class="lib-filter-checks" data-lib-filter-group="p2Rank"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">P1 Control</span><div class="lib-filter-checks" data-lib-filter-group="p1Control"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">P2 Control</span><div class="lib-filter-checks" data-lib-filter-group="p2Control"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">Match Type</span><div class="lib-filter-checks" data-lib-filter-group="battle"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">Score (P1–P2)</span><div class="lib-filter-checks" data-lib-filter-group="score"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">Rounds</span><div class="lib-filter-checks" data-lib-filter-group="rounds"></div></div>
+          <div class="lib-filter-group"><span class="lib-filter-label">Win condition (any round)</span><div class="lib-filter-checks" data-lib-filter-group="win"></div></div>
+          <div class="lib-filter-group wide"><span class="lib-filter-label">Flags</span><div class="lib-filter-checks" data-lib-filter-group="flags"></div></div>
+        </div>
+        <details class="lib-filter-ranges" open>
+          <summary>Ranges</summary>
+          <div class="lib-filter-range-grid">
+            <div class="lib-filter-range-row"><span>Date</span><div><input type="date" data-lib-range="dateFrom" aria-label="Date from"><em>–</em><input type="date" data-lib-range="dateTo" aria-label="Date to"></div></div>
+            <div class="lib-filter-range-row"><span>MR (either)</span><div><input type="number" min="0" inputmode="numeric" placeholder="Min" data-lib-range="mrMin" aria-label="MR minimum"><em>–</em><input type="number" min="0" inputmode="numeric" placeholder="Max" data-lib-range="mrMax" aria-label="MR maximum"></div></div>
+            <div class="lib-filter-range-row"><span>LP (either)</span><div><input type="number" min="0" inputmode="numeric" placeholder="Min" data-lib-range="lpMin" aria-label="LP minimum"><em>–</em><input type="number" min="0" inputmode="numeric" placeholder="Max" data-lib-range="lpMax" aria-label="LP maximum"></div></div>
+          </div>
+        </details>
+        <div class="lib-filter-foot">
+          <button id="lib-filter-clear2" type="button">Clear all</button>
+          <span class="lib-filter-note">Within a group: OR · Across groups: AND</span>
+          <button id="lib-filter-show" type="button">Show replays</button>
+        </div>
+      </div>
+    </div>
+    <label class="lib-sort">SORT
+      <select id="lib-sort" aria-label="Sort replays">
+        <option value="date-desc">Date · newest</option>
+        <option value="date-asc">Date · oldest</option>
+        <option value="fav-first">Favorites first</option>
+        <option value="fav-only">Favorites only</option>
+        <option value="char-az">Character A–Z</option>
+      </select>
+    </label>
+    <div id="lib-list" tabindex="0"></div>
+    <div class="lib-foot">
+      <button id="btn-load" class="load-btn" title="Load replay files" aria-label="Load replay files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Load file</button>
+      <button id="btn-load-folder" title="Load a folder of captures" aria-label="Load a folder of captures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Load folder</button>
+      <button id="btn-reload" title="Reload replay library" aria-label="Reload replay library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg></button>
+    </div>
+    <div class="libstatus" id="import-status" role="status">No replays loaded — import LabMonsterCapture <code>replay_*.json</code> files.</div>
+    <input id="file-input" type="file" accept=".json,application/json" multiple hidden>
+    <input id="folder-input" type="file" webkitdirectory hidden>
+    <div id="drop-overlay" hidden><div class="dropbox">Drop replay JSON files<small>replay_*.json captures</small></div></div>
+  </aside>
+
+  <div class="splitter" data-split="library" title="Drag to resize"></div>
+
+  <!-- Center -->
+  <section id="center">
+    <div class="portrait-panel p1" aria-hidden="true"><img class="replay-portrait" id="portrait-p1" alt=""></div>
+    <div class="portrait-panel p2" aria-hidden="true"><img class="replay-portrait" id="portrait-p2" alt=""></div>
+    <div id="stage-row">
+      <div class="rail p1" id="rail-p1"><div class="rail-head p1">P1</div><div class="rail-rows"></div></div>
+
+      <div id="stage-col">
+        <div id="hud"><div class="hudtop">
+          <div class="hud-side left">
+            <div class="hud-name"><span class="char p1" id="hud-char-p1">—</span><span class="badges" id="hud-badges-p1"></span><span class="hud-player" id="hud-player-p1"></span><span class="hud-rank" id="hud-rank-p1"></span></div>
+            <div class="win-slots l" id="win-slots-p1"></div><div class="gauge hp"><div class="fill white" id="hp-white-p1"></div><div class="fill" id="hp-p1"></div><span class="hp-num" id="hp-num-p1"></span></div>
+            <div class="drive-wrap"><span class="stock" id="stock-p1" title="Stock"></span><div class="gauge drive" id="drive-p1"></div></div>
+          </div>
+          <div class="hudcenter"><span id="hud-replay-id" title="Click to copy replay ID"></span><div id="timer">99</div></div>
+          <div class="hud-side right">
+            <div class="hud-name"><span class="char p2" id="hud-char-p2">—</span><span class="badges" id="hud-badges-p2"></span><span class="hud-player" id="hud-player-p2"></span><span class="hud-rank" id="hud-rank-p2"></span></div>
+            <div class="win-slots r" id="win-slots-p2"></div><div class="gauge hp"><div class="fill white" id="hp-white-p2"></div><div class="fill" id="hp-p2"></div><span class="hp-num" id="hp-num-p2"></span></div>
+            <div class="drive-wrap"><span class="stock" id="stock-p2" title="Stock"></span><div class="gauge drive" id="drive-p2"></div></div>
+          </div>
+        </div></div>
+
+        <div id="stage"><div id="event-band-p1" class="event-band p1" hidden></div><div id="event-band-p2" class="event-band p2" hidden></div><div id="install-band-p1" class="install-band p1" hidden>INSTALL</div><div id="install-band-p2" class="install-band p2" hidden>INSTALL</div><div id="hit-label-p1" class="hit-label p1" hidden></div><div id="hit-label-p2" class="hit-label p2" hidden></div>
+          <div id="floor"></div><div class="shadow" id="shadow-p1"></div><div class="shadow" id="shadow-p2"></div>
+          <div class="fighter p1" id="fighter-p1"></div>
+          <div class="fighter p2" id="fighter-p2"></div>
+          <div class="readout" id="readout-p1"></div><div class="readout" id="readout-p2"></div>
+          <div id="projectiles"></div>
+          <div id="round-end-band" hidden></div>
+          <div id="stage-empty">
+            <p>Load <code>replay_*.json</code> captures,<br>or use <b>Load</b> in the library.</p>
+            <p class="dim">Files stay on this machine — nothing is uploaded.</p>
+          </div>
+        </div>
+
+        <div id="video-mock" hidden><video id="video-el" controls playsinline></video><iframe id="video-frame" hidden allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Embedded video"></iframe>
+          <div id="video-empty"><b>No video loaded</b><span>Choose a video file, or paste a YouTube / Vimeo / Twitch / mp4 URL below.</span><span class="dim">Sync point: round clock 99→98 · transport not yet linked</span></div>
+          <div class="video-bar"><input id="video-url" type="url" placeholder="YouTube / Vimeo / Twitch / mp4 URL" aria-label="Video URL">
+          <label class="video-file">File<input id="video-file" type="file" accept="video/*" hidden></label>
+          <button id="video-load" type="button">Load</button>
+          <span class="video-note">Transport drives the video · timeline stays clickable for clock lookup</span></div></div>
+        <div id="overlap-pill" title="Fighter overlap display"><span class="ovlab">OVERLAP</span><button data-ovl="layer" class="on">Layer</button><button data-ovl="stack">Stack labels</button><button data-ovl="spread">Spread</button></div>
+        <div id="sa-row">
+          <div class="sa left"><div class="sa-bar"><div class="fill" id="sa-p1"></div><span id="sa-num-p1">0%</span></div><b id="sa-stock-p1">0</b></div>
+          <div class="sa right"><div class="sa-bar"><div class="fill" id="sa-p2"></div><span id="sa-num-p2">0%</span></div><b id="sa-stock-p2">0</b></div>
+        </div>
+      </div>
+
+      <div class="rail p2" id="rail-p2"><div class="rail-head p2">P2</div><div class="rail-rows"></div></div>
+    </div>
+    <div id="framemeter-shell">
+      <div id="framemeter"><div id="fm-comment-lane"></div>
+        <div class="fm-row"><span class="fm-label p1" id="fm-label-p1">P1</span><canvas id="fm-p1" height="18" role="img" aria-label="P1 frame meter" title="Frame meter — drag to scrub, right-click to comment"></canvas></div>
+        <div class="fm-row"><span class="fm-label p2" id="fm-label-p2">P2</span><canvas id="fm-p2" height="18" role="img" aria-label="P2 frame meter" title="Frame meter — drag to scrub, right-click to comment"></canvas></div>
+      </div>
+    </div>
+
+    <div id="detail-strip">
+      <div class="detail-left"><div id="detail-headline">Import a replay to begin</div></div>
+      <div class="detail-right" id="detail-desc"></div>
+    </div>
+
+    <div id="controls">
+      <div class="ctl-left"><div id="round-toggle"></div></div>
+      <div class="ctl-group">
+        <button id="ctl-prev-moment" title="Previous key moment" aria-label="Previous key moment"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.5v13L9.5 12z"/></svg></button>
+        <button id="ctl-back5" title="Back 5s" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5.5v13L3.5 12z"/><path d="M20.5 5.5v13L13 12z"/></svg></button>
+        <button id="ctl-step-back" title="Step −1f" aria-label="Step back 1 frame"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 12l9-6v12zM16.5 5H19v14h-2.5z"/></svg></button>
+        <button id="ctl-play" title="Play / pause (Space)" aria-label="Play" data-state="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button id="ctl-step-fwd" title="Step +1f" aria-label="Step forward 1 frame"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 5h2.5v14H5zM10 6l9 6-9 6z"/></svg></button>
+        <button id="ctl-fwd5" title="Forward 5s" aria-label="Forward 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.5v13l7.5-6.5z"/><path d="M3.5 5.5v13L11 12z"/></svg></button>
+        <button id="ctl-next-moment" title="Next key moment" aria-label="Next key moment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5v13l9.5-6.5z"/><rect x="16.4" y="5" width="2.6" height="14" rx="1"/></svg></button>
+        <select id="ctl-speed" title="Playback speed">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+      </div>
+      <div class="ctl-right">
+        <button id="video-toggle" type="button" title="Video view">VIDEO</button>
+      </div>
+    </div>
+
+    <div class="hsplitter" data-split="stage" title="Drag to resize stage"></div>
+    <section id="timeline-section">
+      <div class="tl-head">
+        <h3>TIMELINE</h3>
+        <label title="Key-moment capsules and lines"><input type="checkbox" id="layer-moments" checked> Key moments</label><label title="Comments on timeline and frame meter"><input type="checkbox" id="layer-comments" checked> Comments</label><label title="Clock-frozen / burnout / install mesh"><input type="checkbox" id="layer-mesh" checked> Mesh</label><span id="occ-chip" hidden><span id="occ-chip-text"></span><button id="occ-chip-x" title="Clear occurrence highlight (Esc)" aria-label="Clear occurrence highlight">×</button></span>
+        <span class="spacer"></span>
+        <span class="legend"><i class="sw p1"></i><span id="legend-p1">P1</span>
+          <i class="sw p2"></i><span id="legend-p2">P2</span>
+          <span id="mesh-legend"><i class="frz"></i>clock frozen <i class="bo"></i>burnout <i class="inst"></i>install</span></span>
+      </div>
+      <div id="tl-lane"></div>
+      <canvas id="timeline" height="144"></canvas>
+    </section>
+
+    <div class="hsplitter" data-split="tl" title="Drag to resize timeline"></div>
+    <div id="bottom-panels">
+      <section class="bottom-panel" id="panel-p1"></section>
+      <section class="bottom-panel" id="panel-p2"></section>
+    </div>
+  </section>
+
+  <div class="splitter" data-split="analysis" title="Drag to resize"></div>
+
+  <!-- Match analysis (prototype subset) -->
+  <aside id="analysis" class="panel">
+    <h2>MATCH ANALYSIS</h2>
+    <div id="anabody">
+    <div id="analysis-head"></div>
+    <div class="ana-section" id="heatmap-section">
+      <div class="ana-title">HEATMAP</div>
+      <canvas id="heatmap" width="320" height="90" role="img" aria-label="Position heatmap"></canvas>
+    </div>
+<div id="analysis-cats"></div>
+    </div>
+  </aside>
+  <aside id="review-drawer" hidden role="dialog" aria-label="Match review" tabindex="-1"><div class="review-head"><b>REVIEW</b><span id="review-author" class="rvauthor"></span><span id="review-meta" class="rvmeta"></span><span class="spacer"></span><button id="review-highlight" title="Highlight the selected text" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h3l6-6"/><path d="m13 7 4 4L21 7l-4-4z"/></svg><span>Highlight</span></button><button id="review-new" title="Clear the review and write a new one">New</button><button id="review-edit" class="primary" title="Edit the review markdown">Edit</button><button id="review-close" title="Close review" aria-label="Close review">×</button></div><div id="review-body"></div><div id="review-editor-wrap" hidden><textarea id="review-editor" placeholder="Write the review in markdown. Cite moments as [R2 66.2] to link them to the replay." aria-label="Review markdown editor" spellcheck="false"></textarea></div><div class="review-foot rvfoot" id="review-foot"><span class="rvstatus" id="review-status"></span><span class="rvhint" id="review-hint"></span></div></aside>
+</main>
+</main>
+<footer class="site-footer">
+  <p>Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.</p>
+  <div class="site-footer-meta">
+    <span id="footerAppVersionText">Tool Ver.: 1.0.9</span>
+    <span id="footerGameVersionText">Game Ver.: 2027.01.26</span>
+  </div>
+</footer>
+</div>
+
+
+<div id="frameMeterOverlay" class="modal-overlay hidden" aria-hidden="true">
+    <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-panel frame-meter-panel" role="dialog" aria-modal="true"
+        aria-labelledby="frameMeterTitle">
+        <button type="button" id="comboDetailsHelpBtn"
+            class="header-help-btn tutorial-flow-trigger combo-details-help-trigger"
+            data-tutorial-flow="combo-details" aria-label="Combo details guide"
+            title="Combo details guide">?</button>
+        <h2 id="frameMeterTitle" class="modal-title" data-combo-details-label="title">Combo Details</h2>
+        <p id="frameMeterMeta" class="modal-meta"></p>
+
+        <div class="combo-details-scroll">
+            <div class="combo-details-bars">
+                <div class="combo-details-bar combo-details-bar-meter">
+                    <div class="frame-meter-modal-visual-wrap combo-details-meter-wrap">
+                        <div id="frameMeterModalVisual" class="frame-meter-visual"></div>
+                    </div>
+                </div>
+                <div class="combo-details-bar combo-details-bar-command">
+                    <div id="comboDetailsCommandEdit" class="combo-details-command-edit cmd-input"
+                        contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"
+                        data-field="command"></div>
+                </div>
+                <div class="combo-details-bar combo-details-bar-buttons">
+                    <div id="comboDetailsButtonsIcons" class="combo-details-buttons-icons"></div>
+                </div>
+                <div id="comboDetailsTags" class="combo-details-bar combo-details-bar-tags"
+                    data-combo-details-label="tags" hidden></div>
+            </div>
+
+            <div class="combo-details-form">
+                <label class="combo-details-label" for="comboDetailsNotes"
+                    data-combo-details-label="notes">Notes</label>
+                <input id="comboDetailsNotes" class="combo-details-input" type="text" />
+
+                <label class="combo-details-label" for="comboDetailsOki"
+                    data-combo-details-label="oki">Oki</label>
+                <input id="comboDetailsOki" class="combo-details-input" type="text" />
+
+                <label class="combo-details-label" for="comboDetailsExtraNotes"
+                    data-combo-details-label="extra">Extra Notes</label>
+                <textarea id="comboDetailsExtraNotes" class="combo-details-textarea" rows="3"></textarea>
+
+                <label class="combo-details-label" for="comboDetailsUrl"
+                    data-combo-details-label="url">URL</label>
+                <input id="comboDetailsUrl" class="combo-details-input" type="text" placeholder="https://" />
+
+                <div id="comboDetailsVideoWrap" class="combo-details-video-wrap" hidden>
+                    <div id="comboDetailsVideoEmbed" class="combo-details-video-embed"></div>
+                </div>
+            </div>
+
+            <div id="comboDetailsAutoToggleWrap" class="combo-auto-input-toggles combo-details-auto-toggles">
+                <div class="combo-poison-toggle combo-details-auto-toggle">
+                    <span id="comboDetailsToggleAutoInputLabel"
+                        class="combo-poison-toggle-label combo-details-auto-toggle-label">Auto Input</span>
+                    <div class="lang-toggle combo-poison-toggle-group combo-details-auto-toggle-group"
+                        role="group" aria-labelledby="comboDetailsToggleAutoInputLabel">
+                        <button type="button" id="comboDetailsToggleAutoInputOn"
+                            class="lang-btn combo-poison-toggle-btn combo-details-auto-toggle-btn"
+                            aria-pressed="false">ON</button>
+                        <button type="button" id="comboDetailsToggleAutoInputOff"
+                            class="lang-btn combo-poison-toggle-btn combo-details-auto-toggle-btn active"
+                            aria-pressed="true">OFF</button>
+                    </div>
+                </div>
+                <div class="combo-poison-toggle combo-details-auto-toggle">
+                    <span id="comboDetailsToggleAutoInputOverwriteLabel"
+                        class="combo-poison-toggle-label combo-details-auto-toggle-label">Overwrite</span>
+                    <div class="lang-toggle combo-poison-toggle-group combo-details-auto-toggle-group"
+                        role="group" aria-labelledby="comboDetailsToggleAutoInputOverwriteLabel">
+                        <button type="button" id="comboDetailsToggleAutoInputOverwriteOn"
+                            class="lang-btn combo-poison-toggle-btn combo-details-auto-toggle-btn"
+                            aria-pressed="false">ON</button>
+                        <button type="button" id="comboDetailsToggleAutoInputOverwriteOff"
+                            class="lang-btn combo-poison-toggle-btn combo-details-auto-toggle-btn active"
+                            aria-pressed="true">OFF</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="comboDetailsAllFields" class="combo-details-allfields"></div>
+
+            <div class="combo-details-sep" aria-hidden="true"></div>
+
+            <div class="combo-details-stats">
+                <div class="combo-details-stats-head">
+                    <div class="combo-details-head-this" data-combo-details-label="head_this"
+                        data-combo-details-tooltip="tip_this" title="This combo values">This Combo</div>
+                    <div data-combo-details-label="head_starter_avg"
+                        data-combo-details-tooltip="tip_starter_avg"
+                        title="Average of combos with the same starter">Starter<br>Average</div>
+                    <div data-combo-details-label="head_rank" data-combo-details-tooltip="tip_rank"
+                        title="Rank among combos with the same starter">RANK</div>
+                    <div data-combo-details-label="head_top" data-combo-details-tooltip="tip_top"
+                        title="Top value among combos with the same starter">Top</div>
+                    <div data-combo-details-label="head_top_combo" data-combo-details-tooltip="tip_top_combo"
+                        title="Top combo among combos with the same starter">Top<br>Combo</div>
+                    <div data-combo-details-label="head_spent_avg" data-combo-details-tooltip="tip_spent_avg"
+                        title="Average of combos with the same D gauge spent">Average per<br>D Gauge spent</div>
+                    <div data-combo-details-label="head_rank_spent" data-combo-details-tooltip="tip_rank_spent"
+                        title="Rank among combos with the same D gauge spent">RANK</div>
+                    <div data-combo-details-label="head_top_spent" data-combo-details-tooltip="tip_top_spent"
+                        title="Top value among combos with the same D gauge spent">Top</div>
+                    <div data-combo-details-label="head_top_combo_spent"
+                        data-combo-details-tooltip="tip_top_combo_spent"
+                        title="Top combo among combos with the same D gauge spent">Top<br>Combo</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_damage">Damage</div>
+                    <div id="comboDetailsStatDamage">-</div>
+                    <div id="comboDetailsStatStarterAvg">-</div>
+                    <div id="comboDetailsStatStarterRank">-</div>
+                    <div id="comboDetailsStatStarterTopDamage">-</div>
+                    <div id="comboDetailsStatStarterTop">-</div>
+                    <div id="comboDetailsStatDmgPerDrive">-</div>
+                    <div id="comboDetailsStatDriveRank">-</div>
+                    <div id="comboDetailsStatDriveTopEff">-</div>
+                    <div id="comboDetailsStatDriveTop">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_dmg_dgauge">D Gauge Damage</div>
+                    <div id="comboDetailsStatDriveDamage">-</div>
+                    <div id="comboDetailsStatDriveDamageStarterAvg">-</div>
+                    <div id="comboDetailsStatDriveDamageStarterRank">-</div>
+                    <div id="comboDetailsStatDriveDamageStarterTopVal">-</div>
+                    <div id="comboDetailsStatDriveDamageStarterTopCmd">-</div>
+                    <div id="comboDetailsStatDriveDamageSpentAvg">-</div>
+                    <div id="comboDetailsStatDriveDamageSpentRank">-</div>
+                    <div id="comboDetailsStatDriveDamageSpentTopVal">-</div>
+                    <div id="comboDetailsStatDriveDamageSpentTopCmd">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_dgauge_delta">D Gauge Delta</div>
+                    <div id="comboDetailsStatDriveDelta">-</div>
+                    <div id="comboDetailsStatDriveDeltaStarterAvg">-</div>
+                    <div id="comboDetailsStatDriveDeltaStarterRank">-</div>
+                    <div id="comboDetailsStatDriveDeltaStarterTopVal">-</div>
+                    <div id="comboDetailsStatDriveDeltaStarterTopCmd">-</div>
+                    <div id="comboDetailsStatDriveDeltaSpentAvg">-</div>
+                    <div id="comboDetailsStatDriveDeltaSpentRank">-</div>
+                    <div id="comboDetailsStatDriveDeltaSpentTopVal">-</div>
+                    <div id="comboDetailsStatDriveDeltaSpentTopCmd">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_dgauge_eff">D Gauge Efficiency</div>
+                    <div id="comboDetailsStatDriveEff">-</div>
+                    <div id="comboDetailsStatDriveEffStarterAvg">-</div>
+                    <div id="comboDetailsStatDriveEffStarterRank">-</div>
+                    <div id="comboDetailsStatDriveEffStarterTopVal">-</div>
+                    <div id="comboDetailsStatDriveEffStarterTopCmd">-</div>
+                    <div id="comboDetailsStatDriveEffSpentAvg">-</div>
+                    <div id="comboDetailsStatDriveEffSpentRank">-</div>
+                    <div id="comboDetailsStatDriveEffSpentTopVal">-</div>
+                    <div id="comboDetailsStatDriveEffSpentTopCmd">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_sa_gain">SA Gauge Gain</div>
+                    <div id="comboDetailsStatSaGain">-</div>
+                    <div id="comboDetailsStatSaGainStarterAvg">-</div>
+                    <div id="comboDetailsStatSaGainStarterRank">-</div>
+                    <div id="comboDetailsStatSaGainStarterTopVal">-</div>
+                    <div id="comboDetailsStatSaGainStarterTopCmd">-</div>
+                    <div id="comboDetailsStatSaGainSpentAvg">-</div>
+                    <div id="comboDetailsStatSaGainSpentRank">-</div>
+                    <div id="comboDetailsStatSaGainSpentTopVal">-</div>
+                    <div id="comboDetailsStatSaGainSpentTopCmd">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_carry">Carry</div>
+                    <div id="comboDetailsStatCarry">-</div>
+                    <div id="comboDetailsStatCarryStarterAvg">-</div>
+                    <div id="comboDetailsStatCarryStarterRank">-</div>
+                    <div id="comboDetailsStatCarryStarterTopVal">-</div>
+                    <div id="comboDetailsStatCarryStarterTopCmd">-</div>
+                    <div id="comboDetailsStatCarrySpentAvg">-</div>
+                    <div id="comboDetailsStatCarrySpentRank">-</div>
+                    <div id="comboDetailsStatCarrySpentTopVal">-</div>
+                    <div id="comboDetailsStatCarrySpentTopCmd">-</div>
+                </div>
+                <div class="combo-details-stats-row">
+                    <div data-combo-details-label="row_frame_adv">Frame Advantage</div>
+                    <div id="comboDetailsStatFrameAdv">-</div>
+                    <div id="comboDetailsStatFrameAdvStarterAvg">-</div>
+                    <div id="comboDetailsStatFrameAdvStarterRank">-</div>
+                    <div id="comboDetailsStatFrameAdvStarterTopVal">-</div>
+                    <div id="comboDetailsStatFrameAdvStarterTopCmd">-</div>
+                    <div id="comboDetailsStatFrameAdvSpentAvg">-</div>
+                    <div id="comboDetailsStatFrameAdvSpentRank">-</div>
+                    <div id="comboDetailsStatFrameAdvSpentTopVal">-</div>
+                    <div id="comboDetailsStatFrameAdvSpentTopCmd">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="comboView" class="combo-ready cd-input-section" aria-label="Combo input section">
+<table style="position:absolute;left:18px;top:922px;width:90px;height:112px;z-index:14;" id="Table3">
+    <tr>
+        <td class="cell0">
+            <p class="combo-input-title">入力</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell1">
+            <select id="comboDeviceSelect">
+                <option value="keyboard">Keyboard</option>
+                <option value="ps5">PS5</option>
+                <option value="xbox">Xbox/XInput</option>
+                <option value="dinput">D-Input</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell2">
+            <button type="button" id="comboCustomizeBtn">設定変更</button>
+        </td>
+    </tr>
+</table>
+<table style="position:absolute;left:151px;top:922px;width:181px;height:251px;z-index:13;" id="Table2">
+    <tr>
+        <td class="cell0">
+            <p style="font-size:13px;line-height:16px;"><span
+                    style="font-size:16px;line-height:18px;">&nbsp;</span></p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell2">
+            <p style="font-size:13px;line-height:16px;"><span
+                    style="font-size:16px;line-height:18px;">&nbsp;</span></p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell4">
+            <p style="font-size:13px;"><span style="font-size:16px;line-height:18px;">&nbsp;</span><img
+                    alt="" width="28" height="28" src="assets/images/icons/key-ul.png"><span
+                    style="font-family:Calibri;font-size:12px;line-height:14.5px;color:#FFFFFF;">7</span>
+            </p>
+        </td>
+        <td class="cell5">
+            <p><img alt="" width="30" height="30" src="assets/images/icons/key-u.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">8</span></p>
+        </td>
+        <td class="cell5">
+            <p><img alt="" width="30" height="30" src="assets/images/icons/key-ur.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">9</span></p>
+        </td>
+        <td class="cell6">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell7">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell7">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell7">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell7">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell8">
+            <p><img alt="" width="30" height="30" src="assets/images/icons/key-l.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">4</span></p>
+        </td>
+        <td class="cell8">
+            <p><img alt="" width="32" height="32" src="assets/images/icons/key-nutral.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">5</span></p>
+        </td>
+        <td class="cell8">
+            <p><img alt="" width="30" height="30" src="assets/images/icons/key-r.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">6</span></p>
+        </td>
+        <td class="cell8">
+            <p><img alt="" width="33" height="33" src="assets/images/icons/key-circle.png"><span
+                    style="font-family:Calibri;color:#FFFFFF;">0</span></p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell3"></td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+</table>
+<table style="position:absolute;left:368px;top:928px;width:277px;z-index:15;" id="Table4">
+    <tr>
+        <td class="cell0"></td>
+        <td class="cell1"></td>
+        <td class="cell1"></td>
+        <td class="cell1"></td>
+        <td class="cell1"></td>
+        <td class="cell1"></td>
+        <td class="cell1"></td>
+        <td class="cell2"></td>
+    </tr>
+    <tr>
+        <td class="cell4"></td>
+        <td class="cell5"></td>
+        <td class="cell5"></td>
+        <td class="cell5"></td>
+        <td class="cell5"></td>
+        <td class="cell5"></td>
+        <td class="cell5"></td>
+        <td class="cell6"></td>
+    </tr>
+    <tr>
+        <td class="cell8"></td>
+        <td class="cell9"></td>
+        <td class="cell9"></td>
+        <td class="cell9"></td>
+        <td class="cell9"></td>
+        <td class="cell9"></td>
+        <td class="cell9"></td>
+        <td class="cell10"></td>
+    </tr>
+    <tr>
+        <td class="cell12"></td>
+        <td class="cell12"></td>
+        <td class="cell12"></td>
+        <td class="cell12"></td>
+        <td class="cell13"></td>
+        <td class="cell13"></td>
+        <td class="cell13"></td>
+        <td class="cell14"></td>
+    </tr>
+    <tr>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell16"></td>
+        <td class="cell17"></td>
+    </tr>
+    <tr>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell19"></td>
+        <td class="cell14"></td>
+    </tr>
+</table>
+<table style="position: absolute; left: 696px; top: 928px; width: 329px; height: 127px; z-index: 16;"
+    id="Table5">
+    <tr>
+        <td class="cell0">
+            <p style="font-size:13px;line-height:16px;"><span
+                    style="font-size:16px;line-height:18px;">&nbsp;</span><img alt="" width="28"
+                    height="28" src="assets/images/icons/arrow_3.png"><img alt="" width="28" height="28"
+                    src="assets/images/icons/key-or.png"><img alt="" width="27" height="27"
+                    src="assets/images/icons/key-plus.png"></p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell1">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell2">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell3">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell4">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell5">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell5">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell5">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell6">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell7">
+            <p style="font-size:11px;line-height:12px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell8">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell9">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell9">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell9">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell10">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell11">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+    <tr>
+        <td class="cell12">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell13">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell13">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell13">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell14">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+        <td class="cell15">
+            <p style="font-size:13px;line-height:16px;">&nbsp;</p>
+        </td>
+    </tr>
+</table>
+</div>
+<div class="modal-actions combo-details-actions">
+            <div class="combo-details-actions-main">
+                <button type="button" id="cd-addsuggested" class="header-help-btn"
+                    title="Add suggested combo to combo list">Add suggested to list</button>
+                <button type="button" id="cd-delete"
+                    class="header-help-btn combo-details-btn-danger" title="Delete suggestion">Delete</button>
+                <button type="button" id="cd-cancel" class="header-help-btn"
+                    title="Close without saving">Cancel</button>
+                <button type="button" id="cd-save" class="header-help-btn active"
+                    title="Save suggestion">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="helpmodal" class="modal-overlay hidden" aria-hidden="true">
+  <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
+  <div class="modal-panel tutorial-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 class="modal-title" id="help-title">HELP</h2>
+    <p id="help-step" class="tutorial-step">1 / 8</p>
+    <figure class="tutorial-figure" id="help-figure">
+      <img id="help-image" class="tutorial-image" src="" alt="Tutorial screenshot" />
+    </figure>
+    <p id="help-body" class="modal-description tutorial-description"></p>
+    <div class="tutorial-actions">
+      <div class="tutorial-nav-actions">
+        <button type="button" id="help-prev" class="header-help-btn">Prev</button>
+        <button type="button" id="help-next" class="header-help-btn">Next</button>
+      </div>
+      <div class="tutorial-end-actions">
+        <button type="button" id="help-full" class="header-help-btn">Help</button>
+        <button type="button" id="help-close2" class="header-help-btn">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="lib-menu" hidden></div><div id="ctx-menu" hidden></div>
+<div id="toast" hidden></div><div id="comment-pop" hidden role="dialog" aria-label="Comment editor"><div class="comment-title">Add comment</div><label>Author<input id="comment-author" type="text" placeholder="You" autocomplete="off"></label><label><span id="comment-textlab">Comment</span><textarea id="comment-text" rows="4" placeholder="Note for this moment…"></textarea></label><div class="cefoot"><button id="comment-delete" class="danger" hidden>Delete</button><span class="spacer"></span><button id="comment-cancel">Cancel</button><button id="comment-save" class="primary">Save</button></div></div>
+
+<script src="assets/vendor/jszip.min.js"></script>
+<script src="assets/js/replay.js?v=20261216-0340"></script>
+</body>
+</html>
+
+
+

@@ -962,7 +962,14 @@ const CHARACTER_ART_PRESETS = {
     "shift": "20%",
     "shiftx": "0%"
   },
-
+  "tifa": {
+    "top": "calc(1px - min(4.16667vw, 80px))",
+    "left": "calc(50% - min(34.375vw, 660px))",
+    "width": "min(96.5625vw, 1703px)",
+    "height": "min(76.9792vw, 1580px)",
+    "shift": "12%",
+    "shiftx": "-8%"
+  },
 };
 const CHARACTER_ART_DEFAULT = {
   top: '0px',
@@ -992,7 +999,8 @@ const CHARACTER_SELECT_SPECIAL = {
   manon: 'assets/images/characters/select_character13_over.png',
   ingrid: 'assets/images/characters/select_character30_over.png',
   yasmine: 'assets/images/characters/select_character31_over.png',
-  arjun: 'assets/images/characters/select_character32_over.png'
+  arjun: 'assets/images/characters/select_character32_over.png',
+  tifa: 'assets/images/characters/select_character33_over.png'
 };
 
 const CHARACTER_NAME_OVERRIDES = {
@@ -1655,7 +1663,8 @@ const I18N_CORE = {
     'help.group.frame': 'フレームデータ',
     'help.group.combo': 'コンボリスト',
     'help.group.tree': 'コンボツリー',
-    'help.group.analysis': '分析機能（予定）',
+    'help.group.replay': 'リプレイ',
+            'help.group.analysis': '分析機能（予定）',
     'help.howto.heading': '機能別ワークフロー',
     'help.howto.frame_compare': 'フレームデータ比較',
     'help.howto.combo_entry': 'コンボ入力',
@@ -1664,6 +1673,7 @@ const I18N_CORE = {
     'help.howto.combo_compare_full': 'コンボ比較',
     'help.howto.combo_tree': 'コンボツリー',
     'help.howto.combo_tree_full': 'コンボツリー',
+    'help.howto.replay': 'リプレイレビュー',
     'help.howto.table_control': '表操作',
     'help.howto.shortcuts': 'ショートカット',
     'help.howto.search': '検索 / フィルター',
@@ -1740,6 +1750,7 @@ const I18N_CORE = {
     'info.donate.patreon': 'Patreon',
     'info.donate.kofi': 'Ko-fi',
 
+    'info.replay.title': 'REPLAY',
     'info.roadmap.title': '\u4eca\u5f8c\u306e\u4e88\u5b9a',
     'info.roadmap.1': 'データ入力の負担を減らすために、自動計算と自動入力機能。',
     'info.roadmap.2': 'クラシックとモダンの間で、コマンド・ボタン・ダメージを自動変換する機能。',
@@ -1828,7 +1839,8 @@ const I18N_CORE = {
     'help.group.frame': 'Frame Data',
     'help.group.combo': 'Combo List',
     'help.group.tree': 'Combo Tree',
-    'help.group.analysis': 'Analysis (Planned)',
+    'help.group.replay': 'Replay',
+            'help.group.analysis': 'Analysis (Planned)',
     'help.howto.heading': 'Function-Based Workflows',
     'help.howto.frame_compare': 'Frame Data Compare',
     'help.howto.combo_entry': 'Combo Entry',
@@ -1837,13 +1849,14 @@ const I18N_CORE = {
     'help.howto.combo_compare_full': 'Combo Compare',
     'help.howto.combo_tree': 'Combo Tree',
     'help.howto.combo_tree_full': 'Combo Tree',
-    'help.howto.table_control': 'Table Control',
+    'help.howto.replay': 'Replay Review',
+    'help.howto.table_control': 'Table Control', 'help.howto.shortcuts': 'Shortcuts',
     'help.howto.search': 'Search / Filter',
     'help.howto.import': 'Importing',
     'help.howto.export': 'Exporting',
     'help.howto.data_management': 'Data Management',
     'help.howto.combo_details_full': 'Combo Details',
-    'help.howto.table_control_full': 'Table Control (Rows / Columns / Sorting)',
+    'help.howto.table_control_full': 'Table Control (Rows / Columns / Sorting)', 'help.howto.shortcuts_full': 'Shortcuts',
     'help.howto.search_full': 'Search / Advanced Filter',
     'help.howto.data_management_full': 'Data Management / Recovery',
     'help.common.what_it_does': 'What It Does',
@@ -1911,7 +1924,8 @@ const I18N_CORE = {
     'info.donate.patreon': 'Patreon',
     'info.donate.kofi': 'Ko-fi',
 
-    'info.roadmap.title': 'FUTURE PLAN',
+    'info.replay.title': 'REPLAY',
+            'info.roadmap.title': 'FUTURE PLAN',
     'info.roadmap.1': 'Automatic calculation and auto-fill data functions to make data entry faster and easier.',
     'info.roadmap.2': 'Automatic conversion of command, buttons, and damage between Classic and Modern controls.',
     'info.roadmap.3': 'Function to automatically check if a combo is possible in general and in selected control mode.',
@@ -2686,10 +2700,10 @@ function savePersistedMainView(viewKey) {
 function normalizeRoadmapStatus(value) {
   const raw = String(value || '').trim().toLowerCase();
   if (!raw) return 'planned';
-  if (raw === 'in-progress' || raw === 'in_progress' || raw === 'progress' || raw === 'inprogress') {
+  if (raw === 'in-progress' || raw === 'in_progress' || raw === 'progress' || raw === 'inprogress' || raw === 'in progress' || raw === '進行中') {
     return 'in-progress';
   }
-  if (raw === 'done' || raw === 'complete' || raw === 'completed') {
+  if (raw === 'done' || raw === 'complete' || raw === 'completed' || raw === 'implemented' || raw === '導入済み' || raw === '完了') {
     return 'done';
   }
   return 'planned';
@@ -2896,7 +2910,7 @@ function getWelcomeLocaleStrings(lang = null) {
       status: {
         planned: 'Planned',
         'in-progress': 'In Progress',
-        done: 'Done',
+        done: 'Implemented',
       },
     };
   }
@@ -2915,7 +2929,7 @@ function getWelcomeLocaleStrings(lang = null) {
     status: {
       planned: '\u4e88\u5b9a',
       'in-progress': '\u9032\u884c\u4e2d',
-      done: '\u5b8c\u4e86',
+      done: '\u5c0e\u5165\u6e08\u307f',
     },
   };
 }
@@ -3792,6 +3806,36 @@ function applyHelpTextLanguage(lang, skipFetch = false) {
   const dict = (helpTranslations && helpTranslations[active]) || {};
   applyHelpInlineOverrides(helpView, active);
 
+  // Stable-key lookup: HELP_TRANSLATION_KEYS lists, per help section id,
+  // the keys of its translatable elements in DOM order, so English
+  // wording edits no longer break the Japanese match. A section whose
+  // element count no longer matches its key list falls back to exact
+  // text matching (with a warning) instead of misaligning translations.
+  const helpKeyByElement = new Map();
+  const helpByKey = (window.HELP_TRANSLATIONS_BY_KEY && window.HELP_TRANSLATIONS_BY_KEY.jp) || {};
+  if (window.HELP_TRANSLATION_KEYS && typeof window.HELP_TRANSLATION_KEYS === 'object') {
+    const bySection = new Map();
+    helpView.querySelectorAll('li, p, h3, th, td').forEach((el) => {
+      if (!el || el.hasAttribute('data-i18n')) return;
+      if (el.closest('[data-i18n],[data-i18n-placeholder],[data-i18n-aria]')) return;
+      if (el.closest('[data-help-inline-translated="1"]')) return;
+      if (el.querySelector('code,img,svg')) return;
+      const section = el.closest('section[id]');
+      const sectionId = section ? section.id : 'helpView';
+      if (!bySection.has(sectionId)) bySection.set(sectionId, []);
+      bySection.get(sectionId).push(el);
+    });
+    bySection.forEach((elements, sectionId) => {
+      const keys = window.HELP_TRANSLATION_KEYS[sectionId];
+      if (!Array.isArray(keys)) return;
+      if (keys.length !== elements.length) {
+        console.warn(`Help translation keys out of sync in #${sectionId}: ${elements.length} elements vs ${keys.length} keys; falling back to text matching for this section. Run tools/check_help_translations.py.`);
+        return;
+      }
+      elements.forEach((el, i) => helpKeyByElement.set(el, keys[i]));
+    });
+  }
+
   // Element-level fallback translation.
   // If a JP translation contains HTML tags (e.g. <b>...</b>), render it as HTML
   // so help text can include custom emphasis without extra per-line attributes.
@@ -3815,7 +3859,9 @@ function applyHelpTextLanguage(lang, skipFetch = false) {
     }
 
     const sourceText = el.textContent || '';
-    const translated = resolveHelpTextTranslation(dict, sourceText);
+    const stableKey = helpKeyByElement.get(el);
+    const keyed = stableKey ? helpByKey[stableKey] : '';
+    const translated = keyed || resolveHelpTextTranslation(dict, sourceText);
     if (!translated) return;
 
     if (/<[a-z][\s\S]*>/i.test(translated)) {
@@ -3976,7 +4022,7 @@ function initLanguageToggle() {
     applyCoreI18n(nextLang);
     applyOfficialLinks(nextLang);
     applyHelpTextLanguage(nextLang);
-    if (updatesDataCache) {
+    {
       renderInfoUpdatesAndRoadmap(nextLang).catch((err) => {
         console.warn('Failed to rerender updates/roadmap for language switch:', err);
       });
@@ -4081,7 +4127,26 @@ function initInfoModals() {
     if (firstHelpTab) {
       applyHelpTab(firstHelpTab.getAttribute('data-help-tab'));
     }
+    /* How-to order follows page order: Combo List, Frame Data, Combo Tree, Replay. */
+    (() => { const panel = document.getElementById('help-howto'); if (!panel) return;
+      const navOrder = ['help-howto-combo-entry','help-howto-shortcuts','help-howto-table-control','help-howto-search','help-howto-combo-details','help-howto-combo-compare','help-howto-import','help-howto-export','help-howto-data-management','help-howto-frame-compare','help-howto-combo-tree','help-howto-replay'];
+      const nav = panel.querySelector('.help-subtoc');
+      if (nav) navOrder.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
+      const groups = [['Combo List','help.group.combo',['help-howto-combo-entry','help-howto-shortcuts','help-howto-table-control','help-howto-search','help-howto-combo-details','help-howto-combo-compare','help-howto-import','help-howto-export','help-howto-data-management']],['Frame Data','help.group.frame',['help-howto-frame-compare']],['Combo Tree','help.group.tree',['help-howto-combo-tree']],['Replay','help.group.replay',['help-howto-replay']]];
+      groups.forEach(([name, key, ids]) => { const h = document.createElement('p'); h.className = 'help-view-heading'; h.dataset.i18n = key; h.textContent = (typeof translateKey === 'function' && translateKey(key, getCurrentLang())) || name; panel.appendChild(h);
+        ids.forEach(id => { const s = document.getElementById(id); if (s) panel.appendChild(s); }); }); })();
+    document.getElementById('info-replay')?.remove();
+    document.querySelector('[data-info-target="info-replay"]')?.remove();
+    /* Features tab follows the same page order. */
+    (() => { const panel = document.getElementById('help-features'); if (!panel) return;
+      const order = ['help-feature-combo','help-feature-frame','help-feature-tree','help-feature-replay','help-feature-analysis'];
+      const nav = panel.querySelector('.help-subtoc');
+      if (nav) order.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
+      order.forEach(id => { const s = document.getElementById(id); if (!s) return;
+        const h = s.previousElementSibling; if (h && h.classList.contains('help-view-heading')) panel.appendChild(h);
+        panel.appendChild(s); }); })();
     helpView.addEventListener('click', (ev) => {
+
       const tabTrigger = ev.target.closest('.help-tab-btn[data-help-tab]');
       if (tabTrigger) {
         ev.preventDefault();
@@ -5299,6 +5364,14 @@ function initMainTabs() {
     if (nextView === 'help') {
       applyHelpTextLanguage(getCurrentLang());
     }
+    if (nextView === 'info') {
+      // Universal INFO: always render UPDATE LOG + FUTURE PLAN, including
+      // direct arrival via ?view=info (Replay page INFO button), exactly
+      // as a normal INFO click does through openInfoSection.
+      renderInfoUpdatesAndRoadmap(getCurrentLang()).catch((err) => {
+        console.warn('Failed to render info updates/roadmap:', err);
+      });
+    }
     if (headerTitle) {
       const titleKey = nextView === 'combos'
         ? 'nav.combo'
@@ -5372,7 +5445,11 @@ function initMainTabs() {
   window.navigateMainViewHistory = navigateViewHistory;
 
   // Restore last primary view (Frame Data / Combo List)
-  window.setMainView(loadPersistedMainView(), { replaceHistory: true, force: true });
+  // ?view=help|info (Replay page HELP/INFO buttons) opens the existing
+  // help/info view; other views are not URL-driven.
+  const urlView = new URLSearchParams(window.location.search).get('view');
+  window.setMainView(urlView === 'help' || urlView === 'info' ? urlView : loadPersistedMainView(), { replaceHistory: true, force: true });
+
 }
 
 window.getCurrentFrameDataVersion = () => currentFrameDataVersion || DEFAULT_FRAME_DATA_VERSION;

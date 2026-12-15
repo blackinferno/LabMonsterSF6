@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="assets/css/combo_tree.css" />
 </head>
 
-<body data-theme="dark" data-lang="jp" data-version="1.0.8">
+<body data-theme="dark" data-lang="jp" data-version="1.0.9">
     <header id="mainHeader" class="site-header">
         <div class="site-header-inner">
             <div class="site-brand">
@@ -44,6 +44,7 @@
                     data-i18n="nav.frame">FRAME DATA</button>
                 <button class="app-tab" data-view-tab="tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
                     TREE</button>
+                <a class="app-tab" href="replay.html" role="tab" aria-selected="false">REPLAY</a>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
                     <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
@@ -2897,8 +2898,8 @@
         <footer class="site-footer">
             <p>Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.</p>
             <div class="site-footer-meta">
-                <span id="footerAppVersionText">Tool Ver.: 1.0.8</span>
-                <span id="footerGameVersionText">Game Ver.: 2026.10.13</span>
+                <span id="footerAppVersionText">Tool Ver.: 1.0.9</span>
+                <span id="footerGameVersionText">Game Ver.: 2027.01.26</span>
             </div>
         </footer>
         <div id="comboCompareDock" class="combo-compare-dock" hidden aria-hidden="true" aria-label="Compare list">
@@ -2947,6 +2948,8 @@
                             List</button>
                         <button type="button" data-help-target="help-feature-tree" data-i18n="help.group.tree">Combo
                             Tree</button>
+                        <button type="button" data-help-target="help-feature-replay"
+                            data-i18n="help.group.replay">Replay</button>
                         <button type="button" data-help-target="help-feature-analysis" data-i18n="help.group.analysis">
                             Analysis (Planned)</button>
                     </nav>
@@ -2973,33 +2976,33 @@
                         <h3>Combo Authoring</h3>
                         <ul class="help-list-tight">
                             <li>Per-character and per-control-mode combo table (Classic / Modern).</li>
-                            <li>Comprehensive fields for conditions, damage variants, resources, carry, and post-combo
+                            <li>Fields for conditions, damage, resources, carry, and what happens after the
                                 state.</li>
                             <li>Multiline notes field for setup details and other memos.</li>
                             <li>Tag support for labeling routes and quick filtering.</li>
-                            <li>(Beta) Auto-generated damage inputs.</li>
+                            <li>(Beta) Auto Input can fill in damage and other fields for you.</li>
                         </ul>
                         <h3>Editing / Maintenance Tools</h3>
                         <ul class="help-list-tight">
-                            <li>Row operations: create, duplicate, delete, and strict dedupe.</li>
-                            <li>Often used right-click context menu for quick access.</li>
-                            <li>Often used keyboard shortcuts (ex. Ctrl+C, Ctrl+V, Ctrl+Z) for efficient workflow.</li>
-                            <li>Sortable headers/subheaders for quick data review.</li>
+                            <li>Create, duplicate, and delete rows, and remove exact duplicates with Dedupe.</li>
+                            <li>Right-click menu for quick access to common actions.</li>
+                            <li>Keyboard shortcuts (Ctrl+C, Ctrl+V, Ctrl+Z, and more) for fast editing.</li>
+                            <li>Click a column header to sort.</li>
                             <li>Auto-generated button icons from command notation.</li>
-                            <li>Combo Details popup with frame meter and per-starter stats.</li>
+                            <li>Combo Details popup with frame meter and stats for the same starter.</li>
                         </ul>
                         <h3>View / Workflow Controls</h3>
                         <ul class="help-list-tight">
-                            <li>Header context menu of hiding/showing columns.</li>
+                            <li>Right-click a header to hide or show columns.</li>
                             <li>Preset column views: FULL, BASIC, SIMPLE, and CUSTOM.</li>
                             <li>Toggle visibility of Frame Meter / Buttons / Notes rows.</li>
                             <li>Collapsible lower input section for larger table workspace.</li>
                         </ul>
                         <h3>Search / Filter</h3>
                         <ul class="help-list-tight">
-                            <li>Sorting and filtering via header context menu for quick data review.</li>
-                            <li>Quick search for broad text/value lookup.</li>
-                            <li>Advanced Search for field-scoped and range-based filtering.</li>
+                            <li>Sort and filter from the header right-click menu.</li>
+                            <li>Quick search across your combos.</li>
+                            <li>Advanced Search to filter by specific fields and ranges.</li>
                         </ul>
                         <h3>Compare combos</h3>
                         <ul class="help-list-tight">
@@ -3037,7 +3040,7 @@
                         <ul class="help-list-tight">
                             <li>The combo tree visualizes routes for the <b>current character</b> and <b>Classic /
                                     Modern</b> combo list as a branching chart.</li>
-                            <li>Branches follow your command notation; ordering along the vertical rail can follow
+                            <li>Branches follow your command notation, ordered by
                                 <b>D Gauge</b> requirements or <b>Damage</b> totals.
                             </li>
                         </ul>
@@ -3045,14 +3048,14 @@
                         <ul class="help-list-tight">
                             <li>The portrait selector and <b>Classic / Modern</b> tabs match the combo list (same saved
                                 data).</li>
-                            <li><b>D Gauge</b> / <b>Damage</b> switches how the vertical rail sorts branches.</li>
+                            <li><b>D Gauge</b> / <b>Damage</b> switches how branches are ordered.</li>
                             <li><b>Refresh</b> rebuilds the tree from the current (filtered) combo rows.</li>
-                            <li><b>Expand All</b> / <b>Collapse All</b> open or close every subtree; the counter shows
+                            <li><b>Expand All</b> / <b>Collapse All</b> open or close every branch; the counter shows
                                 how many combos are placed in the chart.</li>
                         </ul>
                         <h3>Filters</h3>
                         <ul class="help-list-tight">
-                            <li>Pill chips open filters for <b>Distance</b>, <b>Position</b>, <b>Counter</b>,
+                            <li>Filter buttons open filters for <b>Distance</b>, <b>Position</b>, <b>Counter</b>,
                                 <b>BO/Stun</b>,
                                 and <b>Special Conditions</b>; the inline filter groups under the header use the same
                                 filter state.
@@ -3079,6 +3082,67 @@
                                 when editing from the tree.</li>
                         </ul>
                     </section>
+                    <p class="help-view-heading" data-i18n="help.group.replay">Replay</p>
+                    <section id="help-feature-replay" class="help-subcard">
+                        <h3>Overview</h3>
+                        <ul class="help-list-tight">
+                            <li data-help-jp-html="REPLAYタブでは、キャプチャした試合（キャプチャツールの <code>replay_*.json</code>）をレビューできます。ライブラリ、リプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">The <b>REPLAY</b> tab opens captured matches (<code>replay_*.json</code> from the
+                                capture tool) for review: library, replay view, timeline, match analysis, and
+                                Dealt / Usage / Whiffs / Combos panels.</li>
+                            <li>Files stay on this machine — nothing is uploaded. The loaded folder and last selected
+                                replay are remembered on refresh.</li>
+                        </ul>
+                        <h3>Library and filters</h3>
+                        <ul class="help-list-tight">
+                            <li><b>Load file</b> / <b>Load folder</b> import captures; search matches ID, player,
+                                character, rank, and more.</li>
+                            <li><b>ADVANCED SEARCH</b> filters per side (P1 / P2 character incl. Random, rank, control),
+                                match type, score, rounds, win condition, flags, and date / MR / LP ranges.</li>
+                            <li>Right-click a card for Load / Favorite / Delete. Replays older than the current Game
+                                Ver. badge <b>OBSOLETE</b>.</li>
+                        </ul>
+                        <h3>Replay view and timeline</h3>
+                        <ul class="help-list-tight">
+                            <li>Boxes show where each fighter was, with input
+                                rails, frame meter, and detail strip as
+                                one set.</li>
+                            <li>The timeline shows health, Drive, and Super for both players, with markers for big moments; drag to scrub. Clicking a Match
+                                Analysis row highlights its occurrences on the timeline.</li>
+                            <li><b>VIDEO</b> plays a linked YouTube / Vimeo / Twitch / mp4 or local file in the replay
+                                view; the play controls drive it, the timeline stays clickable, and the link
+                                is saved per replay.</li>
+                        </ul>
+                        <h3>Match Analysis</h3>
+                        <ul class="help-list-tight">
+                            <li>How the match went, in numbers. Pick a round or view the full match, and open a category
+                                for the details — punishes, pressure, corner control. For stats where less is better
+                                (missed punishes, time spent cornered), each player bar shows their own count, so a
+                                bigger bar means more of the bad thing.</li>
+                            <li>Click a stat to see its moments on the timeline and step through them.</li>
+                        </ul>
+                        <h3>Panels</h3>
+                        <ul class="help-list-tight">
+                            <li><b>Dealt</b> shows where each player damage came from, grouped by the move that started
+                                it.</li>
+                            <li><b>Usage</b> shows every move each player tried and whether it hit, was blocked, or
+                                whiffed.
+                            </li>
+                            <li><b>Whiffs</b> lists the moves that missed, whether they were punished, and
+                                why they missed.</li>
+                            <li><b>Combos</b> lists the combos that landed; save any of them to your combo list or
+                                suggest a better route.</li>
+                        </ul>
+                        <h3>Comments</h3>
+                        <ul class="help-list-tight">
+                            <li>Right-click the timeline, replay view, a combo, or a stat to leave a note. Notes are
+                                saved with the replay.</li>
+                        </ul>
+                        <h3>AI review</h3>
+                        <ul class="help-list-tight">
+                            <li><b>AI Export</b> packs the match into a file for an AI assistant. <b>AI Load</b> brings
+                                its review back — comments and combo suggestions appear alongside your own.</li>
+                        </ul>
+                    </section>
                     <p class="help-view-heading" data-i18n="help.group.analysis">Analysis (Planned)</p>
                     <section id="help-feature-analysis" class="help-subcard">
                         <h3>Report</h3>
@@ -3090,28 +3154,30 @@
                 </section>
                 <section id="help-howto" class="help-card help-tab-panel">
                     <nav class="help-subtoc" aria-label="How to use sections">
-                        <button type="button" data-help-target="help-howto-frame-compare"
-                            data-i18n="help.howto.frame_compare">Frame Data Compare</button>
                         <button type="button" data-help-target="help-howto-combo-entry"
                             data-i18n="help.howto.combo_entry">Combo Entry</button>
                         <button type="button" data-help-target="help-howto-combo-details"
                             data-i18n="help.howto.combo_details">Combo Details</button>
                         <button type="button" data-help-target="help-howto-combo-compare"
                             data-i18n="help.howto.combo_compare">Combo Compare</button>
-                        <button type="button" data-help-target="help-howto-combo-tree"
-                            data-i18n="help.howto.combo_tree">Combo Tree</button>
                         <button type="button" data-help-target="help-howto-table-control"
                             data-i18n="help.howto.table_control">Table Control</button>
-                        <button type="button" data-help-target="help-howto-shortcuts"
-                            data-i18n="help.howto.shortcuts">Shortcuts</button>
                         <button type="button" data-help-target="help-howto-search" data-i18n="help.howto.search">Search
                             / Filter</button>
+                        <button type="button" data-help-target="help-howto-shortcuts"
+                            data-i18n="help.howto.shortcuts">Shortcuts</button>
                         <button type="button" data-help-target="help-howto-import"
                             data-i18n="help.howto.import">Importing</button>
                         <button type="button" data-help-target="help-howto-export"
-                            data-i18n="help.howto.export">Exporting</button>
+                            data-i18n="help.howto.export">Exporting
+                            / Filter</button>
                         <button type="button" data-help-target="help-howto-data-management"
                             data-i18n="help.howto.data_management">Data Management</button>
+                        <button type="button" data-help-target="help-howto-frame-compare"
+                            data-i18n="help.howto.frame_compare">Frame Data Compare</button>
+                        <button type="button" data-help-target="help-howto-combo-tree"
+                            data-i18n="help.howto.combo_tree">Combo Tree</button><button type="button"
+                            data-help-target="help-howto-replay" data-i18n="help.howto.replay">Replay Review</button>
                     </nav>
                     <p class="help-view-heading" data-i18n="help.howto.heading">Function-Based Workflows</p>
                     <section id="help-howto-frame-compare" class="help-subcard">
@@ -3121,7 +3187,7 @@
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
                                     <li>Loads frame data by version for the selected character and control mode.</li>
-                                    <li>Highlights changed cells between two versions and shows exact value deltas in a
+                                    <li>Highlights what changed between two versions and shows the exact before/after values in a
                                         tooltip.</li>
                                 </ul>
                                 <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
@@ -3137,10 +3203,10 @@
                             <div>
                                 <h3 data-i18n="help.common.specific_uses">Specific Uses</h3>
                                 <ul class="help-list-tight">
-                                    <li>Patch impact review before updating combo assumptions.</li>
-                                    <li>Verifying whether route stability changed due to
+                                    <li>See what a patch changed before updating your combos.</li>
+                                    <li>Check whether your routes still work after
                                         startup/recovery/frame-advantage updates.</li>
-                                    <li>Preparing per-version notes for your own matchup docs.</li>
+                                    <li>Keep notes on what changed in each version for your matchup documents.</li>
                                 </ul>
                             </div>
                         </div>
@@ -3284,6 +3350,79 @@
                             </div>
                         </div>
                     </section>
+                    <section id="help-howto-replay" class="help-subcard">
+                        <h3 data-i18n="help.howto.replay">Replay Review</h3>
+                        <div class="help-grid">
+                            <div>
+                                <h3 data-i18n="help.common.what_it_does">What It Does</h3>
+                                <ul class="help-list-tight">
+                                    <li data-help-jp-html="キャプチャした試合（<code>replay_*.json</code>）をレビュー用に開きます。ライブラリ、入力レールとフレームメーター付きのリプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">Opens captured matches (<code>replay_*.json</code>) for review:
+                                        library, replay view with input rails and frame meter, timeline, Match
+                                        Analysis, and Dealt / Usage / Whiffs / Combos panels.</li>
+                                    <li>Everything stays on this machine. The loaded folder and last selected
+                                        replay are remembered on refresh.</li>
+                                </ul>
+                                <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
+                                <ol class="help-steps">
+                                    <li>Click <b>REPLAY</b> in the site header.</li>
+                                    <li>Use <b>Load folder</b> for your capture folder (or <b>Load file</b> for one
+                                        replay); the folder is
+                                        rescanned automatically next visit.</li>
+                                    <li>Pick a replay in the library. Search matches ID, player, character, and
+                                        rank; <b>ADVANCED SEARCH</b> filters per side (P1 / P2 character incl.
+                                        Random, rank, control), match type, score, rounds, win condition, and
+                                        date / MR / LP ranges.</li>
+                                    <li>Right-click a card to Load / Favorite / Delete a replay.</li>
+                                    <li>You can use the replay controls to play, pause, skip to next round, etc., to
+                                        navigate the replay.</li>
+                                    <li>You can also scrub or click the timeline or frame meter to navigate to a
+                                        specific moment in the replay.</li>
+                                    <li>You can expand a Match Analysis category by clicking the category header.
+                                        Clicking a stat row highlights its
+                                        occurrences on the timeline and you can step through them one by one from the
+                                        row.</li>
+                                    <li>Right-click the timeline at your desired location on the frame meter, stage,
+                                        combo rows, or analysis
+                                        rows to add comments. </li>
+                                    <li>You can add a combo to the combo list by clicking the "+" button next to the
+                                        combo. You can also suggest a better route by clicking the light bulb icon in
+                                        the modal that opens.</li>
+                                    <li>You can also save the suggested route to your combo list in that modal.</li>
+                                    <li>You can paste a video URL to preview embedded footage in the replay view;
+                                        the play controls drive it, the timeline stays clickable, and the link
+                                        is saved per replay.</li>
+                                    <li><b>AI Export</b> packs the match into a file for an AI assistant. It includes
+                                        instructions for AI. AI will create a review pack to load. Use the <b>AI
+                                            Load</b> to
+                                        apply the review in your replay. </li>
+                                    <li>Click the <b>Review</b> button to open a review drawer which will house the
+                                        detailed review written by the AI. Click ing time citations like [R2 66.2] will
+                                        jump to that moment.</li>
+                                    <li>For human reviewers, you can just send the replay_*.json file to them and they
+                                        can comment and write reviews in the review drawer. If you want, you can also
+                                        write your own review or notes there</li>
+                                </ol>
+                            </div>
+                            <div>
+                                <h3 data-i18n="help.common.specific_uses">Specific Uses</h3>
+                                <ul class="help-list-tight">
+                                    <li>Check what actually happened at a moment: positions, inputs, frame
+                                        meter, and the detail strip all follow the playhead.</li>
+                                    <li>Find repeated leaks with occurrence jump (e.g. every Drive Impact,
+                                        throw, or anti-air attempt) instead of watching the whole match.</li>
+                                    <li>Turn combos you landed into combo-list entries, and keep coach / AI
+                                        suggestions beside the original route.</li>
+                                    <li>Replays older than the current game version will automatically get the badge
+                                        <b>OBSOLETE</b>:
+                                        captured values stay exact, but result might become inaccurate.
+                                    </li>
+                                    <li>You can also view the video of the actual in-game match / replay by clicking the
+                                        <b>VIDEO</b> and entering a link or local video file.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
                     <section id="help-howto-table-control" class="help-subcard">
                         <h3 data-i18n="help.howto.table_control_full">Table Control (Rows / Columns / Sorting)</h3>
                         <div class="help-grid">
@@ -3355,7 +3494,7 @@
                             <div>
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
-                                    <li>Filtering in the header context menu allow text based and numerical filtering.
+                                    <li>Filtering in the header context menu allows text based and numerical filtering.
                                     </li>
                                     <li>
                                         <b>Search</b> performs quick text/value lookup across standard searchable
@@ -3414,7 +3553,7 @@
                                     </li>
                                     <li>Check the character(s) you want to import data for and click <b>Import</b>.
                                     </li>
-                                    <li>If the files is not a template, map external fields to internal fields.
+                                    <li>If the file is not a template, map external fields to internal fields.
                                     </li>
                                     <li>Ignore, delete, or replace the unrecognized notations by entering the LM
                                         notation
@@ -3478,12 +3617,12 @@
                             <div>
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
-                                    <li>Combo data is stored in browser localStorage by character/mode context.</li>
-                                    <li>Automatically loads saved context when switching character.</li>
+                                    <li>Your combos are saved in this browser, separately for each character and control mode.</li>
+                                    <li>Switching character or mode loads that list automatically.</li>
                                 </ul>
                                 <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
                                 <ol class="help-steps">
-                                    <li>Use normal editing workflow; data is persisted automatically.</li>
+                                    <li>Just edit as usual — everything is saved automatically.</li>
                                     <li>Export backups before major cleanup, importing, etc.</li>
                                     <li>If UI becomes inconsistent, run hard refresh (Ctrl+F5).
                                     </li>
@@ -3950,6 +4089,8 @@
                         <button type="button" data-info-target="info-links" data-i18n="info.links.title">LINKS</button>
                         <button type="button" data-info-target="info-updates" data-i18n="update.button">UPDATE
                             LOG</button>
+                        <button type="button" data-info-target="info-replay"
+                            data-i18n="info.replay.title">REPLAY</button>
                         <button type="button" data-info-target="info-roadmap" data-i18n="info.roadmap.title">FUTURE
                             PLAN</button>
                     </nav>
@@ -4019,6 +4160,14 @@
                                 data-i18n="updater.button" target="_blank" rel="noopener noreferrer">UPDATE</a>
                         </div>
                         <div id="infoUpdates"></div>
+                    </section>
+                    <section id="info-replay" class="help-subcard">
+                        <h3 data-i18n="info.replay.title">REPLAY</h3>
+                        <p>Replay captures come from the REFramework capture tool (replay / training only, no live-match
+                            capture) and are reviewed on the <b>REPLAY</b> tab. Tool Ver. and Game Ver. are in the
+                            footer; replays older than the Game Ver. badge OBSOLETE — captured values stay exact,
+                            frame-data-derived labels may differ after a patch. Replay files stay on your machine;
+                            player identifiers are stripped except the short ID used for Buckler profile links.</p>
                     </section>
                     <section id="info-roadmap" class="help-subcard">
                         <h3 data-i18n="info.roadmap.title">FUTURE PLAN</h3>
@@ -4453,6 +4602,10 @@
                     <li class="char-card" data-char="terry">
                         <img src="assets/images/characters/terry.png" alt="Terry" />
                         <span>Terry</span>
+                    </li>
+                    <li class="char-card" data-char="tifa">
+                        <img src="assets/images/characters/tifa.png" alt="tifa" />
+                        <span>Tifa</span>
                     </li>
                     <li class="char-card" data-char="vega_mbison">
                         <img src="assets/images/characters/vega_mbison.png" alt="M. Bison" />
