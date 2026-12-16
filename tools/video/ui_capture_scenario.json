@@ -1,0 +1,15 @@
+{
+  "base_url": "http://127.0.0.1:5500/sf6_viewer_unified/index.html",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "steps": [
+    {
+      "name": "landing",
+      "goto": "/",
+      "wait_ms": 1200,
+      "screenshot": "output/shots/landing.png"
+    }
+  ]
+}

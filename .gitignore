@@ -23,7 +23,7 @@ tools/moveset/*.db.bak*
 
 # Local docs
 docs/CODEX_WORKING_RULES.md
-
 # Local sandbox projects
 SF6Trial/
 sf6_viewer_unified/assets/js/offline_data_bundle.js
+

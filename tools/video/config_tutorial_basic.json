@@ -1,0 +1,25 @@
+{
+  "output_dir": "output",
+  "output_name": "lm_tutorial_first_launch",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "audio_bgm": "",
+  "shots": [
+    {
+      "image_jp": "../../sf6_viewer_unified/assets/images/help/help-1-1_jp.png",
+      "image_en": "../../sf6_viewer_unified/assets/images/help/help-1-1_en.png",
+      "duration": 2.2
+    },
+    {
+      "image_jp": "../../sf6_viewer_unified/assets/images/help/help-1-2_jp.png",
+      "image_en": "../../sf6_viewer_unified/assets/images/help/help-1-2_en.png",
+      "duration": 2.2
+    },
+    {
+      "image_jp": "../../sf6_viewer_unified/assets/images/help/help-1-3_jp.png",
+      "image_en": "../../sf6_viewer_unified/assets/images/help/help-1-3_en.png",
+      "duration": 2.2
+    }
+  ]
+}

@@ -389,11 +389,27 @@
             const drop = rows[j - 1][vic].hp - rows[j][vic].hp;
             if (drop > 0) { claimedHit.add(j); if (!dmg) firstHit = j; lastHit = j; dmg += drop; hitFrames.push(j); hitList.push({ f: j, dmg: drop, name: nameAt(side, j) || 'Hit' }); }
           }
+          /* True combo = 2+ distinct moves hitting in sequence.
+             A single multi-hit move (SA, multi-hit special) is not
+             a combo regardless of hit count; a 2-hit combo is.
+             Attribute each hit to the attack segment active at/just
+             before it, merge contiguous same-family phases
+             (SAA_01 -> SAA_01_Stock0, loop phases), count the rest.
+             Same move repeated counts again (segments not contiguous). */
+          const famOf = m => (m || '').replace(/_(START|END|Loop|LOOP|LAND|AIR|HIT|GUARD|MISS|DAGEKI|WTM|TURNEND|Stock\d+|SP_Attack|Attack|Faint|Tama|Idle|Parry|turn|Landing)$/i, '').replace(/_(START|END|Loop|LOOP|LAND|AIR|HIT|Stock\d+)$/i, '');
+          let moveCount = 0, prevSeg = null, prevFam = '';
+          for (const hf of hitFrames) {
+            const seg = [...segsBySide[side]].reverse().find(g => g.a <= hf && g.b >= hf - 45 && /^(ATK|SPA|SAA|CAA)/.test(g.motion || '') && !/ATK_CTA|DPA_/.test(g.motion || ''));
+            if (!seg) continue;
+            const fam = famOf(seg.motion);
+            if (prevSeg && fam === prevFam && seg.a <= prevSeg.b + 30) { prevSeg = seg; continue; } /* 30f: phase segments with no hit between (SAA_01 -> _Stock0, 7f gap) still one move */
+            moveCount++; prevSeg = seg; prevFam = fam;
+          }
           let isThrow = false;
           for (let j = s; j <= e; j++) if (/^(NGS|NGA)(_|$)|THR|THROW/.test(actionName(actions, side, rows[j][atk].action_id))) { isThrow = true; break; }
           if (dmg > 0) seqs.push({
             side, round: (rows[s].round ?? 0) + 1, frame: firstHit, endFrame: e, lastHitFrame: lastHit, hitFrames, hitList,
-            hits: maxc, damage: dmg, combo: maxc >= 2 && !isThrow, isThrow,
+            hits: maxc, damage: dmg, moveCount, combo: maxc >= 2 && moveCount >= 2 && !isThrow, isThrow,
             starter: actionName(actions, side, rows[firstHit][atk].action_id),
             counter: !!rows[firstHit][vic].counter_dm,
             punishCounter: !!rows[firstHit][vic].counter_fw,
@@ -452,7 +468,7 @@
     const nm = side => replay.players[side].name;
     for (const rd of rounds) {
       const first = sequences.find(s => s.round === rd.n);
-      if (first) out.push({ frame: first.frame, round: rd.n, side: first.side, tag: 'FA', label: 'First Attack', color: '#4fd2f2', detail: `${openerName(replay, first.side, first.frame, first.starter) || 'First hit'} lands — first attack of Round ${rd.n}` });
+      if (first) out.push({ frame: first.frame, round: rd.n, side: first.side, tag: 'FA', label: 'First Attack', color: '#4fd2f2', detail: `${({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Just Parry' })[openerName(replay, first.side, first.frame, first.starter)] || openerName(replay, first.side, first.frame, first.starter) || 'First hit'} lands — first attack of Round ${rd.n}` });
       const isLast = rd.n === rounds.length;
       out.push({
         frame: rd.trigger, round: rd.n, side: rd.winner, tag: rd.label === 'KO' ? 'KO' : rd.label, label: rd.label, end: true,
@@ -555,6 +571,36 @@
   }
   const ATK_RE = /^(ATK|SPA|SAA|THR)/;
   const NON_ATK_RE = /(STORE|CHARGE|REFILL|DRINK|BOMB(?!_)|TELEPORT|APPEAL|_IN$|_OUT$|STD|WAIT|WALK|DASH|JUMP|GUARD|DAMAGE|DOWN|RISE|THROW_ESCAPE)/i;
+  /* Movement / utility specials with no attack box on the segment
+     itself (teleports, steps, runs, stance/install/store parents,
+     feints, counter-stance waits): not attack attempts, so never
+     whiffs. Attack follow-up segments (Sumo Step TC, Hooligan
+     throw, Scutum kick, Lynx/Hayagake/Joschool strikes, Amnesia
+     trigger) are separate segments and stay attempts. Frame-table
+     damage 0 / no active frames for every entry below. */
+  const MOVE_ONLY_RE = /^SPA_(ASURA_[FB]|VEGA_WARP|KKK_START|SUMOSTEP($|_END)|YOGATELEPORT|Hayagake_(Start|Jump)|SpraySmoke|S_STEP|FC_(START|HOLD)|HYAKKI(_CANCEL)?$|Scutum_(START|Loop|Step)|Armor_Start|PSYCHO_FIELD|KIAITAME|CondorWind|ASSAULT_ROLE|WING_STROKE|BACKUP|5_Joschool($|_[45]_)|3_L_FakeRollingstep|SDN_feint|Seismo_feint|1_Airslasher_L_fake|22K_(Start|Move|Idle|turn|Parry|End)|03_MOVE|04_(START|CAN)|Akidako$|FUHA_S)/i;
+  function isMoveOnlySeg(r, side, seg) {
+    const name = typeof seg === 'string' ? seg : seg.name;
+    const ch = r.players[side].name;
+    const candidate = MOVE_ONLY_RE.test(name)
+      || ((ch === 'Ryu' || ch === 'Jamie') && /^SPA_22P($|_)/.test(name)) /* Denjin charge / drink install */
+      || (ch === 'Elena' && /^SPA_236K(_START|_END|_LAND)?$/.test(name)) /* Lynx stance parent */
+      || (ch === 'Yasmine' && /^SPA_(236K|214P_L)($|_)/.test(name)) /* stance parents, M/H/OD hit */
+      || ((ch === 'A.K.I.' || ch === 'AKI') && /^SPA_Jakeiko_(MH|EX)/.test(name)); /* Serpent Lash M/OD movement */
+    if (!candidate) return false;
+    /* Active-frame criteria wins over the name list: a movement
+       special whose frame data has active attack frames / damage
+       is an attempt (forward Sun Banish SPA_KKK_START id963 hits,
+       backward id962 does not — same segment name, action ID
+       decides). Join by action ID only; name aliases would merge
+       the variants back together. */
+    if (seg && seg.frame != null && r.rows[seg.frame]) {
+      const rec = frameRec(r, side, r.rows[seg.frame][side ? 'p2' : 'p1'].action_id);
+      if (rec && (rec.hitStart != null || rec.active > 0
+        || Number(rec.entry && (rec.entry.mmdk_damage_sum ?? rec.entry.damage)) > 0)) return false;
+    }
+    return true;
+  }
   function actionSegments(r, side) {
     const k = side ? 'p2' : 'p1', out = []; let start = 0;
     for (let i = 1; i <= r.rows.length; i++) { if (i === r.rows.length || r.rows[i][k].action_id !== r.rows[start][k].action_id || r.rows[i].round !== r.rows[start].round) { out.push({ side, frame: start, end: i - 1, round: (r.rows[start].round ?? 0) + 1, name: actionName(r.actions, side, r.rows[start][k].action_id) }); start = i; } } return out;
@@ -722,6 +768,29 @@
     return out;
   }
 
+  /* Modern input method for a special attempt: SP bit (32) rising
+     within 12f before the special starts = short command, L/M/H
+     (16/128/256) rising = usual command. Both rising (OD Auto+SP,
+     SA-style H+SP, buffered overlap), neither (buffered/held), and
+     charge / follow-up / phase segments are unknown rather than
+     guessed. Normals, throws and DI have no short/usual form. */
+  function inputMethodOf(r, side, seg) {
+    if (r.players[side].commandType !== 1) return null;
+    const n = seg.name || '';
+    if (!/^SPA_/.test(n)) return null;
+    if (/(_(END|LAND|DAGEKI|LOOP|Loop)(_|$)|_(6P|4P|2P|8P|6K|4K|2K|8K)(_|$)|FOLLOW|PsychoShoot)/i.test(n)) return 'unknown';
+    if (/(CHARGE|SONIC|FLASH|SOMERSAULT|HEADPRESS|PSYCHO_CRUSHER|KIKOUKEN|YOGAFIRE|ROLLING|THUNDER|BLANKA)/i.test(n)) return 'unknown';
+    const me = side ? 'p2' : 'p1';
+    let sp = false, btn = false;
+    for (let f = Math.max(1, seg.frame - 12); f <= Math.min(r.rows.length - 1, seg.frame + 1); f++) {
+      if (r.rows[f].round !== seg.round) continue;
+      const bits = (r.rows[f][me].btn_raw || 0) & ~(r.rows[f - 1][me].btn_raw || 0);
+      if (bits & 32) sp = true;
+      if (bits & (16 | 128 | 256)) btn = true;
+    }
+    if (sp && btn) return 'unknown';
+    return sp ? 'short' : btn ? 'usual' : 'unknown';
+  }
   function deriveAttempts(r) {
     const out = [];
     for (const side of [0, 1]) {
@@ -735,6 +804,7 @@
         if (/^NGA(_|$)/.test(seg.name)) continue; /* landed/victim phase */
         if (!ATK_RE.test(seg.name) && !isThrowSeg) continue;
         if (NON_ATK_RE.test(seg.name) && !isThrowSeg) continue;
+        if (!isThrowSeg && !isDI && isMoveOnlySeg(r, side, seg)) continue; /* movement/utility: no attack box, never a whiff */
         if (/ATK_CTA_RUSH|ATK_CTA_DASH|^DPA|^DRD/.test(seg.name)) continue;
         if (/^(SAA|CAA|SA[123]_)/.test(seg.name)) continue;
         const rd = r.rounds.find(x => seg.frame >= x.fightStart && seg.frame <= x.trigger); if (!rd) continue;
@@ -768,7 +838,8 @@
         const note = seq ? (seq.punishCounter ? 'PC' : seq.counter ? 'Counter' : '') : '';
         const att = {
           ...seg, name: seg.name, display: disp, outcome: seq ? 'hit' : blocked ? 'block' : 'whiff',
-          damage: seq ? seq.damage : 0, seqFrame: seq ? seq.frame : seg.frame, note
+          damage: seq ? seq.damage : 0, seqFrame: seq ? seq.frame : seg.frame, note,
+          inputMethod: inputMethodOf(r, side, seg)
         };
         out.push(att); last = { name: disp, end: seg.end };
       }
@@ -804,7 +875,7 @@
     frame: 0,
     playing: false,
     speed: 1,
-    tabs: { 0: 'dealt', 1: 'dealt' }, expanded: {}, anaOpen: {}, occ: null, commentEdit: null, selMoment: null, selComment: null, sampleTrashed: (() => { try { return localStorage.getItem('lm-replay-sample-deleted') === '1'; } catch { return false; } })(),
+    tabs: { 0: 'dealt', 1: 'dealt' }, expanded: {}, anaOpen: {}, occ: null, commentEdit: null, selMoment: null, selComment: null, sampleTrashed: false, // session only: SAMPLE returns on reload
     favorites: new Set(JSON.parse(localStorage.getItem('lm-replay-favorites') || '[]')),
     restoreSelectedId: (() => { try { return localStorage.getItem('lm-replay-selected'); } catch { return null; } })(),
     restorePending: true, // until remembered-folder auto-scan settles
@@ -827,7 +898,7 @@
           // sample's session annotations/favorite/review or loaded flags.
           state.favorites.delete(parsed.id);
           state.sampleTrashed = true;
-          try { localStorage.setItem('lm-replay-sample-deleted', '1'); localStorage.removeItem('lm-replay-sample-favorite'); } catch { }
+          try { localStorage.removeItem('lm-replay-sample-deleted'); localStorage.removeItem('lm-replay-sample-favorite'); } catch { }
           state.library.set(parsed.id, parsed);
           if (parsed.favorite) state.favorites.add(parsed.id);
           if (!firstImported) firstImported = parsed.id;
@@ -1264,7 +1335,17 @@
     if (frameIndexPromise) return frameIndexPromise;
     frameIndexPromise = fetch('assets/data/combo_calc_index.json').then(r => r.ok ? r.json() : null).then(data => {
       if (!data || !data.characters) return null;
-      const byAction = new Map(), proj = new Map(), byName = new Map(), byToken = new Map();
+      const byAction = new Map(), proj = new Map(), byName = new Map(), byToken = new Map(), canonTok = new Map(), spOnlyTok = new Map();
+      /* Canonical Modern notation = usual command (236H), never the
+         short-command SP form (SP / 6SP / 2AUTOSP), even when the
+         player actually pressed SP — the input rail keeps the true
+         press. Short tokens bear AUTO or SP; AUTO L/M/H assist
+         tokens are likewise not usual notation. */
+      const isShortTok = t => /SP|AUTO/.test(String(t || '').toUpperCase());
+      const modernizeTok = t => String(t || '').toUpperCase()
+        .replace(/LP|MP|HP|LK|MK|HK/g, m => m[0])
+        .replace(/PP|KK/g, 'ANYANY')
+        .replace(/([0-9\]])[PK](?=$|HOLD|-|_)/g, '$1ANY');
       for (const [slug, modes] of Object.entries(data.characters)) {
         for (const mode of ['modern', 'classic']) {
           const tokenMap = modes && modes[mode]; if (!tokenMap) continue;
@@ -1274,16 +1355,39 @@
               if (!e) continue;
               const hits = Array.isArray(e.mmdk_hits) ? e.mmdk_hits.filter(h => h && h.start_frame != null) : [];
               const rec = {
-                slug, token, entry: e, startup: parseFrameNum(e.startup), active: parseActiveFrames(e.active),
-                recovery: parseFrameNum(e.recovery), name: e.move_name_en || e.move_name || e.mmdk_action_name || '', nameJp: e.move_name_jp || e.move_name || '',
+                slug, token, mode, actionId: e.mmdk_action_id, entry: e, spOnly: !!e.modern_sp_only, startup: parseFrameNum(e.startup), active: parseActiveFrames(e.active),
+                recovery: parseFrameNum(e.recovery), name: e.move_name_en || e.move_name || e.mmdk_action_name || '', nameEn: e.move_name_en || '', nameJp: e.move_name_jp || e.move_name || '',
                 hitStart: hits.length ? Math.min(...hits.map(h => h.start_frame)) : null,
                 hitEnd: hits.length ? Math.max(...hits.map(h => h.end_frame)) : null, attribute: String(e.attribute || '').replace(/<[^>]*>/g, '')
               };
-              const better = (old) => !old || ((rec.startup || rec.hitStart != null) && !(old.startup || old.hitStart != null));
+              /* Frame-data quality first, then usual-command token
+                 over short SP token for the same action. */
+              const rank = r2 => [(r2.startup || r2.hitStart != null) ? 1 : 0, isShortTok(r2.token) ? 0 : 1];
+              const better = (old) => { if (!old) return true; const a = rank(rec), b = rank(old); return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]); };
               if (e.mmdk_action_id != null) {
                 const key = `${slug}|${mode}|${e.mmdk_action_id}`, fb = `${slug}|${e.mmdk_action_id}`;
                 if (better(byAction.get(key))) byAction.set(key, rec);
                 if (better(byAction.get(fb))) byAction.set(fb, rec);
+                /* Canonical display token, tracked separately so a
+                   frame-rich short row can keep its data while the
+                   notation comes from the usual row. Some Modern
+                   specials have no usual token in the modern map
+                   (Ryu Sokutou 1SP, Ed Psycho Spark SP): their usual
+                   form is the classic token for the same action
+                   (236LK -> 236L, 236P -> 236ANY). */
+                const cr = (isShortTok(token) ? 0 : 2) + (mode === 'modern' ? 1 : 0);
+                const co = canonTok.get(fb);
+                if (!co || cr > co.rank) canonTok.set(fb, { token, mode, rank: cr });
+                /* SP-only Modern moves (exporter modern_sp_only, from
+                   frame-table icons: Ed Psycho Spark, Ingrid Sun Shot,
+                   Ryu M Tatsu...) have NO usual command: canonical is
+                   the direction+SP short form, never a Classic-derived
+                   invented motion+ANY (236ANY). Track their Modern
+                   short token separately; it wins below. */
+                if (e.modern_sp_only && mode === 'modern' && isShortTok(token)) {
+                  const so = spOnlyTok.get(fb);
+                  if (!so || String(token).length < String(so).length) spOnlyTok.set(fb, token);
+                }
               }
               const tk = `${slug}|${mode}|${token}`, tfb = `${slug}|${token}`;
               const score = r2 => ['startup', 'active', 'recovery', 'on_block', 'on_hit', 'damage', 'mmdk_damage_sum'].filter(k => /\d/.test(String(r2.entry[k] ?? '')) || r2.entry[k] != null && (k === 'damage' || k === 'mmdk_damage_sum')).length;
@@ -1291,16 +1395,39 @@
               if (!byToken.get(tfb) || score(rec) > score(byToken.get(tfb))) byToken.set(tfb, rec);
               const baseName = String(e.mmdk_action_name || '').replace(/\(\d+\)$/, '');
               if (baseName) {
-                const nk = `${slug}|${mode}|${baseName}`, nfb = `${slug}|${baseName}`;
-                if (better(byName.get(nk))) byName.set(nk, rec);
-                if (better(byName.get(nfb))) byName.set(nfb, rec);
+                /* Phase aliases: capture phases (SPA_SP1_NGA grab,
+                   SPA_SP0_H_OD, *_START/_TURNEND) join the linked row
+                   instead of leaking prettified raw names (Sp1 Nga).
+                   Exporter emits mmdk_action_aliases; generated here
+                   too so older indexes join the same way. */
+                const aliasOf = n => [n, n.replace(/_(NGA|NGD)(_|$)/, '_NGS$2'),
+                  n.replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|OUT|IN|BOM|ATE|GUARD|MISS|WTM|DAGEKI|MOVE|AIR|Faint|Tama|Idle|Parry|turn)(_.*)?$/i, ''),
+                  n.replace(/_(NGA|NGD)(_|$)/, '_NGS$2').replace(/_(START|END|HIT|LAND|Loop|TURNEND)(_.*)?$/i, '')];
+                const aliases = new Set([...aliasOf(baseName),
+                  ...(Array.isArray(e.mmdk_action_aliases) ? e.mmdk_action_aliases.flatMap(aliasOf) : [])]);
+                for (const an of aliases) {
+                  if (!an) continue;
+                  const nk = `${slug}|${mode}|${an}`, nfb = `${slug}|${an}`;
+                  if (better(byName.get(nk))) byName.set(nk, rec);
+                  if (better(byName.get(nfb))) byName.set(nfb, rec);
+                }
               }
               if (e.mmdk_projectile_action_id != null) { if (!proj.has(slug)) proj.set(slug, new Set()); proj.get(slug).add(Number(e.mmdk_projectile_action_id)); }
             }
           }
         }
       }
+      for (const rec of new Set([...byAction.values(), ...byName.values()])) {
+        if (rec.mode !== 'modern' || rec.actionId == null) continue;
+        const spTok = spOnlyTok.get(`${rec.slug}|${rec.actionId}`);
+        if (spTok) { rec.token = spTok; continue; }
+        const c = canonTok.get(`${rec.slug}|${rec.actionId}`);
+        if (c && !isShortTok(c.token)) rec.token = c.mode === 'modern' ? c.token : modernizeTok(c.token);
+      }
       frameIndex = { byAction, proj, byName, byToken };
+      /* Attempts depend on frame data (active-frame movement
+         exclusion); re-derive now that the index is in. */
+      for (const rp of state.library.values()) if (rp.sequences) rp.attempts = deriveAttempts(rp);
       if (replay()) renderAll();
       return frameIndex;
     }).catch(() => null);
@@ -1314,10 +1441,10 @@
   function frameRecByName(r, side, name) {
     if (!frameIndex || !frameIndex.byName || !name) return null;
     const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
-    const variants = [name];
-    let v = name;
+    const variants = [name, name.replace(/_(NGA|NGD)(_|$)/, '_NGS$2')];
+    let v = name.replace(/_(NGA|NGD)(_|$)/, '_NGS$2');
     for (let i = 0; i < 4; i++) {
-      const w = v.replace(/_(START|END|HIT|LAND|Loop|CR|EX|OD|AIR|GUARD|MISS|WTM|DAGEKI|ATK|MOVE|BOM|IN|OUT|Full|Half|Charge|F|B|R|L|M|H)$/i, '')
+      const w = v.replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|CR|EX|OD|AIR|GUARD|MISS|WTM|DAGEKI|ATK|MOVE|BOM|IN|OUT|Full|Half|Charge|Faint|Tama|Idle|Parry|turn|fake|MAX|F|B|R|L|M|H)$/i, '')
         .replace(/_Lv\d+$/i, '').replace(/_(L|M|H|LP|MP|HP|LK|MK|HK)$/, '').replace(/_\d+$/, '');
       if (w === v) break; v = w; variants.push(v);
     }
@@ -1330,7 +1457,7 @@
   /* Official move name in current language: frame-table join by
      action ID, then by capture action name, else prettified name
      localized via EN->JP pairs for the two characters in the replay. */
-  const RAW_NAME_JP = { 'Rolling Attack': 'ローリングアタック', 'Vertical Rolling': 'バーチカルローリング', 'Aerial Rolling': 'エアリアルローリング', 'Tensenrin': '天穿輪', 'Saihasho': '歳破衝', 'Fuha Store': '風破ストック', 'Fuha release': '風破解放', 'Enhanced Fuha release': '強化風破解放', 'Electric Thunder': 'エレクトリックサンダー', 'Blanka-chan Doll': 'ブランカちゃん人形', 'Blanka-chan Bomb': 'ブランカちゃん人形', 'Throw Escape': '投げ抜け', 'Guard': 'ガード', 'Gou Hadoken': '豪波動拳', 'Gou Hadoken (full charge)': '豪波動拳（フルチャージ）', 'Gou Hadoken (half charge)': '豪波動拳（ハーフチャージ）' };
+  const RAW_NAME_JP = { 'Rolling Attack': 'ローリングアタック', 'Vertical Rolling': 'バーチカルローリング', 'Aerial Rolling': 'エアリアルローリング', 'Tensenrin': '天穿輪', 'Saihasho': '歳破衝', 'Fuha Store': '風破ストック', 'Fuha release': '風破解放', 'Enhanced Fuha release': '強化風破解放', 'Thunder': 'エレクトリックサンダー', 'Rolling': 'ローリングアタック', 'Electric Thunder': 'エレクトリックサンダー', 'Blanka-chan Doll': 'ブランカちゃん人形', 'Blanka-chan Bomb': 'ブランカちゃん人形', 'Throw Escape': '投げ抜け', 'Guard': 'ガード', 'Gou Hadoken': '豪波動拳', 'Gou Hadoken (full charge)': '豪波動拳（フルチャージ）', 'Gou Hadoken (half charge)': '豪波動拳（ハーフチャージ）' };
   const movePairCache = new WeakMap();
   function moveNamePairs(r) {
     if (!r || !frameIndex) return null;
@@ -1353,20 +1480,81 @@
     const jp = (pairs && pairs.get(od ? od[1] : n)) || RAW_NAME_JP[od ? od[1] : n];
     return jp ? (od ? 'OD ' + jp : jp) : n;
   }
+  /* System moves are icon-only on every surface, but frame tables
+     name them per character (Drive Impact: Oni Goroshi /
+     ドライブインパクト（鬼殺し）, [ガード時]ドライブリバーサル（…）).
+     Canonicalize any such official name to its system token so
+     bottom/detail/combo/hit-label can never leak icon + name. */
+  function systemTokenForName(name) {
+    const s = String(name || '').trim().replace(/^\[[^\]]*\]\s*/, '');
+    if (/^(Drive Impact|ドライブインパクト)(\s*[:：(（]|$)/.test(s)) return 'DI';
+    if (/^(Drive Reversal|ドライブリバーサル)(\s*[:：(（]|$)/.test(s)) return 'DRv';
+    if (/^(Cancel Drive Rush|キャンセルドライブラッシュ|キャンセルラッシュ)(\s*[:：(（]|$)/.test(s)) return 'CR';
+    if (/^(Parry Drive Rush|Drive Rush|パリィドライブラッシュ|ドライブラッシュ)(\s*[:：(（]|$)/.test(s)) return 'DR';
+    if (/^(Just Parry|Perfect Parry|ジャストパリィ|パーフェクトパリィ)(\s*[:：(（]|$)/.test(s)) return 'JP';
+    if (/^(Drive Parry|ドライブパリィ)(\s*[:：(（]|$)/.test(s)) return 'DP';
+    return null;
+  }
+  /* Normal official names (立ち弱P（…） / Standing Light Punch) are
+     icons-only too: canonicalize to notation token. Command
+     normals keep unique names for grouping; surfaces icon them
+     via their segment token. */
+  function normalTokenForName(name) {
+    const s = String(name || '').trim();
+    let m = s.match(/^(立ち|しゃがみ|ジャンプ|垂直ジャンプ|近|遠)(弱|中|強)([PK])(?:\s|[（(]|$)/);
+    if (m) return (m[1] === 'しゃがみ' ? '2' : /ジャンプ/.test(m[1]) ? 'JUMP' : '5') + ({ '弱': 'L', '中': 'M', '強': 'H' })[m[2]] + m[3];
+    m = s.match(/^(Standing|Crouching|Jumping|Close|Far)\s+(Light|Medium|Heavy)\s+(Punch|Kick)\b/i);
+    if (m) return (/crouch/i.test(m[1]) ? '2' : /jump/i.test(m[1]) ? 'JUMP' : '5') + m[2][0].toUpperCase() + (/punch/i.test(m[3]) ? 'P' : 'K');
+    return null;
+  }
   function officialMoveName(r, side, actionId, rawName) {
     const rec = frameRec(r, side, actionId) || frameRecByName(r, side, rawName);
-    const tokenLike = s => !s || /^(SA[123]|DI|DR|DP)$/.test(s) || /^[0-9[\]j.]+[A-Z+]*$/.test(s.trim()) || /^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_/.test(s.trim());
-    let official = rec && (replayLang() === 'jp' ? (rec.nameJp || rec.name) : rec.name);
+    const tokenLike = s => !s || /^(SA[123]|DI|DR|DP)$/.test(s) || /^[0-9[\]j.]+[A-Z+]*$/.test(s.trim()) || /^[0-9]?ANY(ANY)*$/i.test(s.trim()) || /^[LMH]?HOLD[23]?$/i.test(s.trim()) || /^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_/.test(s.trim());
+    /* Canonicalize truncated family names / reject raw state codes
+       leaking from index rows (Thunder, Rolling, Cta Rush, Drd Crh). */
+    const canon = s => { s = String(s || '').trim(); if (/^(Drd|Crh|Cl|St|Std|Bas|Dmg|Grd|Dem)(\s|$)/i.test(s)) return ''; if (s === 'Thunder') return 'Electric Thunder'; if (s === 'Rolling') return 'Rolling Attack'; if (/^Cta (Rush|Dash)$/i.test(s)) return 'DR'; if (/^Cta$/i.test(s)) return 'DI'; return systemTokenForName(s) || normalTokenForName(s) || s; };
+    let official = canon(rec && (replayLang() === 'jp' ? (rec.nameJp || rec.nameEn || rec.name) : (rec.nameEn || rec.name)));
+    if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(official) || /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK))$/.test(official)) return official;
     /* Join can land on a phase/token row whose name is notation
        (214MK) or empty: try the token's best row, then prettified
        capture name — specials must not revert to input icons. */
-    if (tokenLike(official) && frameIndex && rec && rec.token) {
+    if (tokenLike(official) && frameIndex) {
+      /* Token-variant join: capture tokens use P/K family buttons
+         (Ingrid SPA_22P) while frame tokens are 22Any (modern) /
+         22K (classic) — try Any/strength variants so the official
+         name （サンヴェール) wins over input+text fallback. Same for
+         22P-type specials generally. */
       const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
-      const tr = frameIndex.byToken.get(`${slug}|${mode}|${rec.token}`) || frameIndex.byToken.get(`${slug}|${rec.token}`);
-      const tn = tr && (replayLang() === 'jp' ? (tr.nameJp || tr.name) : tr.name);
-      if (!tokenLike(tn)) official = tn;
+      const embedded = String(rawName || '').match(/(?:^|_)(\d{2,6}(?:LP|MP|HP|LK|MK|HK|PP|KK|P|K))(?:_|$)/);
+      const baseTok = (rec && rec.token) || (embedded && embedded[1]) || (tokenLike(official) ? official : '');
+      /* Strength variants: capture family tokens (Arjun SPA_623P_SP_Attack,
+         Ingrid SPA_214P_H_Stock1) vs frame rows 623LP/MP/HP, 623L/M/H.
+         Strength from raw name (_H_) when present; else family join and
+         strength prefix stripped below (never guess a strength). */
+      const rawStr = (String(rawName || '').match(/_([LMH])(?:_|$)/) || [])[1] || '';
+      const motion = String(baseTok).replace(/(LP|MP|HP|LK|MK|HK|PP|KK|AnyAny|Any|[LMHPK])$/i, '');
+      const strVars = motion && motion !== String(baseTok) ? (rawStr
+        ? [motion + rawStr + 'P', motion + rawStr + 'K', motion + rawStr]
+        : ['L', 'M', 'H'].flatMap(s => [motion + s + 'P', motion + s + 'K', motion + s])) : [];
+      const anyNorm = String(baseTok).replace(/ANY/g, 'Any');
+      const holdBase = String(baseTok).replace(/HOLD[23]?$/i, '');
+      const holdVars = holdBase !== String(baseTok) ? ['Auto' + holdBase, holdBase + 'P', holdBase] : [];
+      const variants = [...new Set([baseTok, anyNorm, ...holdVars, ...strVars,
+        String(baseTok).replace(/PP$/, 'AnyAny').replace(/KK$/, 'AnyAny').replace(/([0-9\]])[PK]$/, '$1Any'),
+        String(baseTok).replace(/AnyAny$/i, 'PP'), String(baseTok).replace(/AnyAny$/i, 'KK'),
+        String(baseTok).replace(/(ANY)+$/i, m => 'K'.repeat(m.length / 3)),
+        String(baseTok).replace(/(ANY)+$/i, m => 'P'.repeat(m.length / 3)),
+        String(baseTok).replace(/Any$/i, 'P'), String(baseTok).replace(/Any$/i, 'K'),
+        String(baseTok).replace(/([0-9\]])[PK]$/, '$1K'), String(baseTok).replace(/([0-9\]])[PK]$/, '$1P')].filter(Boolean))];
+      for (const vt of variants) {
+        const tr = frameIndex.byToken.get(`${slug}|${mode}|${vt}`) || frameIndex.byToken.get(`${slug}|${vt}`)
+          || frameIndex.byToken.get(`${slug}|${mode}|${String(vt).toUpperCase()}`) || frameIndex.byToken.get(`${slug}|${String(vt).toUpperCase()}`);
+        const tn = canon(tr && (replayLang() === 'jp' ? (tr.nameJp || tr.nameEn || tr.name) : (tr.nameEn || tr.name)));
+        if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(tn) || /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK))$/.test(tn)) return tn;
+        if (!tokenLike(tn)) { official = rawStr ? tn : tn.replace(/^(弱|中|強) /, '').replace(/^[LMH] /, ''); break; }
+      }
     }
-    if (!tokenLike(official)) return official;
+    if (!tokenLike(official)) return locMoveName(official, r);
     /* Raw state codes (BAS_STD standing, DMG_/GRD_/DEM_/NGx_) are not
        moves: displayName returns '' for them, and the prettify fallback
        below must not resurrect them title-cased ("Bas Std"). */
@@ -1376,12 +1564,16 @@
       .replace(/_(L|M|H|LP|MP|HP|LK|MK|HK|\d+)(_\d+)*$/, '').replace(/_/g, ' ').toLowerCase()
       .replace(/\b\w/g, c => c.toUpperCase()).trim()
       .replace(/^(.+) Od$/, 'OD $1').replace(/^(.+) (Full|Half)$/, '$1 ($2 charge)');
-    const usable = /^[A-Z][a-z]{0,2}( [A-Z][a-z]{0,2})*$/.test(pretty) && pretty.length <= 5 ? '' : pretty;
+    /* Never resurrect token/phase names displayName rejected:
+       623p Sp Attack, 214p H Stock1, 22k Attack, Lv1, Faint... */
+    const usable = canon(/^[A-Z][a-z]{0,2}( [A-Z][a-z]{0,2})*$/.test(pretty) && pretty.length <= 5
+      || /\d/.test(pretty) || /\b(Sp|Spa\d*|Spd|Nga|Ngd|Ngs|Turnend|Stock|Attack|Faint|Tama|Idle)\b/i.test(pretty) ? '' : pretty);
+    if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(usable)) return usable;
     if (usable) return locMoveName(usable, r);
-    /* No EN name anywhere (index carries JP names only) and the capture
-       name is token-like (Arjun SPA_236P_L): show the JP official name
-       rather than nothing. DB gap: EN move names. */
-    const jpName = rec && rec.nameJp;
+    /* EN name missing for this row (pre-move_name_en index or join miss)
+       and the capture name is token-like (Arjun SPA_236P_L): show the JP
+       official name rather than nothing. */
+    const jpName = canon(rec && rec.nameJp);
     return jpName && !tokenLike(jpName) ? jpName : '';
   }
   /* Generic follow-up names （追撃 etc.) are meaningless standalone:
@@ -1399,10 +1591,45 @@
       if (g.round !== segs[idx].round || frame - g.end > 180) break;
       if (!/^(ATK_|SPA_)/.test(g.name) || /^(ATK_CTA|SPA_\d)/.test(g.name) && !/^SPA_\d/.test(g.name)) continue;
       const origin = officialMoveName(r, side, r.rows[g.frame][side ? 'p2' : 'p1'].action_id, g.name)
-        .replace(/^(弱|中|強) /, '');
+        .replace(/^(弱|中|強) /, '').replace(/^[LMH] /, '');
       if (origin && !isGenericFollowup(origin)) return origin + ' > ' + name;
     }
     return name;
+  }
+  /* Extension (follow-up input after a special): label is
+     "(origin official name >) extension input icons" — no
+     extension name, nobody knows those. Detection: single
+     directional-button token, segment is SPA_/generic follow-up/
+     DB followup_parent, preceded within 180f by a named special. */
+  function extensionInfo(r, side, frame) {
+    if (frame == null || !r.rows[frame]) return null;
+    const segs = mergedActionSegments(r, side);
+    let idx = segs.findIndex(g => frame >= g.frame && frame <= g.end);
+    if (idx < 0) { idx = segs.length - 1; while (idx > 0 && segs[idx].frame > frame) idx--; }
+    const g = segs[idx]; if (!g || frame - g.end > 240) return null;
+    const id = r.rows[g.frame][side ? 'p2' : 'p1'].action_id;
+    const tok = moveToken(r, side, id, g.name, false, frame);
+    if (!tok || !/^([1-9](L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)|L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)$/i.test(tok.trim())) return null; /* bare button = stance extension (Joschool LK/MK/HK, Modern L/M/H) */
+    const official = officialMoveName(r, side, id, g.name);
+    const rec = frameRec(r, side, id) || frameRecByName(r, side, g.name);
+    const parent = rec && rec.entry && rec.entry.followup_parent_move_name_jp;
+    if (!isGenericFollowup(official) && !parent && !/^SPA_/.test(g.name) && !/_\d[LMHPK]$/.test(g.name) && !/^(L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)$/i.test(tok.trim()) && !/[（(]\d段目[)）]|\(\d\)$/.test(official)) return null;
+    for (let i = idx - 1; i >= 0; i--) {
+      const p = segs[i];
+      if (p.round !== g.round || g.frame - p.end > 180) break;
+      if (!/^(ATK_|SPA_)/.test(p.name) || p.name === g.name) continue;
+      const origin = officialMoveName(r, side, r.rows[p.frame][side ? 'p2' : 'p1'].action_id, p.name)
+        .replace(/^(弱|中|強) /, '').replace(/^[LMH] /, '');
+      const baseOf = s => String(s).replace(/[（(]\d段目[)）]|\(\d\)$/g, '').trim();
+      if (!origin || baseOf(origin) === baseOf(official) || isGenericFollowup(origin) || systemTokenForName(origin)
+        || /^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(origin.trim())) continue;
+      return { origin, token: tok.trim() };
+    }
+    return null;
+  }
+  function extensionHtml(r, side, frame) {
+    const ext = extensionInfo(r, side, frame); if (!ext) return null;
+    return `<span class="dname">(${escapeHtml(ext.origin)} <span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>)</span> ${notationHtml(ext.token, r.players[side].commandType)}`;
   }
   /* SA level from capture: name level, else super-gauge spend
      (10000/20000/30000) scanning back to the SA start segment. */
@@ -1424,7 +1651,7 @@
     const n = name || actionName(r.actions, side, actionId);
     const rec = frameRec(r, side, actionId);
     if (!raw) {
-      const sa = (n + ' ' + (rec ? rec.name : '')).match(/(?:SAA|CAA)_?([123])|\bSA([123])\b/);
+      const sa = (n + ' ' + (rec ? rec.name : '')).match(/(?:SAA|CAA)_?0?([123])|\bSA([123])\b/);
       if (sa) return 'SA' + (sa[1] || sa[2]);
       if (/^(SAA|CAA|SA[123]_)/.test(n) || /^(START_HIT|START)$/.test(n) && frame != null) { const lv = saLevelAt(r, side, frame, n); if (lv) return 'SA' + lv; }
     }
@@ -1438,7 +1665,9 @@
     if (m) return m[1] === '8' ? 'JUMP' + m[2] : m[1] + m[2];
     m = n.match(/^ATK_8[1-9](LP|MP|HP|LK|MK|HK)(?:_|$)/); if (m) return 'JUMP' + m[1];
     m = n.match(/^ATK_(LP|MP|HP|LK|MK|HK)(?:_|$)/); if (m) return '5' + m[1];
-    if (rec && rec.token && !/^(P|K|ANY|AUTO)$/i.test(rec.token)) return String(rec.token).toUpperCase();
+    const sysTok = rec && (systemTokenForName(rec.nameEn) || systemTokenForName(rec.nameJp) || systemTokenForName(rec.name));
+    if (sysTok) return sysTok;
+    if (rec && rec.token && !/^(P|K|ANY|AUTO|[1-9])$/i.test(rec.token)) return String(rec.token).toUpperCase();
     /* Embedded motion+button: SPA_236K, SPA_214P_START_H, SPA_22P */
     m = n.match(/(?:^|_)(\d{2,6})(LP|MP|HP|LK|MK|HK|PP|KK|P|K)(?:_(L|M|H|EX|OD))?(?:_|$)/);
     if (m) {
@@ -1475,6 +1704,7 @@
     [/BusterWolf/, 'SA1'], [/MexicanTyphoon/, '360P'], [/CondorWind/, '214P'], [/REVEDGE/, 'K'],
     [/8Wall9/, '9'], [/SPA_Lv\d/, '63214P'], [/SPA3_/, '623K']];
     const pn = r.players[side].name;
+    if (/Ed/.test(pn) && /SPA_SP5/.test(n)) return '5HP'; /* Psycho Knuckle hold phase */
     if (/Terry/.test(pn) && /SP1/.test(n)) return '623P';
     if (/Alex/.test(pn) && /SP1/.test(n)) return '63214P';
     if (/JP/.test(pn) && /SP2/.test(n)) return '214P';
@@ -1484,9 +1714,9 @@
     /* Index entry under the action's own name (phase variants:
        SPA_GOHADO_Half, SPA_ASURA_F, SPA_SONICBOOM …). */
     const byName = frameRecByName(r, side, n);
-    if (byName && byName.token && !/^(P|K|ANY|AUTO)$/i.test(byName.token)) return String(byName.token).toUpperCase();
-    if (rec && rec.token) return String(rec.token).toUpperCase();
-    const sa = n.match(/SAA_?([123])/); if (sa) return 'SA' + sa[1]; return null;
+    if (byName && byName.token && !/^(P|K|ANY|AUTO|[1-9])$/i.test(byName.token)) return String(byName.token).toUpperCase();
+    if (rec && rec.token && !/^[1-9]$/.test(rec.token)) return String(rec.token).toUpperCase();
+    const sa = n.match(/(?:SAA|CAA)_?0?([123])/); if (sa) return 'SA' + sa[1]; return null;
   }
   const DIR_ICON = { '1': 'key-dl', '2': 'key-d', '3': 'key-dr', '4': 'key-l', '5': 'key-nutral', '6': 'key-r', '7': 'key-ul', '8': 'key-u', '9': 'key-ur' };
   function replayLang() { try { const v = localStorage.getItem('lm_lang_pref_v1') || localStorage.getItem('i18nextLng'); if (v) return String(v).toLowerCase() === 'en' ? 'en' : 'jp'; } catch (e) { } return document.body.getAttribute('data-lang') === 'en' ? 'en' : 'jp'; }
@@ -1498,8 +1728,11 @@
   function locCharU(name) { const n = String(name || ''); return replayLang() === 'jp' ? (CHAR_NAME_JP[n] || n) : n.toUpperCase(); }
   function parryIcon() { return btnIcon(replayLang() === 'en' ? 'PP' : 'JP', true); }
   function btnIcon(b, modern) {
+    /* Family P/K in Modern is any strength button, never SP:
+       623K renders motion + ANY, not 623SP. */
+    if (modern && (b === 'P' || b === 'K')) return `<img src="${ICON}key-all.png" alt="ANY" title="ANY">`;
     const mm = {
-      LP: 'modern_l', MP: 'modern_m', HP: 'modern_h', LK: 'modern_l', MK: 'modern_m', HK: 'modern_h', P: 'modern_sp', K: 'modern_sp',
+      LP: 'modern_l', MP: 'modern_m', HP: 'modern_h', LK: 'modern_l', MK: 'modern_m', HK: 'modern_h',
       L: 'modern_l', M: 'modern_m', H: 'modern_h', SP: 'modern_sp', DI: 'modern_dl', DR: 'modern_dr', DP: 'modern_dp', JP: 'modern_jp', PP: 'modern_pp', DRv: 'modern_drv', CR: 'modern_cr', AUTO: 'modern_auto'
     };
     const cm = {
@@ -1528,6 +1761,8 @@
         })
         .replace(/-([46])$/, (w, d) => '-' + MIR[d]);
     }
+    const sysT = systemTokenForName(t);
+    if (sysT) return `<span class="notation-icons" title="${escapeHtml(t)}">${sysT === 'JP' ? parryIcon() : btnIcon(sysT, true)}</span>`;
     if (t === 'Drive Reversal' || t === 'DRv') return `<span class="notation-icons" title="Drive Reversal">${btnIcon('DRv', true)}</span>`;
     if (t === 'Just Parry' || t === 'Perfect Parry' || t === 'JP' || t === 'PP') return `<span class="notation-icons" title="${replayLang() === 'en' ? 'Perfect Parry' : 'Just Parry'}">${parryIcon()}</span>`;
     if (/^(SA[123]|CA)$/.test(t)) return escapeHtml(t);
@@ -1542,7 +1777,7 @@
       const flip = c === '6' ? ' style="transform:scaleX(-1)"' : c === '8' ? ' style="transform:scaleY(-1)"' : '';
       h += `<img src="${ICON}${file}.png" alt="[${c}]" title="charge ${c}"${flip}>` + dir(charge[3]); rest = rest.slice(charge[0].length);
     }
-    else if (/^(360|720)(?=[A-Z+])/.test(rest)) { h += escapeHtml(rest.slice(0, 3)); rest = rest.slice(3); }
+    else if (/^(360|720)(?=[A-Z+])/.test(rest)) { const n = rest[0] === '7' ? 2 : 1; for (let i = 0; i < n; i++) h += `<img src="${ICON}key-circle.png" alt="360" title="360">`; rest = rest.slice(3); } // 360 = key-circle icon (720 = double), same asset as combo list
     else {
       const motion = rest.match(/^([1-9]{2,})/); // any motion: 236, 2141236, 623623, 22, 66…
       if (motion) { for (const d of motion[1]) h += dir(d); rest = rest.slice(motion[1].length); }
@@ -1580,10 +1815,21 @@
     if (/^NGD_[46]$/.test(n)) return 'Throw Escape'; // board rpDisplayName
     if (/^NG[A-Z](_|$)/.test(n)) return ''; // NGE/NGF/NGS… raw throw-state codes, never title-case (Nge)
     if (/^(CAA|CA_)/.test(n)) return 'SA3'; // SA3 cinematic phases e.g. CAA_03
-    const sa = n.match(/^SAA_?([123])/); if (sa) return 'SA' + sa[1];
+    const sa = n.match(/^(?:SAA|CAA)_?0?([123])/); if (sa) return 'SA' + sa[1];
     if (/^(SAA|SA[123]_)/.test(n)) return '';
     if (/^(BAS_|DMG_|GRD_|\d+_DMG_|\d+_GRD_|DEM_)/.test(n)) return '';
-    if (/^SPA_(\d|SP\d)/.test(n)) return ''; // SPA_03 / SPA_SP1: token or nothing, no raw code
+    if (/^(SPA|ATK|SPD)_?(SP\d|\d)/.test(n) || /^SP_\d/.test(n)) return ''; // SPA_SP1 / SP_01_: token or nothing, no raw code
+    if (/_(NGA|NGD|NGS|TURNEND)(_|$)/i.test(n)) return ''; // grab/phase codes, never "Sp1 Nga" 
+    if (/^(DRD|CRH|CL|ST|STD|WAIT|CROUCH|STAND)(_|$)/i.test(n)) return ''; // raw state codes, never title-case (Drd Crh)
+    if (/^SPA_THUNDER/.test(n)) return 'Electric Thunder';
+    if (/^SPA_ROLLING_8/.test(n)) return 'Vertical Rolling';
+    if (/^SPA_(AERIAL|ROLLING.*AIR)/.test(n)) return 'Aerial Rolling';
+    if (/^SPA_ROLLING/.test(n)) return 'Rolling Attack';
+    if (/^DPA_[HML](_|$)/.test(n)) return 'JP';
+    if (/^(DPA|DRD)_/.test(n)) return 'DP';
+    if (/^ATK_CTA_(RUSH|DASH)/.test(n)) return 'DR';
+    if (/^ATK_CTA_4/.test(n)) return 'DRv';
+    if (/^ATK_CTA/.test(n)) return 'DI';
     const pretty = n.replace(/^(SPA_|ATK_)/, '').replace(/_(Loop|CR|START|END|LAND)(_.*)?$/, '')
       .replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
       .replace(/^(.+) Od$/, 'OD $1').replace(/^(.+) (Full|Half)$/, '$1 ($2 charge)');
@@ -1593,7 +1839,7 @@
     const tok = moveToken(r, side, actionId, name, false, frame);
     if (tok) return notationHtml(tok, r.players[side].commandType, facingRight);
     const dn = officialMoveName(r, side, actionId, name || actionName(r.actions, side, actionId));
-    return /^([468]?THROW|DI|DR|DP|JP|PP|DRv|SA[123])$/.test(dn) ? notationHtml(dn, r.players[side].commandType, facingRight) : escapeHtml(dn);
+    return /^([468]?THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123])$/.test(dn) ? notationHtml(dn, r.players[side].commandType, facingRight) : escapeHtml(dn);
   }
   /* Board readoutFor exactly: named move segment first (rpDisplayName
      non-null), else Hit = hidden, Guard, airborne jump direction,
@@ -1700,7 +1946,7 @@
       }
       if (!textFallback) {
         const dn = officialMoveName(r, side, id, x.name);
-        if (dn) textFallback = /^(THROW|DI|DR|DP|JP|PP|DRv|SA[123])$/.test(dn) ? notationHtml(dn, r.players[side].commandType) : escapeHtml(dn);
+        if (dn) textFallback = /^(THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123])$/.test(dn) ? notationHtml(dn, r.players[side].commandType) : escapeHtml(dn);
       }
     }
     if (textFallback) return textFallback;
@@ -1801,6 +2047,7 @@
         e.preventDefault(); const id = card.dataset.id, menu = $('lib-menu'); menu.hidden = false;
         const fav = state.favorites.has(id);
         menu.innerHTML = `<button data-m="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Load</button><button data-m="fav"><svg class="ctxstar${fav ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg>${fav ? 'Unfavorite' : 'Favorite'}</button><div class="ctx-sep"></div><button data-m="del" class="danger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></svg>Delete</button>`;
+        if (typeof applyI18n === 'function') applyI18n();
         menu.style.left = Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, e.clientX)) + 'px';
         menu.style.top = Math.max(4, Math.min(innerHeight - menu.offsetHeight - 4, e.clientY)) + 'px';
         menu.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -1834,7 +2081,7 @@
     if (entry && entry.isSample) {
       state.sampleTrashed = true;
       try {
-        localStorage.setItem('lm-replay-sample-deleted', '1');
+        localStorage.removeItem('lm-replay-sample-deleted');
         localStorage.removeItem('lm-replay-sample-comments');
         localStorage.removeItem('lm-replay-sample-review');
         localStorage.removeItem('lm-replay-sample-favorite');
@@ -2186,17 +2433,14 @@
       $(`readout-${s}`).innerHTML = roHtml;
       $(`readout-${s}`).style.display = roHtml ? 'flex' : 'none';
     }
-    { // Overlap modes (board): layer offsets behind fighter + ghost; stack labels; spread separates
+    { // Overlap: fighters stay at true captured positions; behind fighter
+      // ghosted, readout labels stacked clear of each other.
       const f1 = $('fighter-p1'), f2 = $('fighter-p2'), W = $('stage').clientWidth || 800, H = $('stage').clientHeight || 260;
       const asc = Math.max(0.72, Math.min(1.15, H / 260)), figW = parseFloat(f1.style.width) || 60;
-      let px1 = parseFloat(f1.style.left), px2 = parseFloat(f2.style.left);
+      const px1 = parseFloat(f1.style.left), px2 = parseFloat(f2.style.left);
       const overlap = Math.abs(px1 - px2) < figW, front1 = (row.p1.hitstun || 0) <= (row.p2.hitstun || 0);
-      const clampX = v => Math.max(figW / 2 + 4, Math.min(W - figW / 2 - 4, v));
-      if (overlap && state.ovl === 'layer') { if (front1) px2 = clampX(px2 + (px2 > W / 2 ? -34 : 34) * asc); else px1 = clampX(px1 + (px1 > W / 2 ? -34 : 34) * asc); }
-      else if (overlap && state.ovl === 'spread') { const dir = px1 <= px2 ? -1 : 1; px1 = clampX(px1 + dir * 38 * asc); px2 = clampX(px2 - dir * 38 * asc); }
-      f1.style.left = px1 + 'px'; f2.style.left = px2 + 'px';
-      f1.classList.toggle('ghost', overlap && state.ovl !== 'spread' && !front1);
-      f2.classList.toggle('ghost', overlap && state.ovl !== 'spread' && front1);
+      f1.classList.toggle('ghost', overlap && !front1);
+      f2.classList.toggle('ghost', overlap && front1);
       const r1 = $('readout-p1'), r2 = $('readout-p2');
       r1.style.left = Math.max(84 * asc, Math.min(W - 84 * asc, px1)) + 'px';
       r2.style.left = Math.max(84 * asc, Math.min(W - 84 * asc, px2)) + 'px';
@@ -2883,23 +3127,72 @@
     return t;
   }
   function renderDetail(r) {
-    const set = (_clock, head, col, desc) => {
-      const h = $('detail-headline'); h.textContent = head; h.style.color = (isLightTheme() && ['#bdbdbd', '#c8c8c8', '#9aa0a8'].includes(col)) ? '#555555' : col;
+    const set = (_clock, head, col, desc, parts) => {
+      const h = $('detail-headline');
+      if (parts) {
+        h.innerHTML = parts.map(p => `<span style="color:${p.col}">${escapeHtml(p.t)}</span>`).join('');
+        h.style.color = '';
+      } else {
+        h.textContent = head; h.style.color = (isLightTheme() && ['#bdbdbd', '#c8c8c8', '#9aa0a8'].includes(col)) ? '#555555' : col;
+      }
       h.style.fontSize = (head.length > 20 ? 17 : head.length > 15 ? 20 : head.length > 11 ? 23 : 26) + 'px';
       $('detail-desc').innerHTML = desc;
     };
+    /* Headline split (takebe 2026-12-16): actor name in character
+       color, event in its semantic (capsule/tag) color, ordinary
+       text neutral. Semantic colors avoid the character colors
+       (P1 blue / P2 orange): First Attack cyan -> teal, Punish
+       Counter / Drive Impact orange-red -> rose, Time Over blue
+       -> violet. Pale colors darken in light mode. */
+    const neutralCol = () => isLightTheme() ? '#333333' : '#e8e8e8';
+    const evCol = label => {
+      const L = String(label || '');
+      let col = null;
+      if (/just parry|perfect parry|drive parry|parried/i.test(L)) col = '#c9a7ff';
+      else if (/punish counter/i.test(L)) col = isLightTheme() ? '#9f1239' : '#f43f5e';
+      else if (/drive impact|\bDI\b/i.test(L)) col = isLightTheme() ? '#9f1239' : '#f43f5e';
+      else if (/counter/i.test(L)) col = isLightTheme() ? '#a21caf' : '#ffd21f';
+      else if (/first attack/i.test(L)) col = '#2dd4bf';
+      else if (/drive reversal|drive rush|cancel.*rush/i.test(L)) col = '#35d07f';
+      else if (/reversal/i.test(L)) col = '#ff5fa2';
+      else if (/throw escape/i.test(L)) col = neutralCol();
+      else if (/burnout/i.test(L)) col = '#9aa0a8';
+      else if (/wall splat|stun/i.test(L)) col = '#ffd21f';
+      else if (/SA1\b/i.test(L)) col = '#ffd21f';
+      else if (/SA[23]\b|super art/i.test(L)) col = '#c9a7ff';
+      else if (/perfect/i.test(L)) col = '#ffd21f';
+      else if (/time over/i.test(L)) col = '#a78bfa';
+      else if (/draw/i.test(L)) col = '#9aa0a8';
+      else if (/^KO$/i.test(L.trim())) col = '#ff5a4d';
+      if (!col) return neutralCol();
+      if (!isLightTheme() || !/^#[0-9a-f]{6}$/i.test(col)) return col;
+      if (col === '#ffd21f') return '#b45309';
+      if (col === '#9aa0a8') return '#555555';
+      const rgb = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+      const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      if (lum <= 0.45) return col;
+      const d = rgb.map(v => Math.round(v * 0.45 / lum));
+      return `rgb(${d[0]},${d[1]},${d[2]})`;
+    };
+    const splitHead = (side, actor, event, eventLabel) => side >= 0
+      ? [{ t: actor + ' — ', col: 'var(--p' + (side + 1) + ')' }, { t: event, col: evCol(eventLabel) }]
+      : [{ t: event, col: evCol(eventLabel) }];
     const nm = side => `<b style="color:var(--p${side + 1})">${escapeHtml(locChar(r.players[side].name))}</b>`;
     if (state.occ) {
       const o = state.occ.frames[state.occ.index]; if (Math.abs(o.frame - state.frame) < 3) {
-        set(clockAt(r, o.frame).toFixed(1), (replayLang() === 'jp' && typeof I18N_JP !== 'undefined' && I18N_JP[state.occ.label] ? I18N_JP[state.occ.label] : state.occ.label.toUpperCase()), o.side === 0 ? 'var(--p1)' : 'var(--p2)',
-          `${o.note ? escapeHtml(locNote(o.note, r)) + ' — ' : ''}${replayLang() === 'jp' ? `該当箇所 <b>${state.occ.index + 1} / ${state.occ.frames.length}</b>` : `occurrence <b>${state.occ.index + 1} of ${state.occ.frames.length}</b>`}${state.scope === 'full' ? (replayLang() === 'jp' ? ' · ラウンド ' : ' · Round ') + (r.rows[o.frame].round + 1) : ''}`); return;
+        const occLab = replayLang() === 'jp' && typeof I18N_JP !== 'undefined' && I18N_JP[state.occ.label] ? I18N_JP[state.occ.label] : state.occ.label.toUpperCase();
+        set(clockAt(r, o.frame).toFixed(1), (o.side === 0 || o.side === 1 ? locCharU(r.players[o.side].name) + ' — ' : '') + occLab, null,
+          `${o.note ? escapeHtml(locNote(o.note, r)) + ' — ' : ''}${replayLang() === 'jp' ? `該当箇所 <b>${state.occ.index + 1} / ${state.occ.frames.length}</b>` : `occurrence <b>${state.occ.index + 1} of ${state.occ.frames.length}</b>`}${state.scope === 'full' ? (replayLang() === 'jp' ? ' · ラウンド ' : ' · Round ') + (r.rows[o.frame].round + 1) : ''}`,
+          splitHead(o.side === 0 || o.side === 1 ? o.side : -1, o.side === 0 || o.side === 1 ? locCharU(r.players[o.side].name) : '', occLab, state.occ.label)); return;
       }
     }
     const row = r.rows[state.frame];
     const cmt = $('layer-comments').checked && state.selComment ? r.annotations.find(a => String(a.id) === String(state.selComment) && !a.deleted && !a.category && Math.abs(a.frame - state.frame) < 3) : null;
     if (cmt) {
-      const head = authorName(cmt.author).toUpperCase() + (replayLang() === 'jp' ? ' コメント' : ' COMMENT');
-      set(clockAt(r, cmt.frame).toFixed(1), head, authorColor(cmt.author), escapeHtml(cmt.text || '')); return;
+      const cmtLab = replayLang() === 'jp' ? 'コメント' : 'COMMENT';
+      const head = authorName(cmt.author).toUpperCase() + ' ' + cmtLab;
+      set(clockAt(r, cmt.frame).toFixed(1), head, null, escapeHtml(cmt.text || ''),
+        [{ t: authorName(cmt.author).toUpperCase() + ' ', col: authorColor(cmt.author) }, { t: cmtLab, col: neutralCol() }]); return;
     }
     let near = null;
     for (const m of r.keyMoments) {
@@ -2912,9 +3205,10 @@
     if (near) {
       const nearLab = replayLang() === 'jp' && typeof I18N_JP !== 'undefined' && I18N_JP[near.label] ? I18N_JP[near.label] : near.label.toUpperCase();
       const head = near.end ? nearLab
-        : (near.side >= 0 ? locCharU(r.players[near.side].name) + ' ' : '') + nearLab;
-      set(clockAt(r, near.frame).toFixed(1), head, momentColor(near),
-        escapeHtml(locNote(near.detail || '', r))); return;
+        : (near.side >= 0 ? locCharU(r.players[near.side].name) + ' — ' : '') + nearLab;
+      set(clockAt(r, near.frame).toFixed(1), head, null,
+        escapeHtml(locNote(near.detail || '', r)),
+        splitHead(near.end ? -1 : near.side, near.side >= 0 ? locCharU(r.players[near.side].name) : '', nearLab, near.label)); return;
     }
     const hit = [0, 1].map(side => (row[side ? 'p2' : 'p1'].hitstun || 0) > 0 || fmState(r, side, state.frame) === 'hitstun');
     const block = [0, 1].map(side => (row[side ? 'p2' : 'p1'].blockstun || 0) > 0);
@@ -2924,73 +3218,107 @@
       /* Normals + normal throws: icons only. Specials / command
          throws / SA: official name only (JP in JP mode), no icons.
          SA with no official name falls through to the SA1/2/3 label. */
+      const ext = extensionHtml(r, side, state.frame); if (ext) return ext;
       if (t && /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK)|[468]?THROW)$/i.test(t.trim())) return icons;
+      if (t && /^(DI|DR|CR|DP|JP|PP|DRv|SA[123])$/i.test(t.trim())) return icons; // system moves: icons, never raw Cta Rush text
       const dn = officialMoveName(r, side, p.action_id, actionName(r.actions, side, p.action_id));
-      const named = dn && !/^(Throw|Back Throw|投げ|SA[123]|DI|DR|DP|JP|PP|DRv)$/.test(dn.trim())
+      if (dn && /^((JUMP|j\.)?[1-9](LP|MP|HP|LK|MK|HK)|[468]?THROW)$/i.test(dn.trim())) return notationHtml(dn.trim().toUpperCase(), r.players[side].commandType, p.facing_right);
+      const named = dn && !systemTokenForName(dn) && !/^(Throw|Back Throw|投げ|SA[123]|DI|DR|CR|DP|JP|PP|DRv)$/.test(dn.trim())
         && !/^(Standing|Crouching|Jumping|Close|Far)\b.*\b(Punch|Kick)$/i.test(dn.trim())
         && !/^(立ち|しゃがみ|ジャンプ|近|遠)/.test(dn.trim())
         && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(dn.trim())
-        && !/^(Bas|Dmg|Grd|Dem|Std)\b/i.test(dn.trim());
+        && !/^(Bas|Dmg|Grd|Dem|Std|Drd|Crh|Cl|St|Cta)\b/i.test(dn.trim());
       if (named) return escapeHtml(withFollowupOrigin(r, side, state.frame, dn));
-      return icons || null;
+      const sysDn = systemTokenForName(dn);
+      return icons || (sysDn ? notationHtml(sysDn, r.players[side].commandType, p.facing_right) : null);
     };
     const jpD = replayLang() === 'jp';
+    /* Attacker clause only for an actual attacking action: movement
+       (forward step / dash) during hitstun is not "connecting". */
+    const atkMv = side => {
+      const raw = actionName(r.actions, side, row[side ? 'p2' : 'p1'].action_id);
+      if (/^(BAS_|DEM_|DMG_|GRD_|DOWN|RISE)/.test(raw)) return null;
+      const v = mv(side);
+      return v && !/前方ステップ|後方ステップ|ステップ|ダッシュ|Forward Step|Back Step|\bDash\b|\bWalk\b/.test(v) ? v : null;
+    };
     const clock = clockAt(r, state.frame).toFixed(1);
     if (hit[1] || hit[0]) {
       const atk = hit[1] ? 0 : 1, def = 1 - atk;
       set(clock, `${locCharU(r.players[atk].name)} ${jpD ? 'コンボ' : 'COMBO'}`, 'var(--p' + (atk + 1) + ')',
-        jpD ? `${nm(def)} はヒット硬直中${mv(atk) ? ` — ${nm(atk)} の ${mv(atk)} がヒット中` : ''}。` : `${nm(def)} is in hitstun${mv(atk) ? ` — ${nm(atk)}'s ${mv(atk)} is connecting` : ''}.`); return;
+        jpD ? `${nm(def)} はヒット硬直中${atkMv(atk) ? ` — ${nm(atk)} の ${atkMv(atk)} がヒット中` : ''}。` : `${nm(def)} is in hitstun${atkMv(atk) ? ` — ${nm(atk)}'s ${atkMv(atk)} is connecting` : ''}.`); return;
     }
     if (block[1] || block[0]) {
       const atk = block[1] ? 0 : 1, def = 1 - atk;
       set(clock, `${locCharU(r.players[atk].name)} ${jpD ? '攻め' : 'PRESSURE'}`, 'var(--p' + (atk + 1) + ')',
-        jpD ? (mv(atk) ? `${nm(def)} は ${nm(atk)} の ${mv(atk)} をガード中。` : `${nm(def)} はガード硬直中。`) : (mv(atk) ? `${nm(def)} is blocking ${nm(atk)}'s ${mv(atk)}.` : `${nm(def)} is in blockstun.`)); return;
+        jpD ? (atkMv(atk) ? `${nm(def)} は ${nm(atk)} の ${atkMv(atk)} をガード中。` : `${nm(def)} はガード硬直中。`) : (atkMv(atk) ? `${nm(def)} is blocking ${nm(atk)}'s ${atkMv(atk)}.` : `${nm(def)} is in blockstun.`)); return;
     }
     const bo = [0, 1].find(side => burnoutActive(r, side, state.frame));
     if (bo !== undefined) {
-      set(clock, `${locCharU(r.players[bo].name)} ${jpD ? 'バーンアウト' : 'BURNOUT'}`, '#9aa0a8',
-        jpD ? `${nm(bo)} はバーンアウト中 — ゲージが回復するまでドライブは空。` : `${nm(bo)} is in burnout — Drive is empty until the gauge refills.`); return;
+      set(clock, `${locCharU(r.players[bo].name)} ${jpD ? 'バーンアウト' : 'BURNOUT'}`, null,
+        jpD ? `${nm(bo)} はバーンアウト中 — ゲージが回復するまでドライブは空。` : `${nm(bo)} is in burnout — Drive is empty until the gauge refills.`,
+        [{ t: locCharU(r.players[bo].name) + ' ', col: 'var(--p' + (bo + 1) + ')' }, { t: jpD ? 'バーンアウト' : 'BURNOUT', col: evCol('Burnout') }]); return;
     }
     const air = [0, 1].filter(side => row[side ? 'p2' : 'p1'].y > 0.15);
     if (air.length) {
-      set(clock, air.length === 2 ? (jpD ? '空中' : 'AIRBORNE') : `${locCharU(r.players[air[0]].name)} ${jpD ? '空中' : 'AIRBORNE'}`, '#c8c8c8',
-        jpD ? (air.length === 2 ? '両者とも空中。' : `${nm(air[0])} は空中。`) : (air.length === 2 ? 'Both players are airborne.' : `${nm(air[0])} is airborne.`)); return;
+      set(clock, air.length === 2 ? (jpD ? '空中' : 'AIRBORNE') : `${locCharU(r.players[air[0]].name)} ${jpD ? '空中' : 'AIRBORNE'}`, null,
+        jpD ? (air.length === 2 ? '両者とも空中。' : `${nm(air[0])} は空中。`) : (air.length === 2 ? 'Both players are airborne.' : `${nm(air[0])} is airborne.`),
+        air.length === 2 ? [{ t: jpD ? '空中' : 'AIRBORNE', col: neutralCol() }]
+          : [{ t: locCharU(r.players[air[0]].name) + ' ', col: 'var(--p' + (air[0] + 1) + ')' }, { t: jpD ? '空中' : 'AIRBORNE', col: neutralCol() }]); return;
     }
     const acts = [0, 1].map(side => [side, mv(side)]).filter(x => x[1] && x[1] !== 'NEUTRAL');
-    set(clock, jpD ? 'ニュートラル' : 'NEUTRAL', '#bdbdbd',
+    set(clock, jpD ? 'ニュートラル' : 'NEUTRAL', neutralCol(),
       acts.length ? acts.map(x => `${nm(x[0])} — ${x[1]}`).join(' · ') + '。' : (jpD ? '両者とも自由に動ける状態。' : 'Both players are free to act.'));
   }
 
   /* ---------- bottom panels + analysis ---------- */
   function openerName(r, side, frame, fallback) {
+    const ext = extensionInfo(r, side, frame);
+    if (ext) return `(${ext.origin} >) ${ext.token}`;
     const segs = actionSegments(r, side).filter(x => x.frame <= frame && x.end >= frame - 240 && x.round === (r.rows[frame].round ?? 0) + 1);
     for (const x of [...segs].reverse()) {
       if (/^(BAS_|DEM_|NGD|NGF|DOWN|RISE|DMG_|GRD_)/.test(x.name)) continue;
       if (/^NG[AS]/.test(x.name)) return /NGA_4|NGS_4/.test(x.name) ? 'Back Throw' : 'Throw';
-      const rec = frameRec(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id);
       const dn = displayName(x.name);
-      /* Lab Monster names are linked to the official frame table — they win
-         over prettified capture action names (Sonic Boom, not Sonicboom). */
-      const official = rec && (replayLang() === 'jp' ? (rec.nameJp || rec.name) : rec.name);
-      if (official && !/^(SA[123]|DI|DR|DP)$/.test(official)) return withFollowupOrigin(r, side, x.frame, official);
-      if (dn && !/^(SA[123]|DI|DR|DP)$/.test(dn)) return withFollowupOrigin(r, side, x.frame, locMoveName(dn, r));
+      /* Official name via officialMoveName (token-like/raw names
+         rejected, token-variant join) — raw rec.name here leaked
+         notation text like 22P as a move name. */
+      const official = officialMoveName(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name);
+      const saOff = official && official.match(/^(SA[123]|CA)(\s|$)/);
+      if (saOff) return saOff[1] === 'CA' ? 'SA3' : saOff[1];
+      if (official && !/^(SA[123]|DI|DR|CR|DRv|DP|JP|PP)$/.test(official)
+        && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(official.trim()))
+        return withFollowupOrigin(r, side, x.frame, official);
+      if (dn && !/^(SA[123]|DI|DR|CR|DRv|DP|JP|PP)$/.test(dn) && !systemTokenForName(dn)) return withFollowupOrigin(r, side, x.frame, locMoveName(dn, r));
       const tok = moveToken(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, false, frame);
       if (tok) return tok;
       if (dn) return dn;
     }
-    return locMoveName(displayName(fallback || ''), r) || fallback || 'Move';
+    return locMoveName(displayName(fallback || ''), r)
+      || (/^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z]|SP_)/.test(String(fallback || '')) ? 'Move' : fallback) || 'Move';
   }
   function bottomMoveHtml(r, side, frame, fallback) {
+    const ext = extensionHtml(r, side, frame); if (ext) return ext;
     const name = openerName(r, side, frame, fallback);
     const icons = hitMoveHtml(r, side, frame, fallback);
-    if (/Drive Reversal/.test(name)) return icons;
+    if (systemTokenForName(name) || /^(SA[123]|CA)(\s|$)/.test(name.trim()) || normalTokenForName(name)) return icons;
     /* Normals + normal throws: button icons only, no name/notation text.
        Specials/command throws keep official names. */
     if (/^(Throw|Back Throw|投げ)$/.test(name.trim())) return icons;
     const tok0 = moveToken(r, side, r.rows[Math.max(0, Math.min(frame, r.rows.length - 1))][side ? 'p2' : 'p1'].action_id, fallback, false, frame);
-    if (tok0 && /^([1-9](LP|MP|HP|LK|MK|HK)|[468]?THROW)$/i.test(tok0.trim())) return icons;
+    if (tok0 && /^([1-9](LP|MP|HP|LK|MK|HK|L|M|H)|[468]?THROW)$/i.test(tok0.trim())) return icons;
+    /* Command normals (Alex 4MK Oblique Stomp) are normals: icons
+       only, consistent with settled rule — frame table naming them
+       does not make them specials. Detect via the opener segment's
+       token, since name alone (official name) carries no notation. */
+    const segN = actionSegments(r, side).filter(x => x.frame <= frame && x.end >= frame - 240 && x.round === (r.rows[Math.max(0, Math.min(frame, r.rows.length - 1))].round ?? 0) + 1);
+    for (const x of [...segN].reverse()) {
+      if (/^(BAS_|DEM_|NGD|NGF|DOWN|RISE|DMG_|GRD_)/.test(x.name)) continue;
+      const tk = moveToken(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, false, frame);
+      if (tk && /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK)|[1-9][LMH]|[468]?THROW)$/i.test(tk.trim())) return icons;
+      break;
+    }
     if (/^(Standing|Crouching|Jumping|Close|Far)\b.*\b(Punch|Kick)$/i.test(name.trim()) || /^(立ち|しゃがみ|ジャンプ|近|遠)/.test(name.trim())) return icons;
-    if (/^(j\.|[1-9](LP|MP|HP|LK|MK|HK|L|M|H|P|K)|[0-9]{3,}[LMHPK]+|[LMH](P|K)?|THROW|DI|DR|DP|JP|PP|DRv|SA[123]|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(name.trim())) return icons;
+    if (/^(j\.|[1-9](LP|MP|HP|LK|MK|HK|L|M|H|P|K)|[0-9]{2,}[LMHPK]+|[0-9]?ANY(ANY)*|[1-9]?(AUTO)?SP(HOLD[23]?)?|[LMH]?HOLD[23]?|[LMH](P|K)?|THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123]|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(name.trim())) return icons;
     return `${icons} <span class="dname">${escapeHtml(name)}</span>`;
   }
   function updateBottomCurrent() {
@@ -3124,12 +3452,12 @@
       if (tab === 'usage') {
         const atts = r.attempts.filter(a => a.side === side && inScopeRound(a.round));
         const groups = new Map(); for (const a of atts) { const key = openerName(r, side, a.seqFrame ?? a.frame, a.name); /* THROW fwd/neutral merged, 4THROW back */if (!groups.has(key)) groups.set(key, []); groups.get(key).push(a); }
-        const rows = [...groups.entries()].map(([name, list]) => ({ name, list, uses: list.length, hit: list.filter(a => a.outcome === 'hit').length, block: list.filter(a => a.outcome === 'block').length, whiff: list.filter(a => a.outcome === 'whiff').length, dmg: list.reduce((x, a) => x + a.damage, 0) })).sort((a, b) => b.uses - a.uses || b.dmg / b.uses - a.dmg / a.uses || b.dmg - a.dmg || a.list[0].frame - b.list[0].frame).slice(0, 10);
+        const rows = [...groups.entries()].map(([name, list]) => ({ name, list, uses: list.length, hit: list.filter(a => a.outcome === 'hit').length, block: list.filter(a => a.outcome === 'block').length, whiff: list.filter(a => a.outcome === 'whiff').length, short: list.filter(a => a.inputMethod === 'short').length, usual: list.filter(a => a.inputMethod === 'usual').length, unknown: list.filter(a => a.inputMethod === 'unknown').length, dmg: list.reduce((x, a) => x + a.damage, 0) })).sort((a, b) => b.uses - a.uses || b.dmg / b.uses - a.dmg / a.uses || b.dmg - a.dmg || a.list[0].frame - b.list[0].frame).slice(0, 10);
         body = (rows.length ? `<div class="ucolhead"><span></span><span>Move</span><span>Uses</span><span>Dmg/use</span></div>` : '') + rows.map(g => {
           const key = `u${side}:${g.name}`, open = state.expanded[key];
           const cmt = bottomCmtIcon(r, `dmg:p${side + 1}:usage:${g.name}`, `${g.name} · ${r.players[side].name} usage`);
           const seg = (cls, n) => n ? `<i class="${cls}" style="width:${n / g.uses * 100}%"></i>` : '';
-          return `<div class="seq-row usage${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(a => `${a.frame}-${a.frame + 60}`).join(',')}">${cmt.icon}<span class="dchev">▸</span><span class="starter">${bottomMoveHtml(r, side, g.list[0].seqFrame ?? g.list[0].frame, g.name)}</span><span class="dmg" title="${replayLang() === 'jp' ? '合計ダメージ ' + g.dmg.toLocaleString() : g.dmg.toLocaleString() + ' total damage'}">${g.uses}<span class="dim">${atts.length ? Math.round(g.uses / atts.length * 100) : 0}%</span></span><span class="share${g.dmg ? '' : ' zero'}">${Math.round(g.dmg / g.uses).toLocaleString()}</span><span class="ubarwrap"><span class="ubar">${seg('uh', g.hit)}${seg('ub', g.block)}${seg('uw', g.whiff)}</span><span class="ucounts"><b class="hit${g.hit ? '' : ' zero'}">${g.hit}</b> ${replayLang() === 'jp' ? 'ヒット' : 'hit'} · <b class="block${g.block ? '' : ' zero'}">${g.block}</b> ${replayLang() === 'jp' ? 'ガード' : 'block'} · <b class="whiff${g.whiff ? '' : ' zero'}">${g.whiff}</b> ${replayLang() === 'jp' ? '空振り' : 'whiff'}</span></span>${open ? `<span class="instance">${g.list.map(a => { const sq = r.sequences.find(x => x.side === side && x.frame === a.seqFrame); const note = a.note || (a.outcome === 'whiff' && r.sequences.some(x => x.side === 1 - side && x.frame > a.frame && x.frame <= a.frame + 75) ? (replayLang() === 'jp' ? '確定反撃を受けた' : 'punished') : sq && sq.punishCounter ? 'PC' : sq && sq.counter ? (replayLang() === 'jp' ? 'カウンター' : 'Counter') : ''); return `<button class="dinst" data-frame="${a.frame}" data-ranges="${a.frame}-${a.frame + 60}" title="${replayLang() === 'jp' ? '該当箇所にジャンプ' : 'Jump to'} ${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)} · ${replayLang() === 'jp' ? ({ hit: 'ヒット', block: 'ガード', whiff: '空振り' }[a.outcome] || a.outcome) : a.outcome}${a.damage ? ' · ' + a.damage.toLocaleString() + ' dmg' : ''}"><span class="dtime">${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)}</span><span class="otag ${a.outcome}">${replayLang() === 'jp' ? ({ hit: 'ヒット', block: 'ガード', whiff: '空振り' }[a.outcome] || a.outcome) : a.outcome[0].toUpperCase() + a.outcome.slice(1)}</span><span class="dnotation">${note ? `<span class="unote">${note}</span>` : ''}</span><span class="didmg${a.damage ? '' : ' zero'}">${a.damage ? a.damage.toLocaleString() : '—'}</span></button>`; }).join('')}</span>` : ''}</div>`;
+          return `<div class="seq-row usage${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(a => `${a.frame}-${a.frame + 60}`).join(',')}">${cmt.icon}<span class="dchev">▸</span><span class="starter">${bottomMoveHtml(r, side, g.list[0].seqFrame ?? g.list[0].frame, g.name)}</span><span class="dmg" title="${replayLang() === 'jp' ? '合計ダメージ ' + g.dmg.toLocaleString() : g.dmg.toLocaleString() + ' total damage'}">${g.uses}<span class="dim">${atts.length ? Math.round(g.uses / atts.length * 100) : 0}%</span></span><span class="share${g.dmg ? '' : ' zero'}">${Math.round(g.dmg / g.uses).toLocaleString()}</span><span class="ubarwrap"><span class="ubar">${seg('uh', g.hit)}${seg('ub', g.block)}${seg('uw', g.whiff)}</span><span class="ucounts"><b class="hit${g.hit ? '' : ' zero'}">${g.hit}</b> ${replayLang() === 'jp' ? 'ヒット' : 'hit'} · <b class="block${g.block ? '' : ' zero'}">${g.block}</b> ${replayLang() === 'jp' ? 'ガード' : 'block'} · <b class="whiff${g.whiff ? '' : ' zero'}">${g.whiff}</b> ${replayLang() === 'jp' ? '空振り' : 'whiff'}${(g.short || g.usual) ? ` · ${replayLang() === 'jp' ? '簡易' : 'short'} ${g.short} / ${replayLang() === 'jp' ? '通常' : 'usual'} ${g.usual}${g.unknown ? ` / ${replayLang() === 'jp' ? '不明' : 'unknown'} ${g.unknown}` : ''}` : ''}</span></span>${open ? `<span class="instance">${g.list.map(a => { const sq = r.sequences.find(x => x.side === side && x.frame === a.seqFrame); const note = a.note || (a.outcome === 'whiff' && r.sequences.some(x => x.side === 1 - side && x.frame > a.frame && x.frame <= a.frame + 75) ? (replayLang() === 'jp' ? '確定反撃を受けた' : 'punished') : sq && sq.punishCounter ? 'PC' : sq && sq.counter ? (replayLang() === 'jp' ? 'カウンター' : 'Counter') : ''); return `<button class="dinst" data-frame="${a.frame}" data-ranges="${a.frame}-${a.frame + 60}" title="${replayLang() === 'jp' ? '該当箇所にジャンプ' : 'Jump to'} ${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)} · ${replayLang() === 'jp' ? ({ hit: 'ヒット', block: 'ガード', whiff: '空振り' }[a.outcome] || a.outcome) : a.outcome}${a.damage ? ' · ' + a.damage.toLocaleString() + ' dmg' : ''}"><span class="dtime">${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)}</span><span class="otag ${a.outcome}">${replayLang() === 'jp' ? ({ hit: 'ヒット', block: 'ガード', whiff: '空振り' }[a.outcome] || a.outcome) : a.outcome[0].toUpperCase() + a.outcome.slice(1)}</span><span class="dnotation">${note ? `<span class="unote">${note}</span>` : ''}</span><span class="didmg${a.damage ? '' : ' zero'}">${a.damage ? a.damage.toLocaleString() : '—'}</span></button>`; }).join('')}</span>` : ''}</div>`;
         }).join('') || `<div class="cempty">${replayLang() === 'jp' ? 'この範囲に技の試行がありません' : 'No move attempts in this scope'}</div>`;
       } else if (tab === 'whiffs') {
         const atts = r.attempts.filter(a => a.side === side && inScopeRound(a.round));
@@ -3146,7 +3474,7 @@
           return `<div class="seq-row usage whiffrow${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(a => `${a.frame}-${a.end}`).join(',')}">${cmt.icon}<span class="dchev">▸</span><span class="starter">${bottomMoveHtml(r, side, g.list[0].frame, g.name)}</span><span class="dmg">${g.list.length}<span class="dim">${Math.round(g.list.length / g.uses * 100)}%${replayLang() === 'jp' ? ' / ' + g.uses + ' 回' : ' of ' + g.uses}</span></span><span class="share${g.punished ? '' : ' zero'}">${g.punished || '—'}</span><span class="ubarwrap"><span class="ubar"><i class="uw" style="width:${g.list.length / g.uses * 100}%"></i></span><span class="ucounts"><b class="whiff">${g.list.length}</b> ${replayLang() === 'jp' ? '空振り' : 'whiff'}${g.punished ? ` · <b class="hit">${g.punished}</b> ${replayLang() === 'jp' ? '確定反撃を受けた' : 'punished'}` : ''}</span></span>${open ? `<span class="instance">${g.list.map(a => { const q = punishOf(a); return `<button class="dinst" data-frame="${a.frame}" data-ranges="${a.frame}-${a.end}" title="${replayLang() === 'jp' ? '該当箇所にジャンプ' : 'Jump to whiffed move at'} ${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)}${q ? (replayLang() === 'jp' ? ' · 確定反撃 ' : ' · punished for ') + q.damage.toLocaleString() : ''}"><span class="dtime">${state.scope === 'full' ? 'R' + a.round + ' ' : ''}${clockAt(r, a.frame).toFixed(1)}</span><span class="otag whiff">${replayLang() === 'jp' ? '空振り' : 'Whiff'}</span><span class="dnotation">${(() => { const wr = whiffReasonOf(r, side, a); return (wr ? '<span class="unote">' + whiffReasonLabel(wr) + '</span>' : '') + (q ? '<span class="unote">' + (replayLang() === 'jp' ? '確定反撃を受けた' : 'punished') + '</span>' : ''); })()}</span><span class="didmg${q ? '' : ' zero'}">${q ? q.damage.toLocaleString() : '—'}</span></button>`; }).join('')}</span>` : ''}</div>`;
         }).join('') || `<div class="cempty">${replayLang() === 'jp' ? 'この範囲に空振りがありません' : 'No whiffs in this scope'}</div>`;
       } else if (tab === 'dealt') {
-        const groups = new Map(); for (const s of seqs) { const k = (s.hitList && s.hitList[0] && s.hitList[0].name) || openerName(r, side, s.frame, s.starter); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+        const groups = new Map(); for (const s of seqs) { const k0 = (s.hitList && s.hitList[0] && s.hitList[0].name) || ''; const k = (!k0 || systemTokenForName(k0) || /^(SA|Throw|Back Throw)$/.test(k0) || /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK))$/.test(k0)) ? openerName(r, side, s.frame, s.starter) : k0; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
         const total = seqs.reduce((a, s) => a + s.damage, 0);
         const rows = [...groups.entries()].map(([name, list]) => ({ name, list, dmg: list.reduce((a, s) => a + s.damage, 0) })).sort((a, b) => b.dmg - a.dmg || a.list[0].frame - b.list[0].frame);
         body = rows.map(g => {
@@ -3155,10 +3483,10 @@
           /* Board exact: viaDR/saLabel derived per sequence in
              deriveSequences; notation fallback for cancel-rush combos. */
           const viaDR = g.list.filter(s => s.viaDR || (s.combo && /(^|[\s>])(CR|DR)([\s>]|$)/.test(comboNotation(r, side, s)))).length;
-          const saTags = [...new Set(g.list.map(s => s.saLabel).filter(Boolean))];
+          const saTags = [...new Set(g.list.map(s => s.saLabel).filter(Boolean))].flatMap(x => g.name.trim() === x.slice(0, 3) ? (x.includes('(CA)') ? ['CA'] : []) : [x]); /* starter already shows SA1/2/3: no duplicate tag */
           const big = g.list.reduce((a, b) => b.damage > a.damage ? b : a);
           const cmt = bottomCmtIcon(r, `dmg:p${side + 1}:dealt:${g.name}`, `${g.name} · ${r.players[side].name} dealt`);
-          return `<div class="seq-row dealt${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(x => `${x.frame}-${x.endFrame}`).join(',')}">${cmt.icon}<span class="starter"><span class="dchev">▸</span>${viaDR ? `<span class="dvia" title="Converted with Drive Rush">${notationHtml('DR', 1)}<span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>${viaDR < g.list.length ? '×' + viaDR : ''}</span>` : ''}${bottomMoveHtml(r, side, big.frame, g.name)} ${g.list.length > 1 ? `<span class="dim">×${g.list.length}</span>` : ''}${pcN ? `<span class="tag pc" title="Punish Counter">PC${pcN === g.list.length ? '' : ' ×' + pcN}</span>` : ''}${ctrN ? `<span class="tag c">${(replayLang() === 'jp' ? 'カウンター' : 'Counter') + (ctrN === g.list.length ? '' : ' ×' + ctrN)}</span>` : ''}${saTags.map(x => `<span class="tag sa">${x}</span>`).join('')}</span><span class="dmg">${g.dmg.toLocaleString()}</span><span class="share">${total ? Math.round(g.dmg / total * 100) : 0}%</span><span class="seq-bar"><i style="width:${rows[0] ? Math.max(2, g.dmg / rows[0].dmg * 100) : 0}%"></i></span>${open ? `<span class="instance">${g.list.map(s => { const cost = seqCost(r, side, s); const last = (s.hitList || [])[(s.hitList || []).length - 1]; const notation = s.combo ? comboNotationHtml(r, side, s) : bottomMoveHtml(r, side, s.frame, g.name); const costTxt = [cost.drive ? 'D ' + cost.drive.toFixed(1) : '', cost.sa ? (s.saLabel || 'SA' + cost.sa) : ''].filter(Boolean).join(' · '); return `<button class="dinst" data-frame="${s.frame}" data-ranges="${s.frame}-${s.endFrame}"><span class="dtime">${state.scope === 'full' ? 'R' + s.round + ' ' : ''}${clockAt(r, s.frame).toFixed(1)}</span>${s.punishCounter ? '<span class="tag pc">PC</span>' : s.counter ? '<span class="tag c">' + (replayLang() === 'jp' ? 'カウンター' : 'Counter') + '</span>' : ''}<span class="dnotation">${notation}</span>${costTxt ? `<span class="dcost">${costTxt}</span>` : ''}<span class="dhits">${s.hits} ${replayLang() === 'jp' ? 'ヒット' : 'hit' + (s.hits === 1 ? '' : 's')}</span><span class="didmg">${s.damage.toLocaleString()}</span></button>`; }).join('')}</span>` : ''}</div>`;
+          return `<div class="seq-row dealt${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(x => `${x.frame}-${x.endFrame}`).join(',')}">${cmt.icon}<span class="starter"><span class="dchev">▸</span>${viaDR ? `<span class="dvia" title="Converted with Drive Rush">${notationHtml('DR', 1)}<span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>${viaDR < g.list.length ? '×' + viaDR : ''}</span>` : ''}${bottomMoveHtml(r, side, big.frame, g.name)} ${g.list.length > 1 ? `<span class="dim">×${g.list.length}</span>` : ''}${pcN ? `<span class="tag pc" title="Punish Counter">PC${pcN === g.list.length ? '' : ' ×' + pcN}</span>` : ''}${ctrN ? `<span class="tag c">${(replayLang() === 'jp' ? 'カウンター' : 'Counter') + (ctrN === g.list.length ? '' : ' ×' + ctrN)}</span>` : ''}${saTags.map(x => `<span class="tag sa">${x}</span>`).join('')}</span><span class="dmg">${g.dmg.toLocaleString()}</span><span class="share">${total ? Math.round(g.dmg / total * 100) : 0}%</span><span class="seq-bar"><i style="width:${rows[0] ? Math.max(2, g.dmg / rows[0].dmg * 100) : 0}%"></i></span>${open ? `<span class="instance">${g.list.map(s => { const cost = seqCost(r, side, s); const last = (s.hitList || [])[(s.hitList || []).length - 1]; const notation = s.combo ? comboNotationHtml(r, side, s) : bottomMoveHtml(r, side, s.frame, g.name); const costTxt = cost.drive ? 'D ' + cost.drive.toFixed(1) : ''; /* SA cost never shown here: notation/starter already carries SA1/2/3 */ return `<button class="dinst" data-frame="${s.frame}" data-ranges="${s.frame}-${s.endFrame}"><span class="dtime">${state.scope === 'full' ? 'R' + s.round + ' ' : ''}${clockAt(r, s.frame).toFixed(1)}</span>${s.punishCounter ? '<span class="tag pc">PC</span>' : s.counter ? '<span class="tag c">' + (replayLang() === 'jp' ? 'カウンター' : 'Counter') + '</span>' : ''}<span class="dnotation">${notation}</span>${costTxt ? `<span class="dcost">${costTxt}</span>` : ''}<span class="dhits">${s.hits} ${replayLang() === 'jp' ? 'ヒット' : 'hit' + (s.hits === 1 ? '' : 's')}</span><span class="didmg">${s.damage.toLocaleString()}</span></button>`; }).join('')}</span>` : ''}</div>`;
         }).join('') || `<div class="cempty">${replayLang() === 'jp' ? 'この範囲に与ダメージがありません' : 'No damage dealt in this scope'}</div>`;
       } else {
         const combos = seqs.filter(s => s.combo), total = combos.reduce((a, s) => a + s.damage, 0);
@@ -3263,17 +3591,6 @@
     try { localStorage.setItem(comboListKey(side, r), JSON.stringify({ combos })); } catch (e) { toast('Combo save failed: ' + e.message, 6000); return false; }
     return true;
   }
-  function saInputToken(r, side, level) {
-    if (!frameIndex) return null;
-    const slug = charSlug(r.players[side].name);
-    for (const [key, rec] of frameIndex.byAction) {
-      if (!key.startsWith(slug + '|')) continue;
-      const nm = String(rec.name || '') + ' ' + String(rec.entry?.mmdk_action_name || '');
-      if (new RegExp(`(?:SAA|CAA)_?0?${level}(?:_|$)|\\bSA${level}\\b`).test(nm) && rec.token && /\d/.test(rec.token) && !/^(P|K|ANY|AUTO)$/i.test(rec.token))
-        return String(rec.token).toUpperCase();
-    }
-    return null;
-  }
   function comboNotation(r, side, s) {
     const segs = actionSegments(r, side).filter(x => x.end >= s.frame - 30 && x.frame <= s.endFrame && /^(ATK|SPA|SAA|CAA|THR|NGA|NGS)/.test(x.name) && !/STD|WAIT/.test(x.name));
     const hits = (s.hitList && s.hitList.length ? s.hitList.map(h => h.f) : s.hitFrames || [s.frame]);
@@ -3281,10 +3598,17 @@
     const tokFor = x => {
       const id = r.rows[x.frame][side ? 'p2' : 'p1'].action_id;
       let tok = moveToken(r, side, id, x.name, true) || displayName(x.name);
-      if (/^(SAA|CAA)/.test(x.name) && (!tok || /^(SA[123]|P|K|ANY|AUTO)$/i.test(tok))) {
-        const lv = saLevelAt(r, side, x.frame, x.name); const st = lv && saInputToken(r, side, lv);
-        tok = st || (lv ? 'SA' + lv : tok);
+      /* SA segments: index token can be a bare direction ("5" for
+         Ingrid SAA_01) — never notation. Bottom/combo SA display is
+         the SA1/2/3 label; consecutive same-SA hits collapse below
+         regardless of gap, and the Dealt cost label is suppressed
+         when notation already shows SA. */
+      if (/^(SAA|CAA)/.test(x.name) && (!tok || /^(SA[123]|P|K|ANY|AUTO|[1-9])$/i.test(tok))) {
+        const lv = saLevelAt(r, side, x.frame, x.name);
+        tok = lv ? 'SA' + lv : null;
       }
+      if (/^[1-9]$/.test(tok || '')) return null; // bare direction is never notation
+      if (tok) tok = systemTokenForName(tok) || normalTokenForName(tok) || tok.replace(/^(SA[123]|CA)(\s.*)?$/, (w, g) => g === 'CA' ? 'SA3' : g);
       if (/ATK_CTA_RUSH|ATK_CTA_DASH/.test(x.name) && parts.length) tok = 'CR';
       if (/FUHA.*STORE|STORE.*FUHA/i.test(x.name)) return null;
       return tok;
@@ -3296,7 +3620,7 @@
       if (!x) x = segs.find(g => g.frame > hf && g.frame <= hf + 5);
       if (!x) continue;
       const tok = tokFor(x); if (!tok) continue;
-      if (parts.length && parts[parts.length - 1].tok === tok && hf - parts[parts.length - 1].hf < 30) continue;
+      if (parts.length && parts[parts.length - 1].tok === tok && (hf - parts[parts.length - 1].hf < 30 || /^SA[123]$/.test(tok))) continue;
       const vic = r.rows[Math.min(r.rows.length - 1, hf)][side ? 'p1' : 'p2'];
       const gap = prev ? hf - prev.hf : 0;
       const sep = !parts.length ? '' : (gap > 45 || (vic.y > 0.2 && gap > 25)) ? ' >> ' : ' > ';
@@ -3311,7 +3635,7 @@
         if (parts.length >= 8) break;
       }
     }
-    return parts.length ? parts.map(p => p.sep + p.tok).join('') : (displayName(s.starter) || '');
+    return parts.length ? parts.map(p => p.sep + p.tok).join('') : (systemTokenForName(displayName(s.starter)) || displayName(s.starter) || '');
   }
   function comboNotationHtml(r, side, s) { return comboNotation(r, side, s).split(/( >> | > )/).map(t => />>|>/.test(t) ? `<span class="notation-icons sep-icon"><img src="${ICON}${t.trim() === '>>' ? 'arrow_double' : 'arrow_single'}.png" alt="${t.trim()}" title="${t.trim() === '>>' ? 'juggle / wait' : 'cancel'}"></span>` : notationHtml(t, r.players[side].commandType) || escapeHtml(locMoveName(t.trim(), r))).join(' '); }
   /* Drive/SA spent around a sequence. Each Drive drop is attributed
@@ -4258,8 +4582,7 @@
   function categoryCommentMenu(e, label, legacy) {
     const r = replay(); if (!r) return;
     const existing = r.annotations.find(a => !a.deleted && !a.provisional && (a.category === label || (legacy && a.category === legacy)));
-    const short = (legacy || label).length > 30 ? (legacy || label).slice(0, 29) + '…' : (legacy || label);
-    const items = [[existing ? `Edit comment · ${short}` : `Add comment · ${short}`,
+    const items = [[existing ? 'Edit comment' : 'Add comment',
     () => openComment(e.clientX, e.clientY, { frame: state.frame, round: r.rows[state.frame].round + 1, category: label, label: legacy || label, legacy })]];
     if (existing) items.push(['Delete comment', () => {
       r.annotations = r.annotations.map(a => a.id === existing.id ? { ...a, deleted: true, updated_at: new Date().toISOString() } : a);
@@ -4699,17 +5022,15 @@
     pop.style.top = Math.max(4, Math.min(innerHeight - 200, y)) + 'px';
     let title = pop.querySelector('.comment-title');
     if (!title) { title = document.createElement('div'); title.className = 'comment-title'; pop.prepend(title); }
-    title.innerHTML = ctx.category
-      ? `${isNew ? 'Add comment' : 'Comment'} · <span>${escapeHtml(ctx.label || ctx.category)}</span>`
-      : `${replayLang() === 'jp' ? (isNew ? 'コメント追加' : 'コメント編集') : (isNew ? 'Add' : 'Edit') + ' comment'} · <span>${ctx.frame != null ? clockAt(r, ctx.frame).toFixed(1) : ''}</span>`;
+    title.textContent = replayLang() === 'jp' ? (isNew ? 'コメント追加' : 'コメント編集') : (isNew ? 'Add comment' : 'Edit comment');
     let author = pop.querySelector('#comment-author');
     if (!author) {
-      author = document.createElement('input'); author.id = 'comment-author'; author.placeholder = 'You';
+      author = document.createElement('input'); author.id = 'comment-author'; author.placeholder = replayLang() === 'jp' ? '自分' : 'You';
       pop.insertBefore(author, $('comment-text'));
     }
-    author.value = authorName(existing?.author || ctx.author);
+    author.value = replayLang() === 'jp' && authorName(existing?.author || ctx.author) === 'You' ? '自分' : authorName(existing?.author || ctx.author);
     $('comment-text').value = existing?.text || ctx.text || '';
-    $('comment-text').placeholder = ctx.category ? 'Note on this stat…' : 'Note for this moment…';
+    $('comment-text').placeholder = replayLang() === 'jp' ? (ctx.category ? 'このスタッツへのメモ…' : 'この場面へのメモ…') : (ctx.category ? 'Note on this stat…' : 'Note for this moment…');
     $('comment-delete').hidden = isNew;
     $('comment-text').focus();
   }
@@ -4724,7 +5045,7 @@
     const r = replay(), c = state.commentEdit; if (!r || !c) return;
     const text = $('comment-text').value.trim();
     if (!text) { toast('Comment is empty'); return; }
-    const author = (document.querySelector('#comment-author')?.value || 'You').trim() || 'You';
+    const authorRaw = (document.querySelector('#comment-author')?.value || 'You').trim() || 'You'; const author = authorRaw === '自分' ? 'You' : authorRaw;
     const old = r.annotations.find(x => x.id === c.id) || {};
     const a = {
       ...old, id: c.id, frame: c.frame, round: c.round, category: c.category || null,
@@ -4788,7 +5109,7 @@
     const rect = e.currentTarget.getBoundingClientRect(); setFrame(fmFrameAt(e.currentTarget, e.clientX), { pause: true });
     showCtxMenu(e.clientX, e.clientY, [['Add comment', () => openComment(e.clientX, e.clientY, { frame: state.frame, round: r.rows[state.frame].round + 1 })]]);
   });
-  $('stage-col').addEventListener('contextmenu', e => { e.preventDefault(); if (e.target.closest('#overlap-pill')) return; const r = replay(); if (!r) return; setFrame(state.frame, { pause: true }); showCtxMenu(e.clientX, e.clientY, [['Add comment', () => openComment(e.clientX, e.clientY, { frame: state.frame, round: r.rows[state.frame].round + 1 })]]); });
+  $('stage-col').addEventListener('contextmenu', e => { e.preventDefault(); const r = replay(); if (!r) return; setFrame(state.frame, { pause: true }); showCtxMenu(e.clientX, e.clientY, [['Add comment', () => openComment(e.clientX, e.clientY, { frame: state.frame, round: r.rows[state.frame].round + 1 })]]); });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (!$('frameMeterOverlay').classList.contains('hidden')) return; /* modal handler closes it */
@@ -4814,7 +5135,7 @@
     if (replayLang() !== 'jp') return msg;
     const exact = {
       'No .json files in that selection.': '選択内に .json ファイルがありません。',
-      'No .json captures in that folder.': 'そのフォルダに .json キャプチャがありません。',
+      'No .json captures in that folder.': 'そのフォルダに .json リプレイがありません。',
       'Folder permission denied \u2014 use Load folder to pick it again.': 'フォルダ許可がありません — フォルダ読込から選び直してください。',
       'Combo added to Combo List': 'コンボをコンボリストへ追加しました',
       'No combo in scope to suggest on': '提案できるコンボが範囲内にありません',
@@ -4851,9 +5172,9 @@
      EN is source; JP replaces whole text nodes / placeholders only,
      never user content (comments, review, notation, names). */
   const I18N_JP = {
-    'Dark': 'DARK', 'Light': 'LIGHT', 'DARK': 'DARK', 'LIGHT': 'LIGHT', 'COMBO LIST': 'コンボリスト', 'FRAME DATA': 'フレーム表', 'COMBO TREE': 'コンボツリー', 'REPLAY': 'REPLAY',
+    'Dark': 'DARK', 'Light': 'LIGHT', 'DARK': 'DARK', 'LIGHT': 'LIGHT', 'COMBO LIST': 'COMBO LIST', 'FRAME DATA': 'FRAME DATA', 'COMBO TREE': 'COMBO TREE', 'REPLAY': 'REPLAY',
     'SAVED REPLAYS': '保存リプレイ', 'Load file': 'ファイル読込', 'Load folder': 'フォルダ読込', 'ADVANCED SEARCH': '詳細検索', 'T · Timeout': 'T · タイムアウト', 'D · Draw': 'D · 引き分け',
-    'MATCH ANALYSIS': 'マッチ分析', 'TIMELINE': 'タイムライン', 'HEATMAP': 'ヒートマップ', 'OVERLAP': '表示', 'Layer': 'レイヤー', 'Stack labels': '重ね', 'Spread': '展開',
+    'MATCH ANALYSIS': 'マッチ分析', 'TIMELINE': 'タイムライン', 'HEATMAP': 'ヒートマップ',
     'Reset layout': 'レイアウト初期化', 'AI Export': 'AI用出力', 'AI Load': 'AI分析読込', 'Review': 'レビュー', 'REVIEW': 'レビュー',
     'Round 1': 'ラウンド1', 'Round 2': 'ラウンド2', 'Round 3': 'ラウンド3', 'Round 4': 'ラウンド4', 'Round 5': 'ラウンド5', 'Full Match': 'フルマッチ',
     'Dealt': '与ダメ', 'Usage': '使用率', 'Combos': 'コンボ', 'OFFENSE': '攻撃', 'DEFENSE': '防御', 'RESOURCE': 'リソース',
@@ -4906,9 +5227,9 @@
     'DRINK STOCK': '酒ストック', 'Drinks': '飲酒', 'Max drink level': '最大酒レベル', 'Time at Lv3+': 'Lv3以上時間',
     'MEDAL STOCK': 'メダルストック', 'Medals gained': 'メダル獲得', 'Highest medal level': '最高メダルレベル',
     'CAN STOCK': '缶ストック', 'Cans thrown': '缶投擲', 'Can refills': '缶補充', 'Can damage': '缶ダメージ', 'Can conversions': '缶変換',
-    'FOCUS STOCK': '気合溜めストック', 'FLAME STOCK': '炎ストック', 'CREST STOCK': 'クレストストック', 'WIND STOCK': '風ストック', 'BAYANI STOCK': 'バヤニストック',
+    'FOCUS STOCK': '気合溜めストック', 'FLAME STOCK': '焔ストック', 'CREST STOCK': '紋章ストック', 'WIND STOCK': '風ストック', 'BAYANI STOCK': 'バヤニストック',
     'Crest charges': '紋章チャージ', 'Bayani charges': 'バヤニチャージ', 'Focus charges': '気合溜めチャージ',
-    'Flame charges': '炎チャージ', 'Wind charges': '風チャージ', 'Charges': 'チャージ',
+    'Flame charges': '焔チャージ', 'Wind charges': '風チャージ', 'Charges': 'チャージ',
     'Stock spends': 'ストック消費', 'Powered uses': '強化使用',
     'SA1 INSTALL': 'SA1自己強化', 'SA2 INSTALL': 'SA2自己強化', 'SA2 INSTALL (FSE)': 'SA2自己強化（風水エンジン）',
     'SUMO SPIRIT': '肩入れ', 'Spirit charges': '肩入れチャージ', 'Powered Harite': '強化張り手', 'Powered specials': '強化必殺技', 'Powered damage': '強化ダメージ',
@@ -4924,13 +5245,13 @@
     'WIND': '風', 'Wind damage': '風ダメージ', 'Powered wind uses': '強化風使用',
     'Install activations': '自己強化発動', 'Install duration': '自己強化時間', 'Install damage': '自己強化中ダメージ',
     'Install Drive damage': '自己強化中・ドライブダメージ', 'Install unused at round end': 'ラウンド終了時残り自己強化',
-    'Efficiency (damage/sec)': '効率（ダメ/秒）', 'Efficiency (Drive/sec)': '効率（ドライブ/秒）', 'Drive saved': 'ドライブ節約',
+    'Efficiency (damage/sec)': '効率（ダメ/秒）', 'Efficiency (Drive/sec)': '効率（ドライブ/秒）', 'Drive saved': '節約ドライブ',
     /* library / filter / modal / misc UI */
     'P1 Character': 'P1キャラクター', 'P2 Character': 'P2キャラクター', 'P1 Rank': 'P1ランク', 'P2 Rank': 'P2ランク',
     'P1 Control': 'P1操作タイプ', 'P2 Control': 'P2操作タイプ', 'P1 Player': 'P1プレイヤー', 'P2 Player': 'P2プレイヤー',
     'Replay ID': 'リプレイID', 'MR (either)': 'MR（どちらか）', 'LP (either)': 'LP（どちらか）', 'Ranked': 'ランクマッチ', 'Online': 'オンライン',
     'Favorite': 'お気に入り', 'Suggested combo': '提案コンボ', 'Obsolete': '旧データ', 'Current data': '現行データ', 'Sample': 'サンプル', 'Incomplete': '未完了',
-    'SAMPLE': 'サンプル', 'OBSOLETE': '旧データ', 'WIN': '勝利', 'LOSE': '敗北', 'Ranked Match': 'ランクマッチ戦',
+    'SAMPLE': 'サンプル', 'OBSOLETE': '旧データ', 'WIN': '勝利', 'LOSE': '敗北', 'Ranked Match': 'ランクマッチ',
     'Library': 'ライブラリ', 'Replay view': 'リプレイ画面', 'Analysis': '分析', 'AI review': 'AIレビュー', 'Author': '作者', 'Extra Notes': '追加メモ', 'Oki': '起き攻め', 'Auto Input': '自動入力', 'Overwrite': '上書き', 'Keyboard': 'キーボード',
     'This Combo': 'このコンボ', 'Starter': '始動', 'Average': '平均', 'Average per': '平均', 'Top': 'トップ', 'Top Combo': 'トップコンボ',
     'Frame Advantage': 'フレーム有利', 'Carry': '運び', 'D Gauge spent': 'Dゲージ消費', 'D Gauge Damage': 'Dゲージダメージ',
@@ -4964,52 +5285,56 @@
     'Converted with Drive Rush': 'ドライブラッシュで変換', 'Date from': '開始日', 'Date to': '終了日', 'Delete suggestion': '提案を削除',
     'Drag to resize': 'ドラッグでサイズ変更', 'Drag to resize stage': 'ドラッグでステージのサイズ変更', 'Drag to resize timeline': 'ドラッグでタイムラインのサイズ変更',
     'Edit the review markdown': 'レビューを編集', 'Embedded video': '埋め込み動画', 'Export evidence pack for AI review': 'AIレビュー用パックを書き出し',
-    'Fighter overlap display': 'キャラクター重なり表示', 'Forward 5 seconds': '5秒進む', 'Forward 5s': '5秒進む',
+    'Forward 5 seconds': '5秒進む', 'Forward 5s': '5秒進む',
     'Frame meter — drag to scrub, right-click to comment': 'フレームメーター — ドラッグで移動、右クリックでコメント',
     'Full Match, has comments/suggestions': 'フルマッチ、コメント/提案あり', 'Has comments/suggestions': 'コメント/提案あり',
     'Highlight the selected text': '選択テキストをハイライト', 'In combo list': 'コンボリスト登録済み', 'Key-moment capsules and lines': 'キーモーメントのカプセルとライン',
     'LP maximum': 'LP上限', 'LP minimum': 'LP下限', 'Lab Monster SF6 Home': 'Lab Monster SF6 ホーム', 'Language select': '言語選択',
-    'Library guide': 'ライブラリガイド', 'Load AI review zip / JSON': 'AIレビュー zip / JSON を読込', 'Load a folder of captures': 'キャプチャフォルダを読込',
+    'Library guide': 'ライブラリガイド', 'Load AI review zip / JSON': 'AIレビュー zip / JSON を読込', 'Load a folder of replays': 'リプレイフォルダを読込',
     'Load replay files': 'リプレイファイルを読込', 'MR maximum': 'MR上限', 'MR minimum': 'MR下限', 'Match review': '試合レビュー',
     'Mode select': 'モード選択', 'Next key moment': '次のキーモーメント', 'Open the match review. Esc or click outside closes': '試合レビューを開く。Escまたは外側クリックで閉じる',
     'P1 frame meter': 'P1フレームメーター', 'P1 player name': 'P1プレイヤー名', 'P2 frame meter': 'P2フレームメーター', 'P2 player name': 'P2プレイヤー名',
     'Play': '再生', 'Pause': '一時停止', 'Play / pause (Space)': '再生 / 一時停止 (Space)', 'Playback speed': '再生速度', 'Position heatmap': '位置ヒートマップ',
     'Previous key moment': '前のキーモーメント', 'Random select': 'ランダムセレクト', 'Rank among combos with the same D gauge spent': '同じDゲージ消費コンボ中の順位',
     'Rank among combos with the same starter': '同じ始動コンボ中の順位', 'Reload replay library': 'リプレイライブラリを再読込', 'Remove from library': 'ライブラリから削除',
-    'Replay guide': 'リプレイガイド', 'Replay predates current frame data; captured values exact, derived labels may mismatch': '現在のフレームデータより古いリプレイです。キャプチャ値は正確ですが、派生ラベルが合わない場合があります',
-    'Reset layout proportions': 'レイアウト比率を初期化', 'Review markdown editor': 'レビュー編集', 'Save suggestion': '提案を保存',
+    'Replay guide': 'リプレイガイド', 'Replay predates current frame data; captured values are accurate, but derived labels may mismatch': '現在のフレームデータより古いバージョンのリプレイです。リプレイのデータは正確ですが、齟齬が生じる場合があります',
+    'Reset layout proportions': 'レイアウト比率を初期化', 'Review markdown editor': 'レビューを編集', 'Save suggestion': '提案を保存',
     'Search combo list': 'コンボリスト検索', 'Search replays': 'リプレイ検索', 'Sort replays': 'リプレイ並び替え', 'Step +1f': '1f進む', 'Step −1f': '1f戻る',
     'Step back 1 frame': '1フレーム戻る', 'Step forward 1 frame': '1フレーム進む', 'Stock': 'ストック', 'Theme toggle': 'テーマ切替',
     'Toggle light theme': 'ライトテーマ切替', 'This combo values': 'このコンボの値', 'Top combo among combos with the same D gauge spent': '同じDゲージ消費でトップのコンボ',
     'Top combo among combos with the same starter': '同じ始動でトップのコンボ', 'Top value among combos with the same D gauge spent': '同じDゲージ消費でのトップ値',
     'Top value among combos with the same starter': '同じ始動でのトップ値', 'Use as suggestion': '提案として使う', 'Video URL': '動画URL', 'Video view': '動画表示',
-    'View suggested combo': '提案コンボを見る', 'Suggest a combo': 'コンボを提案', 'Add to combo list': 'コンボリストへ追加', 'Suggest combo': 'コンボ提案',
+    'View suggested combo': '提案コンボを見る', 'Suggest a combo': 'コンボを提案', 'Add to combo list': 'コンボリストへ追加', 'Suggest combo': 'コンボを提案',
     'Character A–Z': 'キャラクター名順', 'Score (P1–P2)': 'スコア (P1–P2)', 'Win condition (any round)': '勝利条件（いずれかのラウンド）',
     'Within a group: OR · Across groups: AND': 'グループ内: OR · グループ間: AND', 'Combo': 'コンボ', 'Next': '次へ', 'Prev': '前へ', 'Help': 'ヘルプ',
     'Choose a video file, or paste a YouTube / Vimeo / Twitch / mp4 URL below.': '動画ファイルを選ぶか、下に YouTube / Vimeo / Twitch / mp4 のURLを貼ってください。',
     'Files stay on this machine — nothing is uploaded.': 'ファイルはこのデバイスに留まり、アップロードされません。',
-    'Transport drives the video · timeline stays clickable for clock lookup': '操作ボタンで動画を再生 · タイムラインは時間確認にクリックできます',
+    'Control buttons can control the video, but the timelineis not synced.': '操作ボタンで動画を操作できますが、 タイムラインは連動していません。',
     'Player name…': 'プレイヤー名…', 'Replay ID…': 'リプレイID…', 'Min': '最小', 'Max': '最大',
     'Write the review in markdown. Cite moments as [R2 66.2] to link them to the replay.': 'レビューを書いてください。[R2 66.2] のように書くと該当箇所にジャンプできます。',
     'Unfavorite': 'お気に入り解除', 'Delete': '削除', 'Import a replay to begin': 'リプレイを読み込んでください',
-    'Clear review?': 'レビューを消しますか？', 'Video could not be loaded': '動画を読み込めませんでした',
+    'Clear review?': 'レビューを削除しますか？', 'Video could not be loaded': '動画を読み込めませんでした',
     'Use a local file, a direct mp4 URL, or a YouTube / Vimeo / Twitch link.': 'ローカルファイル、mp4の直接URL、または YouTube / Vimeo / Twitch のリンクを使ってください。',
     'Combo Details': 'コンボ詳細', 'Counter': 'カウンター', 'Punish Counter': 'パニッシュカウンター', 'Classic': 'クラシック', 'Modern': 'モダン',
     'Drink level': '酒レベル', 'cancel': 'キャンセル', 'juggle / wait': '追撃 / 待機',
     'SORT': '並び替え', 'INSTALL': '自己強化', 'No video loaded': '動画未読込', 'clock frozen': '時間停止', 'burnout': 'バーンアウト', 'install': '自己強化',
     'RANK': '順位', 'Jump': 'ジャンプ', 'Replay': 'REPLAY',
     'No replays loaded — import LabMonsterCapture': 'リプレイ未読込 — LabMonsterCapture の', 'files.': 'ファイルを読み込んでください。',
-    'Sync point: round clock 99→98 · transport not yet linked': '同期点: ラウンド時計 99→98 · 操作ボタン未連携',
-    'Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.': '研究用の非公式リファレンス。全アセット © CAPCOM CO., LTD.',
+    'Sync point: round clock 99→98 · transport controls drive the video': '同期ポイント: ラウンド時計 99→98 · 再生コントロールで動画も操作できます',
+    'Unofficial reference built for lab work. Many assets &copy; CAPCOM CO., LTD.': '研究用の非公式リファレンス。各種素材 © CAPCOM CO., LTD.',
     'Round': 'ラウンド', 'Full': 'フル', 'via': '経由', 'Random': 'ランダム', 'New Challenger': 'ニューチャレンジャー', 'No rank': 'ランクなし',
     'Rookie': 'ルーキー', 'Iron': 'アイアン', 'Bronze': 'ブロンズ', 'Silver': 'シルバー', 'Gold': 'ゴールド', 'Platinum': 'プラチナ', 'Diamond': 'ダイヤモンド',
     'Master': 'マスター', 'High Master': 'ハイマスター', 'Grand Master': 'グランドマスター', 'Ultimate Master': 'アルティメットマスター', 'LEGEND': 'レジェンド',
     'V · Victory (normal KO)': 'V · 通常KO', 'C · Chip finish': 'C · 削りKO', 'T · Time Up': 'T · タイムアップ', 'D · Draw': 'D · 引き分け',
     'OD · Overdrive finish': 'OD · オーバードライブKO', 'SA · Super Art finish': 'SA · SA KO', 'CA · Critical Art finish': 'CA · CA KO', 'P · Perfect': 'P · パーフェクト',
-    'Throw Escape': '投げ抜け', 'Reversal': 'リバーサル', 'Perfect Parry': 'ジャストパリィ', 'Fuha stock': '風破ストック', 'Dolls': 'ブランカちゃん人形', 'Spray cans': 'スプレー缶', 'Medals': 'メダル', 'Focus': '気合溜め', 'Wind': '風', 'Flame': '炎', 'Crests': '紋章', 'Sumo Spirit': '相撲魂'
+    'Throw Escape': '投げ抜け', 'Reversal': 'リバーサル', 'Perfect Parry': 'ジャストパリィ', 'Fuha stock': '風破ストック', 'Dolls': 'ブランカちゃん人形', 'Spray cans': 'スプレー缶', 'Medals': 'メダル', 'Focus': '気合', 'Wind': '風', 'Flame': '焔', 'Crests': '紋章', 'Sumo Spirit': '肩入れ'
   };
   const I18N_EN = Object.fromEntries(Object.entries(I18N_JP).map(([en, jp]) => [jp, en]));
   function applyI18n() {
+    const emptyText = $('stage-empty-text');
+    if (emptyText) emptyText.innerHTML = replayLang() === 'jp'
+      ? '<code>replay_*.json</code> を読み込むか、<br>ライブラリの<b>読込</b>を使ってください。'
+      : 'Load <code>replay_*.json</code> captures,<br>or use <b>Load</b> in the library.';
     const dict = replayLang() === 'jp' ? I18N_JP : I18N_EN;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: n => n.parentElement && !n.parentElement.closest('script,style,textarea,[contenteditable],#review-body,.cd-same-notation,.lib-name,.hud-player') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
@@ -5066,6 +5391,7 @@
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       const parsed = parseReplay(JSON.parse(await new Response(stream).text()), 'sample');
       parsed.isSample = true;
+      try { localStorage.setItem('lm-replay-sample-id', parsed.id); } catch { }
       if (!state.library.has(parsed.id)) {
         // Restore saved SAMPLE comments/suggestions, review, favorite.
         try {
@@ -5081,7 +5407,7 @@
       if (!state.selectedId) {
         const st = $('import-status');
         if (/^(No replays loaded|Sample replay)/.test(st.textContent))
-          st.textContent = replayLang() === 'jp' ? 'サンプルリプレイを読込みました — キャプチャを読み込むと追加できます。' : 'Sample replay loaded — import your captures to add more.';
+          st.textContent = replayLang() === 'jp' ? 'サンプルリプレイを読込みました — リプレイを読み込むと追加できます。' : 'Sample replay loaded — import your captures to add more.';
         selectReplay(parsed.id);
       } else renderLibrary();
       return parsed;
@@ -5095,11 +5421,6 @@
   loadSampleReplay();
   autoScanRememberedFolder();
 
-  state.ovl = 'layer';
-  document.querySelectorAll('#overlap-pill [data-ovl]').forEach(b => b.onclick = () => {
-    state.ovl = b.dataset.ovl;
-    document.querySelectorAll('#overlap-pill [data-ovl]').forEach(x => x.classList.toggle('on', x === b)); if (replay()) renderFrame();
-  });
   /* Replay ID click-to-copy */
   $('hud-replay-id').onclick = async () => {
     const id = $('hud-replay-id').textContent; if (!id) return;
@@ -5121,7 +5442,162 @@
   const cdEl = () => $('comboDetailsCommandEdit');
   const cdNotation = () => (cdEl().textContent || '').trim();
   function suggestionFor(r, side, s) { return r.annotations.find(a => !a.deleted && a.category === 'Suggested combo' && a.frame === s.frame && a.side === side); }
+  /* Auto Input + Overwrite: same toggles/prefs as combo page
+     (sf6_combo_ui_prefs_v1 autoInputEnabled/autoInputOverwriteManual).
+     Combo page calc lives in combos.js (not loaded here), so this
+     computes from the same combo_calc_index entries replay already
+     loads: scaled damage (counter/punish first-hit x1.2, 10% step
+     after 2nd hit, initial/combo/immediate/multiplier rules, SA min
+     scaling), Drive/SA required, last-move frame advantage.
+     Manual fields are tracked per open; auto fills empty/auto fields,
+     Overwrite also replaces manual ones. Beta, like combo page. */
+  const cdAuto = { enabled: true, overwrite: false, manual: new Set() };
+  function cdAutoLoadPrefs() {
+    try { const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
+      cdAuto.enabled = p.autoInputEnabled !== false; cdAuto.overwrite = p.autoInputOverwriteManual === true; } catch (e) { }
+  }
+  function cdAutoSavePrefs() {
+    try { const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
+      p.autoInputEnabled = cdAuto.enabled; p.autoInputOverwriteManual = cdAuto.overwrite;
+      localStorage.setItem('sf6_combo_ui_prefs_v1', JSON.stringify(p)); } catch (e) { }
+  }
+  function cdAutoUi() {
+    const jp = replayLang() === 'jp';
+    const set = (id, on) => { const e = $(id); if (!e) return;
+      e.classList.toggle('active', !!on); e.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    set('comboDetailsToggleAutoInputOn', cdAuto.enabled); set('comboDetailsToggleAutoInputOff', !cdAuto.enabled);
+    set('comboDetailsToggleAutoInputOverwriteOn', cdAuto.overwrite); set('comboDetailsToggleAutoInputOverwriteOff', !cdAuto.overwrite);
+    ['comboDetailsToggleAutoInputOverwriteOn', 'comboDetailsToggleAutoInputOverwriteOff'].forEach(id => {
+      const e = $(id); if (e) { e.disabled = !cdAuto.enabled; e.classList.toggle('is-disabled', !cdAuto.enabled); } });
+    const l1 = $('comboDetailsToggleAutoInputLabel'), l2 = $('comboDetailsToggleAutoInputOverwriteLabel');
+    if (l1) l1.textContent = jp ? '自動入力' : 'Auto Input';
+    if (l2) l2.textContent = jp ? '上書き' : 'Overwrite';
+    const wrap = $('comboDetailsAutoToggleWrap');
+    if (wrap) wrap.title = jp ? '自動入力（ベータ）: 提案コンボのダメージ等を自動計算。上書きONで手動入力も置き換えます'
+      : 'Auto Input (beta): calculates suggested combo damage etc. Overwrite also replaces manual values';
+  }
+  function cdTokens() {
+    return cdNotation().split(/\s*(?:>>|>|›)\s*/).map(t => t.trim()).filter(Boolean);
+  }
+  function cdLookup(token) {
+    if (!frameIndex || !suggestCtx) return null;
+    const r = replay(), slug = charSlug(r.players[suggestCtx.side].name);
+    const mode = r.players[suggestCtx.side].commandType === 1 ? 'modern' : 'classic';
+    const t = String(token || '').replace(/\s+/g, '').toUpperCase();
+    const variants = [t, t.replace(/PP|KK/g, 'ANYANY'), t.replace(/([0-9\]])[PK]$/, '$1ANY'),
+      t.replace(/ANYANY/g, 'PP'), t.replace(/ANY/g, 'P'), t.replace(/ANY/g, 'K')];
+    for (const v of variants) {
+      const rec = frameIndex.byToken.get(`${slug}|${mode}|${v}`) || frameIndex.byToken.get(`${slug}|${v}`);
+      if (rec) return rec;
+    }
+    return null;
+  }
+  function cdBaseDamage(e) {
+    if (!e) return 0;
+    const dmg = e.damage;
+    if (typeof dmg === 'number' && dmg > 0) return dmg;
+    const m = String(dmg || '').match(/(\d+)\s*[x×]\s*(\d+)/i);
+    if (m) return Number(m[1]) * Number(m[2]);
+    const n = parseInt(String(dmg || '').replace(/[^0-9]/g, ''), 10);
+    if (Number.isFinite(n) && n > 0) return n;
+    return Number(e.mmdk_combined_damage_sum) || Number(e.mmdk_damage_sum) || 0;
+  }
+  function cdScaleRule(e) {
+    const pct = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(n, 100) / 100 : null; };
+    const src = String((e && e.combo_scale) || '');
+    const fromText = re => { const m = src.match(re); return m ? Number(m[1]) / 100 : null; };
+    return {
+      initial: pct(e && e.mmdk_scaling_start) ?? fromText(/始動補正\s*([0-9.]+)\s*%/),
+      combo: pct(e && e.mmdk_scaling_combo) ?? fromText(/コンボ補正\s*([0-9.]+)\s*%/),
+      immediate: pct(e && e.mmdk_scaling_inst) ?? fromText(/即時補正\s*([0-9.]+)\s*%/),
+      multiplier: fromText(/乗算補正\s*([0-9.]+)\s*%/),
+      minimum: fromText(/(?:最低(?:保証)?補正|下限)\s*([0-9.]+)\s*%/)
+    };
+  }
+  function cdAutoCalc() {
+    if (!cdAuto.enabled || !suggestCtx) return;
+    const toks = cdTokens(); if (!toks.length) return;
+    const recs = toks.map(cdLookup);
+    const calc = firstMult => {
+      let total = 0, hits = 0, scaling = 1, penalty = 0.1, first = true;
+      toks.forEach((tok, i) => {
+        const rec = recs[i], e = rec && rec.entry;
+        const base = cdBaseDamage(e);
+        const rule = cdScaleRule(e || {});
+        if (!base) { if (rule.multiplier != null) { scaling *= (1 - rule.multiplier); penalty *= (1 - rule.multiplier); } return; }
+        hits += 1;
+        let before = scaling;
+        if (hits > 2) before = Math.max(0.08, before - penalty);
+        if (hits > 1 && rule.immediate != null) before = Math.max(0.08, before - rule.immediate);
+        const name = String((e && (e.move_name_jp || e.move_name_en)) || '');
+        let min = /SA3|CA/.test(name) ? 0.5 : /SA2/.test(name) ? 0.4 : /SA1/.test(name) ? 0.3 : 0.08;
+        if (rule.minimum) min = Math.max(min, rule.minimum);
+        const applied = Math.max(min, Math.floor(before * 100 + 1e-9) / 100);
+        total += base * applied * (first ? firstMult : 1); first = false;
+        let next = before;
+        if (hits === 1 && rule.initial != null) next = Math.min(next, 1 - rule.initial);
+        if (hits > 1 && rule.combo != null) next = Math.min(next, 1 - rule.combo);
+        if (rule.multiplier != null) { next *= (1 - rule.multiplier); penalty *= (1 - rule.multiplier); }
+        scaling = Math.max(0.08, Math.min(1, next));
+      });
+      return hits ? Math.round(total) : 0;
+    };
+    let driveReq = 0, saReq = 0;
+    toks.forEach((tok, i) => {
+      const t = tok.replace(/\s+/g, '').toUpperCase();
+      if (t === 'CR') driveReq += 3; else if (t === 'DR') driveReq += 1; else if (t === 'DI') driveReq += 1;
+      else if (/ANYANY|PP$|KK$/.test(t) && !/214214|236236/.test(t)) driveReq += 2;
+      const name = String((recs[i] && recs[i].entry && (recs[i].entry.move_name_jp || '')) || '');
+      const sa = name.match(/SA([123])/) || t.match(/^SA([123])$/);
+      if (sa) saReq = Math.max(saReq, Number(sa[1]));
+    });
+    const last = [...recs].reverse().find(x => x && x.entry && /-?\d/.test(String(x.entry.on_hit || '')));
+    const out = {
+      damage_normal: calc(1) || '', damage_counter: calc(1.2) || '', damage_punish: calc(1.2) || '',
+      drive_req: driveReq ? driveReq.toFixed(1) : '', sa_req: saReq || '',
+      frame_adv: last ? String(last.entry.on_hit).trim() : ''
+    };
+    Object.entries(out).forEach(([field, value]) => {
+      if (value === '' || value == null) return;
+      const el = document.querySelector(`#comboDetailsAllFields .combo-details-allfields-input[data-field="${field}"]`);
+      if (!el) return;
+      if (cdAuto.manual.has(field) && !cdAuto.overwrite) return;
+      if (String(el.value) !== String(value)) el.value = value;
+    });
+  }
+  /* Frame meter copied from combo details modal design: one
+     .frame-meter-block per frame (combo_view.css, loaded here),
+     startup/active/recovery classes, segment-end frame count on
+     the last block of each segment. Data is index startup/active/
+     recovery per token (combo page timeline builder not loaded). */
+  function cdMeterHtml(toks) {
+    const seg = (n, cls, tok) => {
+      if (!n) return '';
+      let h = '';
+      for (let i = 0; i < n; i++)
+        h += `<span class="frame-meter-block frame-meter-${cls}${i === n - 1 && n >= 2 ? ' frame-meter-segment-end' : ''}" title="${escapeHtml(tok)} ${cls} ${n}f">${i === n - 1 && n >= 2 ? n : ''}</span>`;
+      return h;
+    };
+    return toks.map(tok => {
+      const rec = cdLookup(tok);
+      const su = rec && rec.startup, ac = rec && rec.active, rv = rec && rec.recovery;
+      if (!su && !ac && !rv) return `<span class="frame-meter-gap" title="${escapeHtml(tok)}"></span>`;
+      return seg(su, 'startup', tok) + seg(ac, 'active', tok) + seg(rv, 'recovery', tok);
+    }).join('');
+  }
+  function cdRenderMeter() {
+    const vis = $('frameMeterModalVisual'); if (!vis || !suggestCtx) return;
+    const toks = cdTokens();
+    vis.innerHTML = toks.length ? cdMeterHtml(toks) : '';
+    const orig = $('cd-original-meter');
+    if (orig && !orig.innerHTML) {
+      const r = replay();
+      const ot = comboNotation(r, suggestCtx.side, suggestCtx.seq).split(/\s*(?:>>|>|›)\s*/).filter(Boolean);
+      orig.innerHTML = cdMeterHtml(ot);
+    }
+  }
   function cdPreview() {
+    cdAutoCalc(); cdRenderMeter();
     if (!suggestCtx) return; const r = replay(); const v = cdNotation();
     $('comboDetailsButtonsIcons').innerHTML = v ? v.split(/( >> | > | › )/).map(t => {
       if (/>>|>|›/.test(t)) return `<span class="notation-icons sep-icon"><img src="${ICON}${t.includes('>>') ? 'arrow_double' : 'arrow_single'}.png" alt="${t.includes('>>') ? '>>' : '>'}"></span>`;
@@ -5129,7 +5605,7 @@
       const named = /saihasho/i.test(t) ? '236K' : /tensenrin/i.test(t) ? '623K' : /drive rush/i.test(t) ? 'DR' : /drive impact/i.test(t) ? 'DI' : /throw/i.test(t) ? 'THROW' : fam ? fam[1] : null;
       return notationHtml(named || t.trim(), r.players[suggestCtx.side].commandType) || escapeHtml(t);
     }).join(' ') : '';
-    const dmgEl = $('cd-dmg'), dmg = dmgEl ? parseInt(dmgEl.value, 10) : NaN, orig = suggestCtx.seq.damage;
+    const dmg = cdDamageOf(), orig = suggestCtx.seq.damage;
     const tags = $('comboDetailsTags');
     if (Number.isFinite(dmg) && dmg > 0) {
       tags.hidden = false;
@@ -5137,6 +5613,10 @@
     } else { tags.hidden = true; tags.innerHTML = ''; }
     const stat = $('comboDetailsStatDamage');
     if (stat) stat.textContent = Number.isFinite(dmg) && dmg > 0 ? dmg.toLocaleString() : orig.toLocaleString();
+    const fv = cdReadFields(), setStat = (id, v) => { const e = $(id); if (e) e.textContent = v || '-'; };
+    setStat('comboDetailsStatDriveDelta', fv.drive_delta); setStat('comboDetailsStatDriveEff', fv.drive_efficiency);
+    setStat('comboDetailsStatSaGain', fv.sa_delta); setStat('comboDetailsStatCarry', fv.carry_distance);
+    setStat('comboDetailsStatFrameAdv', fv.frame_adv);
   }
   const cdStarter = notation => (String(notation || '').trim().split(/\s*(?:>>|>|▶)\s*/)[0] || '').toUpperCase();
   function cdRenderSame() {
@@ -5156,43 +5636,106 @@
     $('cd-same').querySelectorAll('[data-cd-pick]').forEach(b => b.onclick = () => {
       cdEl().textContent = b.dataset.cdPick; cdPreview(); cdEl().focus();
     });
-    /* Stats table (exact detail-modal table): same-starter damage
-       average / rank / top from the combo list, '-' where no data,
-       same as the detail modal shows for missing values. */
-    const dmgs = same.map(c => Number(c.damage)).filter(x => x > 0);
-    const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
-    if (dmgs.length) {
-      const avg = Math.round(dmgs.reduce((a, b) => a + b, 0) / dmgs.length);
-      const top = Math.max(...dmgs);
-      const cur = parseInt(($('cd-dmg') || {}).value, 10) || suggestCtx.seq.damage;
-      set('comboDetailsStatStarterAvg', avg.toLocaleString());
-      set('comboDetailsStatStarterRank', `${dmgs.filter(x => x > cur).length + 1} / ${dmgs.length}`);
-      set('comboDetailsStatStarterTopDamage', top.toLocaleString());
-      const topRow = same.find(c => Number(c.damage) === top);
-      set('comboDetailsStatStarterTop', topRow ? topRow.command : '-');
-    } else {
-      ['comboDetailsStatStarterAvg', 'comboDetailsStatStarterRank', 'comboDetailsStatStarterTopDamage', 'comboDetailsStatStarterTop']
-        .forEach(id => set(id, '-'));
+  }
+  /* All combo data fields: layout table copied from combo detail modal
+     (combos.js renderComboDetailsAllFields, non-docked) — same sections,
+     field order, labels (XLSX_FIELD_LABELS) and editor types. Values
+     prefill from saved suggestion fields, else replay-derived defaults
+     (control mode / counter type / damage / Drive+SA cost). */
+  const CD_FIELD_LABELS = {
+    control_mode: ['操作方法', 'Controls'], distance: ['距離', 'Distance'], position: ['位置', 'Position'],
+    counter_type: ['カウンター', 'Counter'], bo_state: ['BO/スタン', 'BO/Stun'], drive_req: ['最小Dゲージ', 'Min D Gauge'],
+    sa_req: ['最小SAゲージ', 'Min SA Gauge'], vs_character: ['対応キャラ', 'Opp Character'], special_condition: ['特殊条件', 'Special Conditions'],
+    damage_jp: ['ジャスパ後', 'After Just Parry'], damage_bo_guard: ['BOガード時', 'BO Block'], damage_normal: ['通常', 'Normal'],
+    damage_counter: ['C時', 'C'], damage_punish: ['PC時', 'PC'], damage_normal_ca: ['通常(CA)', 'Normal (CA)'],
+    damage_counter_ca: ['C(CA)', 'C (CA)'], damage_punish_ca: ['PC(CA)', 'PC (CA)'],
+    damage_poison_normal: ['通常(毒)', 'Normal (Poison)'], damage_poison_counter: ['C(毒)', 'C (Poison)'], damage_poison_punish: ['PC(毒)', 'PC (Poison)'],
+    damage_poison_normal_ca: ['通常(毒/CA)', 'Normal (Poison/CA)'], damage_poison_counter_ca: ['C(毒/CA)', 'C (Poison/CA)'], damage_poison_punish_ca: ['PC(毒/CA)', 'PC (Poison/CA)'],
+    d_guard: ['Dゲージ削り/ガード時', 'D Gauge Chip/Block'], d_normal: ['Dゲージ削り/通常', 'D Gauge Chip/Normal'], d_pc: ['Dゲージ削り/PC', 'D Gauge Chip/PC'],
+    drive_delta: ['Dゲージ増減/自分', 'D Gauge Delta/Self'], drive_delta_opponent: ['Dゲージ増減/相手', 'D Gauge Delta/Opp'],
+    drive_efficiency: ['Dゲージ効率', 'D Gauge Efficiency'], sa_delta: ['SAゲージ増減/自分', 'SA Delta/Self'],
+    sa_delta_opponent: ['SAゲージ増減/相手', 'SA Delta/Opp'], carry_distance: ['運びヒット時', 'Carry on Hit'],
+    end_distance: ['コンボ後距離ヒット時', 'End Distance on Hit'], frame_adv: ['フレーム差ヒット時', 'Frame Adv on Hit'],
+    opponent_state: ['相手状態', 'Opp State'], side_switch: ['入替', 'Side Switch'], safe_jump: ['詐欺飛び', 'Safe Jump'],
+    interrupt: ['割込', 'Interrupt'], game_version: ['ゲームVer', 'Game Version']
+  };
+  const CD_SELECT_OPTIONS = {
+    control_mode: [['', '-'], ['classic', 'Classic'], ['modern', 'Modern'], ['両方', '両方']],
+    distance: [['', '-'], ['密着', '密着'], ['先端', '先端']],
+    position: [['地上', '地上'], ['空中', '空中'], ['壁', '壁'], ['逆壁', '逆壁'], ['壁付近', '壁付近'], ['端端', '端端']],
+    counter_type: [['', '-'], ['C', 'C'], ['PC', 'PC']],
+    bo_state: [['', '-'], ['BO', 'BO'], ['スタン', 'スタン']],
+    vs_character: [['', '-'], ['デカキャラ以外', 'デカキャラ以外'], ['デカキャラのみ', 'デカキャラのみ'], ['ザンギエフ', 'ザンギエフ']],
+    safe_jump: [['不可', '不可'], ['準', '準'], ['後転可', '後転可'], ['その場のみ', 'その場のみ'], ['後転可+その場めくり', '後転可+その場めくり']],
+    opponent_state: [['', '-'], ['KD', 'KD'], ['HKD', 'HKD'], ['Crumple', 'Crumple'], ['Wall Bounce', 'Wall Bounce'], ['Wall Splat', 'Wall Splat'], ['Launch', 'Launch']],
+    side_switch: [['', '-'], ['Yes', 'Yes'], ['No', 'No']],
+    interrupt: [['不可', '不可'], ['可', '可']]
+  };
+  function cdFieldValues(sug) {
+    const vals = { ...(sug && sug.fields ? sug.fields : {}) };
+    if (suggestCtx) {
+      const r = replay(), s = suggestCtx.seq, cost = seqCost(r, suggestCtx.side, s);
+      if (!vals.control_mode) vals.control_mode = r.players[suggestCtx.side].commandType === 1 ? 'modern' : 'classic';
+      if (!vals.counter_type && (s.punishCounter || s.counter)) vals.counter_type = s.punishCounter ? 'PC' : 'C';
+      const dmgField = s.punishCounter ? 'damage_punish' : s.counter ? 'damage_counter' : 'damage_normal';
+      if (!vals[dmgField]) vals[dmgField] = sug && sug.damage ? sug.damage : '';
+      if (!vals.drive_req && sug && sug.drive) vals.drive_req = sug.drive;
+      if (!vals.sa_req && sug && sug.sa) vals.sa_req = sug.sa;
+      if (!sug) { if (cost.drive) vals.drive_req = cost.drive.toFixed(1); if (cost.sa) vals.sa_req = cost.sa; }
     }
+    return vals;
+  }
+  function cdReadFields() {
+    const out = {};
+    document.querySelectorAll('#comboDetailsAllFields .combo-details-allfields-input[data-field]').forEach(el => {
+      const v = String(el.value || '').trim(); if (v) out[el.dataset.field] = v;
+    });
+    return out;
+  }
+  function cdDamageOf(fields) {
+    const f = fields || cdReadFields();
+    for (const k of ['damage_normal', 'damage_counter', 'damage_punish', 'damage_normal_ca', 'damage_counter_ca', 'damage_punish_ca', 'damage_jp'])
+      { const n = parseInt(f[k], 10); if (Number.isFinite(n) && n > 0) return n; }
+    return NaN;
   }
   function cdRenderAllFields(sug) {
+    const jp = replayLang() === 'jp';
     const r0 = replay(), origNotation = suggestCtx ? comboNotation(r0, suggestCtx.side, suggestCtx.seq) : '';
+    const vals = cdFieldValues(sug);
+    const cell = field => {
+      if (!field) return '<td class="combo-details-layout-empty"></td>';
+      const label = CD_FIELD_LABELS[field] ? CD_FIELD_LABELS[field][jp ? 0 : 1] : field;
+      const v = vals[field] == null ? '' : String(vals[field]);
+      const opts = CD_SELECT_OPTIONS[field];
+      const editor = opts
+        ? `<select class="combo-details-allfields-input" data-field="${field}">${(opts.some(o => o[0] === v) ? opts : [...opts, [v, v]]).map(o => `<option value="${escapeHtml(o[0])}"${o[0] === v ? ' selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select>`
+        : `<input class="combo-details-allfields-input" data-field="${field}" type="text" value="${escapeHtml(v)}" autocomplete="off" spellcheck="false">`;
+      return `<td class="combo-details-layout-cell" data-field="${field}"><div class="combo-details-layout-cell-inner"><span class="combo-details-layout-label">${escapeHtml(label)}</span>${editor}</div></td>`;
+    };
+    const section = (title, span, rest) => `<tr class="combo-details-layout-section split"><th colspan="${span}">${title}</th>${rest || ''}</tr>`;
+    $('cd-same-wrap').innerHTML =
+      `<div class="combo-details-allfields-title">${jp ? '同じ始動 · コンボリスト' : 'Same starter · your combo list'}</div>`
+      + `<input id="cd-search" class="combo-details-input" type="search" placeholder="${jp ? 'コンボリスト検索…' : 'Search combo list…'}" autocomplete="off" aria-label="Search combo list">`
+      + `<div class="cd-same" id="cd-same"></div>`;
     $('comboDetailsAllFields').innerHTML =
-      `<div class="combo-details-allfields-title">${replayLang() === 'jp' ? '元のコンボ' : 'Original combo'}</div>`
-      + `<div class="cd-original"><span class="cd-same-notation">${escapeHtml(origNotation)}</span>`
-      + `<span class="cd-same-meta">${suggestCtx ? suggestCtx.seq.hits + ' hits · ' + suggestCtx.seq.damage.toLocaleString() + ' dmg' : ''}</span></div>`
-      + `<div class="combo-details-allfields-title">Same starter · your combo list</div>`
-      + `<input id="cd-search" class="combo-details-input" type="search" placeholder="Search combo list…" autocomplete="off" aria-label="Search combo list">`
-      + `<div class="cd-same" id="cd-same"></div>`
-      + `<div class="combo-details-allfields-grid">`
-      + `<div>Damage</div><div><input id="cd-dmg" class="combo-details-allfields-input" type="number" min="0" step="10" placeholder="1,940" value="${sug && sug.damage ? sug.damage : ''}"></div>`
-      + `<div>Drive (bars)</div><div><input id="cd-drive" class="combo-details-allfields-input" type="text" placeholder="2.0" autocomplete="off" value="${sug ? escapeHtml(sug.drive || '') : ''}"></div>`
-      + `<div>SA</div><div><select id="cd-sa" class="combo-details-allfields-input"><option value="">—</option>${['SA1', 'SA2', 'SA3', 'SA3 (CA)'].map(x => `<option${sug && sug.sa === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>`
-      + `<div>Reviewer</div><div><input id="cd-author" class="combo-details-allfields-input" type="text" placeholder="Coach" autocomplete="off" value="${sug ? escapeHtml(sug.author || '') : ''}"></div>`
-      + `</div>`;
+      `<input id="cd-author" type="hidden" value="${sug ? escapeHtml(sug.author || '') : ''}">`
+      + `<table class="combo-details-layout-table combo-range-layout-table"><tbody>`
+      + section(jp ? '条件' : 'Conditions', 9)
+      + `<tr>${['control_mode', 'distance', 'position', 'counter_type', 'bo_state', 'drive_req', 'sa_req', 'vs_character', 'special_condition'].map(cell).join('')}</tr>`
+      + section(jp ? 'ダメージ' : 'Damage', 5, `<th colspan="3">${jp ? 'CAダメージ' : 'CA Damage'}</th><th class="empty"></th>`)
+      + `<tr>${['damage_jp', 'damage_bo_guard', 'damage_normal', 'damage_counter', 'damage_punish', 'damage_normal_ca', 'damage_counter_ca', 'damage_punish_ca', null].map(cell).join('')}</tr>`
+      + section(jp ? 'ダメージ(毒)' : 'Damage (Poison)', 3, `<th colspan="3">${jp ? 'ダメージ(毒/CA)' : 'Damage (Poison/CA)'}</th><th class="empty" colspan="3"></th>`)
+      + `<tr>${['damage_poison_normal', 'damage_poison_counter', 'damage_poison_punish', 'damage_poison_normal_ca', 'damage_poison_counter_ca', 'damage_poison_punish_ca', null, null, null].map(cell).join('')}</tr>`
+      + section(jp ? 'Dゲージ' : 'D Gauge', 6, `<th colspan="2">${jp ? 'SAゲージ' : 'SA Gauge'}</th><th class="empty"></th>`)
+      + `<tr>${['d_guard', 'd_normal', 'd_pc', 'drive_delta', 'drive_delta_opponent', 'drive_efficiency', 'sa_delta', 'sa_delta_opponent', null].map(cell).join('')}</tr>`
+      + section(jp ? 'その他' : 'Other', 8, '<th class="empty"></th>')
+      + `<tr>${['carry_distance', 'end_distance', 'frame_adv', 'opponent_state', 'safe_jump', 'side_switch', 'interrupt', 'game_version', null].map(cell).join('')}</tr>`
+      + `</tbody></table>`;
     $('cd-search').addEventListener('input', cdRenderSame);
-    $('cd-dmg').addEventListener('input', () => { cdPreview(); cdRenderSame(); });
+    document.querySelectorAll('#comboDetailsAllFields .combo-details-allfields-input[data-field]').forEach(el =>
+      el.addEventListener('input', ev => { if (ev.isTrusted) cdAuto.manual.add(el.dataset.field); cdPreview(); cdRenderSame(); }));
   }
+
   /* ---- Bottom input section: copied from combo page (backcombos.js) ---- */
   const CD_DEFAULT_KEYMAP = { '4(タメ)': 'q', '2(タメ)': 'w', '360': 'e', LP: 'y', MP: 'u', HP: 'i', P: 'o', ' 投げ ': 't', '-': '-', LK: 'h', MK: 'j', HK: 'k', K: 'l', ' Any ': 'a', ' DP ': 'P', ' DI ': 'I', ' DR ': 'R', ' CR ': 'C', ' Jump ': 'J', ' Hold ': 'H', ' or ': 'O', ' > ': '>', ' >> ': '<', ' [] ': 'D', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9' };
   const cdBuildModernMap = m => { const o = { ...m }; if (m.LK) o.SP = m.LK; if (m.MK) o.Auto = m.MK;['P', 'K', 'HK', 'LK', 'MK', 'L', 'M', 'H'].forEach(k => delete o[k]); return o; };
@@ -5311,7 +5854,14 @@
         const p = cell.querySelector('p') || cell;
         if (cIdx > 2 || rIdx > 2) { cell.style.display = 'none'; return; }
         cell.style.display = '';
-        if (token) { cell.dataset.token = token; p.textContent = token; cell.style.cursor = 'pointer'; }
+        if (token) { cell.dataset.token = token; cell.style.cursor = 'pointer';
+          const ct = suggestCtx ? replay().players[suggestCtx.side].commandType : 0;
+          p.innerHTML = token === 'Any or DI or DP or 投げ'
+            ? notationHtml('ANY', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('DI', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('DP', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('THROW', ct)
+            : token === '4(タメ)646'
+              ? `<span class="notation-icons"><img src="${ICON}key-lc.png" alt="charge"></span>` + notationHtml('646', ct)
+              : notationHtml(token, ct) || escapeHtml(token);
+        }
         else { cell.dataset.token = ''; p.textContent = ''; }
       });
     });
@@ -5350,17 +5900,40 @@
   });
   function openSuggestModal(r, side, s) {
     const sug = suggestionFor(r, side, s); suggestCtx = { side, seq: s, id: sug ? sug.id : null };
-    $('frameMeterTitle').textContent = replayLang() === 'jp' ? 'コンボ詳細' : 'Combo Details';
+    cdAutoLoadPrefs(); cdAuto.manual = new Set(sug && sug.fields ? Object.keys(sug.fields) : []);
+    const jpL = replayLang() === 'jp';
+    $('frameMeterTitle').textContent = jpL ? 'コンボを提案' : 'Suggest a combo';
+    const setLab = (forId, en, jp) => { const e = document.querySelector(`label[for="${forId}"]`); if (e) e.textContent = jpL ? jp : en; };
+    setLab('comboDetailsNotes', 'Suggestion notes', '提案メモ');
+    setLab('comboDetailsOki', 'Oki after suggested combo', '提案コンボ後の起き攻め');
+    setLab('comboDetailsExtraNotes', 'Extra notes for reviewer', 'レビュアーへの補足');
+    setLab('comboDetailsUrl', 'Reference URL (video etc.)', '参考URL（動画など）');
+    cdEl().setAttribute('aria-label', jpL ? '提案コンボ入力' : 'Suggested combo input');
+    cdEl().dataset.placeholder = jpL ? '提案コンボを入力…' : 'Enter suggested combo…';
+    $('cd-addsuggested').textContent = jpL ? '提案をコンボリストに追加' : 'Add suggested to list';
+    $('cd-delete').textContent = jpL ? '提案を削除' : 'Delete suggestion';
+    $('cd-cancel').textContent = jpL ? 'キャンセル' : 'Cancel';
+    cdAutoUi();
     const cost = seqCost(r, side, s);
-    $('frameMeterMeta').textContent = replayLang() === 'jp' ? `${locCharU(r.players[side].name)} · リプレイ ${clockAt(r, s.frame).toFixed(1)} · ${s.hits} ヒット · ${s.damage.toLocaleString()} ダメージ${cost.drive ? ' · ドライブ ' + cost.drive.toFixed(1) : ''}${cost.sa ? ' · SA ' + cost.sa : ''}${sug && sug.author ? ' · 提案: ' + sug.author : ''}` : `${r.players[side].name.toUpperCase()} · Replay ${clockAt(r, s.frame).toFixed(1)} · ${s.hits} hits · ${s.damage.toLocaleString()} dmg${cost.drive ? ' · ' + cost.drive.toFixed(1) + ' Drive' : ''}${cost.sa ? ' · ' + cost.sa + ' SA' : ''}${sug && sug.author ? ' · suggestion by ' + sug.author : ''}`;
-    $('frameMeterModalVisual').innerHTML = comboNotationHtml(r, side, s);
+    const sideColor = side === 0 ? 'var(--p1,#2f7df6)' : 'var(--p2,#f97316)';
+    $('frameMeterMeta').innerHTML = `<span class="cd-meta-char" style="color:${sideColor}">${escapeHtml(jpL ? locCharU(r.players[side].name) : r.players[side].name.toUpperCase())}</span>`
+      + `<span class="cd-meta-sep">·</span><span>${jpL ? 'リプレイ' : 'Replay'} <b>${clockAt(r, s.frame).toFixed(1)}</b></span>`
+      + `<span class="cd-meta-sep">·</span><span><b>${s.hits}</b> ${jpL ? 'ヒット' : 'hits'}</span>`
+      + `<span class="cd-meta-sep">·</span><span class="cd-meta-dmg"><b>${s.damage.toLocaleString()}</b> ${jpL ? 'ダメージ' : 'dmg'}</span>`
+      + (cost.drive ? `<span class="cd-meta-sep">·</span><span><b>${cost.drive.toFixed(1)}</b> Drive</span>` : '')
+      + (cost.sa ? `<span class="cd-meta-sep">·</span><span><b>${cost.sa}</b> SA</span>` : '');
+    $('cd-original-label').textContent = jpL ? '元のコンボ' : 'Original';
+    $('cd-suggested-label').textContent = jpL ? '提案コンボ' : 'Suggested';
+    $('cd-original-visual').innerHTML = comboNotationHtml(r, side, s);
+    $('cd-original-text').textContent = comboNotation(r, side, s);
+    $('cd-original-meter').innerHTML = '';
     cdEl().textContent = sug ? sug.notation || '' : '';
     $('comboDetailsNotes').value = sug ? sug.text || '' : '';
     $('comboDetailsOki').value = sug ? sug.oki || '' : '';
     $('comboDetailsExtraNotes').value = sug ? sug.extra || '' : '';
     $('comboDetailsUrl').value = sug ? sug.url || '' : '';
     $('comboDetailsVideoWrap').hidden = !(sug && sug.url);
-    $('cd-save').textContent = replayLang() === 'jp' ? '保存' : 'Save';
+    $('cd-save').textContent = replayLang() === 'jp' ? '提案を保存' : 'Save suggestion';
     $('cd-delete').hidden = !sug;
     cdRenderAllFields(sug);
     const ov = $('frameMeterOverlay');
@@ -5373,9 +5946,12 @@
   }
   cdEl().addEventListener('input', cdPreview);
   $('comboDetailsHelpBtn').onclick = () => openHelp('comments');
+  cdAutoLoadPrefs(); cdAutoUi();
   document.querySelectorAll('#comboDetailsAutoToggleWrap .combo-details-auto-toggle-btn').forEach(b => b.onclick = () => {
-    const group = b.parentElement;
-    group.querySelectorAll('.combo-details-auto-toggle-btn').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    const on = /On$/.test(b.id);
+    if (/Overwrite/.test(b.id)) { if (!cdAuto.enabled) return; cdAuto.overwrite = on; }
+    else cdAuto.enabled = on;
+    cdAutoSavePrefs(); cdAutoUi(); cdPreview(); cdRenderSame();
   });
   $('cd-addsuggested').onclick = () => {
     const r = replay(); if (!r || !suggestCtx) return;
@@ -5383,8 +5959,9 @@
     if (!notation) { cdEl().focus(); return; }
     if (comboRegistered(r, suggestCtx.side, notation)) { toast('Already in combo list ✓'); return; }
     const combos = readComboList(suggestCtx.side, r);
-    const dmg = parseInt($('cd-dmg').value, 10);
+    const fields = cdReadFields(), dmg = cdDamageOf(fields);
     const row = {
+      ...fields,
       command: notation, buttons: notation,
       control_mode: r.players[suggestCtx.side].commandType === 1 ? 'modern' : 'classic',
       combo_notes: $('comboDetailsNotes').value.trim() || `Suggested vs replay ${r.id}`,
@@ -5405,11 +5982,11 @@
     const r = replay(); if (!r || !suggestCtx) return;
     const notation = cdNotation();
     if (!notation) { cdEl().focus(); return; }
-    const dmg = parseInt($('cd-dmg').value, 10);
+    const fields = cdReadFields(), dmg = cdDamageOf(fields);
     const a = {
       id: suggestCtx.id || ('sug' + Date.now()), frame: suggestCtx.seq.frame, round: suggestCtx.seq.round,
       side: suggestCtx.side, category: 'Suggested combo', notation,
-      damage: Number.isFinite(dmg) && dmg > 0 ? dmg : '', drive: $('cd-drive').value.trim(), sa: $('cd-sa').value,
+      damage: Number.isFinite(dmg) && dmg > 0 ? dmg : '', drive: fields.drive_req || '', sa: fields.sa_req || '', fields,
       author: authorName($('cd-author').value), text: $('comboDetailsNotes').value.trim(),
       oki: $('comboDetailsOki').value.trim(), extra: $('comboDetailsExtraNotes').value.trim(),
       url: $('comboDetailsUrl').value.trim(), updated_at: new Date().toISOString()
@@ -5440,7 +6017,7 @@
     analysis: ['マッチ分析', '試合の各種スタッツを数値で見られます。各種スタッツをクリックするとその場面がタイムラインに表示されます。'],
     panels: ['パネル', '各プレイヤーの与ダメ、使用した技、空振り、コンボを表示します。'],
     comments: ['コメント機能', 'ほぼ全ての項目を右クリックすることでメモを残せます。'],
-    ai: ['AIレビュー', 'AIアシスタント用の分析ファイルを書き出し、結果を取り込むことができます。']
+    ai: ['AI分析', 'AIアシスタント用の分析ファイルを書き出し、結果を取り込むことができます。']
   };
   const HELP_ORDER = ['library', 'stage', 'timeline', 'analysis', 'panels', 'comments', 'ai'];
   let helpIndex = 0;
@@ -5726,7 +6303,7 @@
     const hasText = !!(reviewState(r).markdown || '').trim();
     if (hasText && !reviewNewArm) {
       reviewNewArm = true;
-      $('review-new').textContent = replayLang() === 'jp' ? 'レビューを消しますか？' : 'Clear review?'; $('review-new').classList.add('confirm');
+      $('review-new').textContent = replayLang() === 'jp' ? 'レビューを削除しますか？' : 'Clear review?'; $('review-new').classList.add('confirm');
       reviewStatusMsg = 'This clears the current review — click again to confirm';
       $('review-status').textContent = reviewStatusMsg;
       clearTimeout(reviewNewTimer);
@@ -5885,6 +6462,8 @@
     if (raw === 'ATK_CTA_4') return 'Drive Reversal';
     if (raw === 'ATK_CTA') return 'Drive Impact';
     const name = openerName(r, side, frame, raw);
+    const readable = ({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Just Parry' })[name];
+    if (readable) return readable;
     if (name && !RAW_CODE.test(name)) return name;
     const dn = displayName(raw);
     return dn && !RAW_CODE.test(dn) ? dn : 'Unknown move';
@@ -5962,7 +6541,7 @@
       score: r.score, rounds: perRound,
       definitions: {
         clock: 'round time seconds remaining (play_timer; freezes in cinematics/hitstop — never stage_timer)',
-        damage: 'exact HP drop from capture', combo: 'true strike combo, 2+ hits; throws excluded',
+        damage: 'exact HP drop from capture', combo: 'true strike combo, 2+ distinct moves hitting; single multi-hit move excluded; throws excluded',
         pc_c: 'Punish Counter / Counter combo starters only; standalone counter singles excluded',
         drive_rush_vs_cancel: 'each rush classified once by preceding action; cancel = rush out of an attack',
         throws: 'attempt = throw start; landed requires landed-throw segment + opponent HP drop',

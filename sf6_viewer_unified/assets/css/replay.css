@@ -11226,5 +11226,331 @@ body[data-theme="light"] .random-badge img,body[data-theme="light"] img[src*="ra
    it solid black. Matches capcom_unified.css key-nutral filter:none.
    Other directionals stay black. */
 body[data-theme="light"] img[src*="key-nutral"]{filter:none!important;opacity:1!important}
+/* Charge arrows (key-lc / key-dc) are yellow by design: exempt from
+   the light-mode black silhouette rules like the N icon, so charge
+   inputs stay yellow. Dark mode unchanged. */
+body[data-theme="light"] img[src*="key-lc"],body[data-theme="light"] img[src*="key-dc"]{filter:none!important;opacity:1!important}
+/* Counter / PC text in light (takebe 2026-12-16 10:44): previous
+   Counter #b45309 read as orange next to P2 orange text and PC
+   #be123c / detail rose #f43f5e were pale on white. Counter is now
+   dark red-brown, PC deep rose; both ~8:1+ on white. Covers hit
+   label, readout, seq/combo rows, detail description tags. Detail
+   headline semantic colors match in replay.js evCol. Timeline
+   capsules keep bright colors on black; dark mode unchanged. */
+body[data-theme="light"] .seq-row .tag.c,body[data-theme="light"] .tag.c{color:#a21caf;font-weight:900}
+body[data-theme="light"] .seq-row .tag.pc,body[data-theme="light"] .tag.pc{color:#9f1239;font-weight:900}
+/* Counter + rank drop yellow/orange/brown in light (takebe 2026-12-16
+   10:53): Counter magenta #a21caf (distinct from PC deep rose, P1 blue,
+   P2 orange, parry purple); rank text matches. Dark Counter/rank
+   yellow unchanged. */
+body[data-theme="light"] .librank .rk,body[data-theme="light"] .libranktxt,body[data-theme="light"] .hud-rank b{color:#a21caf}
+/* Charge arrows + N icon exemption, winning specificity (takebe
+   2026-12-16 10:56): earlier plain img[src*=key-lc] filter:none
+   !important lost to round-6 brightness(0)!important rules with
+   higher specificity (.notation-icons img[src*="/key-"],
+   #detail-strip img[src*="/key-"], .bp-list img[src*="/key-"]).
+   Enumerate those contexts plus #layout (rails/readout/combo/
+   bottom panels) and generic; same for key-nutral. Charge stays
+   yellow, N keeps own look, other directionals black. */
+body[data-theme="light"] #layout img[src*="key-lc.png"],body[data-theme="light"] #layout img[src*="key-dc.png"],body[data-theme="light"] #layout img[src*="key-nutral"],
+body[data-theme="light"] #detail-strip img[src*="key-lc.png"],body[data-theme="light"] #detail-strip img[src*="key-dc.png"],body[data-theme="light"] #detail-strip img[src*="key-nutral"],
+body[data-theme="light"] .notation-icons img[src*="key-lc.png"],body[data-theme="light"] .notation-icons img[src*="key-dc.png"],body[data-theme="light"] .notation-icons img[src*="key-nutral"],
+body[data-theme="light"] .bp-list img[src*="key-lc.png"],body[data-theme="light"] .bp-list img[src*="key-dc.png"],body[data-theme="light"] .bp-list img[src*="key-nutral"],
+body[data-theme="light"] .seq-row img[src*="key-lc.png"],body[data-theme="light"] .seq-row img[src*="key-dc.png"],body[data-theme="light"] .seq-row img[src*="key-nutral"],
+body[data-theme="light"] img[src*="key-lc.png"][src],body[data-theme="light"] img[src*="key-dc.png"][src],body[data-theme="light"] img[src*="key-nutral"][src]{filter:none!important;opacity:1!important}
+/* ANY (key-all) + 360 (key-circle) + jump icons keep own look in light
+   (takebe 2026-12-16 12:01): same case as charge/N — round-6
+   .notation-icons/#detail-strip/.bp-list img[src*="/key-"] brightness(0)
+   !important blackened them, overriding capcom_unified.css light rules
+   (key-all/jump filter:none, key-circle brightness+drop-shadow).
+   Enumerate contexts with winning specificity. Directionals stay black. */
+body[data-theme="light"] #layout img[src*="key-all.png"],body[data-theme="light"] #layout img[src*="jump.png"],
+body[data-theme="light"] #detail-strip img[src*="key-all.png"],body[data-theme="light"] #detail-strip img[src*="jump.png"],
+body[data-theme="light"] .notation-icons img[src*="key-all.png"],body[data-theme="light"] .notation-icons img[src*="jump.png"],
+body[data-theme="light"] .bp-list img[src*="key-all.png"],body[data-theme="light"] .bp-list img[src*="jump.png"],
+body[data-theme="light"] .seq-row img[src*="key-all.png"],body[data-theme="light"] .seq-row img[src*="jump.png"],
+body[data-theme="light"] img[src*="key-all.png"][src],body[data-theme="light"] img[src*="jump.png"][src]{filter:none!important;opacity:1!important}
+body[data-theme="light"] #layout img[src*="key-circle.png"],
+body[data-theme="light"] #detail-strip img[src*="key-circle.png"],
+body[data-theme="light"] .notation-icons img[src*="key-circle.png"],
+body[data-theme="light"] .bp-list img[src*="key-circle.png"],
+body[data-theme="light"] .seq-row img[src*="key-circle.png"],
+body[data-theme="light"] img[src*="key-circle.png"][src]{filter:brightness(0.92) drop-shadow(0 0 1px rgba(0,0,0,0.7)) drop-shadow(0 0 2px rgba(0,0,0,0.4))!important;opacity:1!important}
+/* Suggest modal = combo detail modal (2026-12-16): panel width matches
+   detail modal (field table min-width 1540px; replay override 1120px
+   squeezed it), field table scrolls-x on narrow screens, and bottom
+   input section restored to exact combo-page geometry (layoutInputButtons:
+   Table3 90 + gap20 + Table2 117 + gap64 + Table4 304 (8 cols) + gap64 +
+   Table5 450 (150x3) = 1109px unit, centered; earlier shrink hid Table4
+   8th column and clipped rows at height 158px). */
+#frameMeterOverlay .frame-meter-panel{width:min(98vw,1580px);max-width:1580px}
+#frameMeterOverlay #comboDetailsAllFields{overflow-x:auto}
+#frameMeterOverlay .cd-input-section{--ui-cell-size:38px;--ui-dir-cell-size:39px;--shortcut-cell-size:150px;width:1109px;max-width:100%;height:166px;margin:6px auto 0;overflow-x:auto;overflow-y:hidden;flex:none;position:relative}
+#frameMeterOverlay .cd-input-section #Table3{left:0!important;top:0!important;width:90px!important}
+#frameMeterOverlay .cd-input-section #Table2{left:110px!important;top:0!important}
+#frameMeterOverlay .cd-input-section #Table4{left:291px!important;top:0!important;width:304px!important;min-width:304px!important}
+#frameMeterOverlay .cd-input-section #Table4 td:nth-child(8){display:table-cell}
+#frameMeterOverlay .cd-input-section #Table5{left:659px!important;top:0!important;width:450px!important;min-width:450px!important}
+#frameMeterOverlay .cd-input-section #Table5 td{width:150px!important;min-width:150px!important;max-width:150px!important}
+
+/* Bottom combo/instance rows wrap inside panel (takebe 2026-12-16
+   12:23): .instance was flex 1 0 100% + margin-left 18px = wider
+   than panel, spilling notation/cost/damage right; combo starter
+   inherited nowrap. Notation wraps between tokens, meta/damage/
+   actions stay in grid. */
+.bp-list{overflow-x:hidden}
+.seq-row .instance{flex:1 1 calc(100% - 18px);width:calc(100% - 18px);max-width:calc(100% - 18px);min-width:0;box-sizing:border-box}
+.seq-row .instance button.dinst{width:100%;max-width:100%;min-width:0;box-sizing:border-box;flex-wrap:wrap}
+.dinst .dnotation{flex:1 1 120px;min-width:0;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:visible}
+.seq-row.combo{min-width:0;max-width:100%;box-sizing:border-box}
+.seq-row.combo .starter.combo-notation{min-width:0;max-width:100%;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.seq-row.combo .notation-icons,.dinst .notation-icons{max-width:100%;flex-wrap:wrap}
+.seq-row.dealt .starter,.seq-row.usage .starter{max-width:100%}
+/* Hold (key-barrage*) icons keep own look in light (takebe
+   2026-12-16): same case as charge/N/ANY — round-6 key- silhouette
+   blackened them. Winning specificity, enumerated contexts. */
+body[data-theme="light"] #layout img[src*="key-barrage"],
+body[data-theme="light"] #detail-strip img[src*="key-barrage"],
+body[data-theme="light"] .notation-icons img[src*="key-barrage"],
+body[data-theme="light"] .bp-list img[src*="key-barrage"],
+body[data-theme="light"] .seq-row img[src*="key-barrage"],
+body[data-theme="light"] img[src*="key-barrage"][src]{filter:none!important;opacity:1!important}
+/* Descender room (takebe 2026-12-16 13:50): g/p clipped in library
+   card character/player/rank lines — overflow:hidden ellipsis +
+   tight line-height (1.15 unselected). Same pattern as Analysis
+   labels: padding-bottom inside the clip box, negative margin so
+   layout height unchanged; line-height raised to 1.35. HUD name/
+   player/rank same treatment (ellipsis in narrow widths). */
+.card .libchar,.card:not(.sel) .libchar,.card .libplayer,.card:not(.sel) .libplayer,.card .libranktxt,.card:not(.sel) .libranktxt,.card .libmr,.card .librank .rk{line-height:1.35;padding-bottom:3px;margin-bottom:-3px}
+.card .librank{overflow:visible}
+.hud-name .char,.hud-player,.hud-rank{line-height:1.35;padding-bottom:3px;margin-bottom:-3px}
+#detail-strip{line-height:1.35}
+/* Suggest modal: frame meter segments + label */
+.cd-meter-label{font-size:12px;font-weight:700;opacity:.75;margin-bottom:4px}
+#frameMeterModalVisual{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.cd-meter-move{display:inline-flex;flex-direction:column;gap:2px;min-width:44px}
+.cd-meter-bar{display:flex;height:14px;border:2px solid #000;overflow:hidden}
+.cd-meter-seg{display:block;height:100%}
+.cd-meter-tok{font-size:11px;text-align:center;white-space:nowrap}
+.cd-meter-sep{opacity:.6;padding-bottom:14px}
+
+/* Suggest modal redesign (takebe 2026-12-16 16:46): two mirrored
+   columns original|suggested each with notation + frame meter,
+   meta emphasis, Auto/Overwrite toggles visible (were display:none),
+   bottom input section uses side space, no scrollbar. */
+#frameMeterMeta{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px}
+#frameMeterMeta .cd-meta-char{font-weight:900;font-size:18px;letter-spacing:.02em}
+#frameMeterMeta .cd-meta-dmg b{font-size:17px}
+#frameMeterMeta .cd-meta-sep{opacity:.45}
+.cd-two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cd-col{min-width:0;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:10px 12px}
+.cd-col-label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+.cd-col-original .cd-col-label{color:var(--p1,#2f7df6)}
+.cd-col-suggested .cd-col-label{color:#e8590c}
+.cd-col-visual{min-height:34px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.cd-col-meter{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;min-height:36px}
+.cd-col .combo-details-bar{margin:0 0 8px}
+@media (max-width:900px){.cd-two-col{grid-template-columns:1fr}}
+#frameMeterOverlay #comboDetailsAutoToggleWrap{display:flex!important;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#frameMeterOverlay .cd-input-section{width:min(1109px,100%);max-width:100%;overflow:hidden!important;box-sizing:border-box}
+#frameMeterOverlay #Table5 td p{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:nowrap}
+#frameMeterOverlay #Table5 .notation-icons img{width:22px;height:22px}
+.cd-shortcut-or{font-size:11px;opacity:.7;margin:0 2px}
+/* Suggest modal round 2 (takebe 2026-12-16 16:55): order meter >
+   icons > input both columns; meter = combo-details per-frame
+   blocks (combo_view.css classes), no segment-bar design. */
+.cd-col-meter{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0;min-height:26px}
+#frameMeterOverlay .cd-col .combo-details-bar-meter{margin:0 0 8px}
+.cd-col-visual{min-height:34px;margin-bottom:0}
+#comboDetailsAllFields .cd-same{margin-bottom:10px}
+
+/* Input log bubble padding scales with window size: tight at
+   narrow widths (gains icon space), roomier at wide. */
+.input-row{padding-inline:clamp(2px,.3vw,6px);gap:clamp(1px,.15vw,3px)}
+.rail-rows{padding-inline:clamp(2px,.25vw,5px)}
+
+/* Narrow header/HUD (extreme narrow, tall/square): shrink type,
+   timer, gauges and rails, truncate names/rank instead of
+   squeezing HP/Drive. 1080p balance untouched (>1450px). */
+.hud-side{min-width:0}
+.hud-name,.hud-name .char,.hud-player,.hud-rank{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:1200px){
+ :root{--railw:52px}
+ #layout{grid-template-columns:min(var(--lib-w,16.5%),12.5%) 5px minmax(0,1fr) 5px min(var(--ana-w,16.5%),13.5%)}
+ #hud{padding:4px 6px 0}
+ .hud-name{font-size:10.5px}.hud-name .char{font-size:12.5px}
+ .hud-player{font-size:10px}.hud-rank{font-size:9px}
+ .hud-side.left .hud-name{padding-right:44px}.hud-side.right .hud-name{padding-left:44px}
+ .hudcenter{width:38px}#timer{height:28px;font-size:28px}
+ #hud-replay-id{font-size:9px}
+ .gauge.hp{height:11px}.hp-num{font-size:10px;padding:0 5px}
+ .drive-wrap{gap:6px}.stock{height:15px;font-size:12px}
+ .stock img{width:15px;height:15px}.stock-count{font-size:12px;height:15px}
+ .gauge.drive .seg{height:7px}
+ .sa-bar{width:clamp(70px,14vw,150px);height:8px}.sa b{font-size:17px;min-width:17px}
+ .rail-head{font-size:9px;padding:4px 4px 2px}
+ .input-row{height:17px;min-height:17px;font-size:8.5px}
+ .input-row img{width:14px;height:14px}
+}
+@media (max-width:900px){
+ :root{--railw:44px}
+ #layout{grid-template-columns:min(var(--lib-w,16.5%),11%) 4px minmax(0,1fr) 4px min(var(--ana-w,16.5%),12%)}
+ .hud-name{font-size:9.5px}.hud-name .char{font-size:11px}
+ .hud-player{font-size:9px}.hud-clan{display:none}.hud-rank{font-size:8.5px}
+ .hud-rank img{height:11px}
+ .hud-side.left .hud-name{padding-right:36px}.hud-side.right .hud-name{padding-left:36px}
+ .hudcenter{width:32px}#timer{height:24px;font-size:24px}
+ .win-slots .win-badge{height:10px;font-size:8px}
+ .gauge.hp{height:9px}.hp-num{font-size:9px;padding:0 4px}
+ .stock img{width:13px;height:13px}.stock-count{font-size:11px}
+ .sa-bar{width:clamp(56px,12vw,110px)}.sa span{display:none}.sa b{font-size:15px;min-width:15px}
+ .input-row{height:16px;min-height:16px}
+ .input-row img{width:13px;height:13px}
+ .rail-head{font-size:8px}
+}
+@media (max-aspect-ratio:1/1){
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 8px),calc(100cqh*2.7));aspect-ratio:2.7/1}
+}
+
+/* Suggest modal round 3 (takebe 2026-12-16 17:12): original text
+   token mirrors suggested input field; same-starter search is its
+   own section right below the two columns, independent of the
+   Conditions field table; bottom input section gets right-edge
+   slack so Table5 shortcut icons are not clipped by the exact
+   1109px unit width + cell borders. */
+.cd-original-text{min-height:34px;display:flex;align-items:center;flex-wrap:wrap;white-space:pre-wrap;word-break:break-word;opacity:.92}
+.cd-same-wrap{margin:12px 0 4px}
+.cd-same-wrap #cd-search{display:block;width:100%;margin:6px 0;box-sizing:border-box}
+.cd-same-wrap .cd-same{margin-bottom:6px}
+#frameMeterOverlay .cd-input-section{width:min(1153px,100%)}
+#frameMeterOverlay .cd-input-section #Table5{border-collapse:collapse}
+#frameMeterOverlay .cd-input-section #Table5 td{box-sizing:border-box}
+
+/* HUD responsive intermediate step: previous breakpoints started
+   at 1200px, but the center column is already squeezed at ~1280px
+   viewport by library/analysis columns, so HUD looked unworked.
+   Moderate shrink 1201-1500px; <=1200 rules above still win. */
+@media (max-width:1500px){
+ .hud-name{font-size:12px}.hud-name .char{font-size:15px}
+ .hud-player{font-size:12px}.hud-clan{font-size:10.5px}.hud-rank{font-size:11px}
+ .hud-rank img{height:14px}
+ .hud-side.left .hud-name{padding-right:48px}.hud-side.right .hud-name{padding-left:48px}
+ .hudcenter{width:42px}#timer{height:36px;font-size:36px}
+ #hud-replay-id{font-size:10.5px}
+ .gauge.hp{height:13px}.hp-num{font-size:11px}
+ .stock{height:17px;font-size:14px}.stock img{width:17px;height:17px}.stock-count{font-size:14px;height:17px}
+ .gauge.drive .seg{height:9px}
+ .sa-bar{width:clamp(90px,12vw,150px)}.sa b{font-size:19px;min-width:19px}
+}
+@media (max-width:1200px){
+ .hud-name{font-size:10.5px}.hud-name .char{font-size:12.5px}
+ .hud-player{font-size:10px}.hud-rank{font-size:9px}
+ .hudcenter{width:38px}#timer{height:28px;font-size:28px}
+}
+@media (max-width:900px){
+ .hud-name{font-size:9.5px}.hud-name .char{font-size:11px}
+ .hud-player{font-size:9px}.hud-rank{font-size:8.5px}
+ .hudcenter{width:32px}#timer{height:24px;font-size:24px}
+}
+
+/* Suggest modal: original = same three fields as suggested
+   (meter, icons, text), uneditable, mirrored heights. */
+.cd-two-col{align-items:start}
+.cd-col{display:flex;flex-direction:column}
+/* Icon/token fields keep combo-details natural height
+   (min-height 34/32px), not stretched to column. */
+.cd-col .combo-details-bar-buttons,
+.cd-col .combo-details-bar-command{flex:none}
+.cd-col .combo-details-buttons-icons,
+.cd-col .combo-details-command-edit{box-sizing:border-box}
+.cd-col-original .cd-original-text{cursor:default;opacity:.92}
+.cd-col-original .cd-original-text:focus{outline:none}
+
+/* HUD adaptive (takebe 2026-12-16 17:36): proportional clamp sizing
+   off stage-col container width instead of breakpoint jumps; timer
+   raised to HP-bar row (was bottom-anchored to Drive row, too low
+   even large); bars mirrored + skew contained; stock reserve fixed
+   both sides so Drive gauges match regardless of stock character. */
+.hudtop{gap:clamp(4px,1cqw,12px)}
+.hud-side{padding:0 clamp(4px,1cqw,12px) 0 0}
+.hud-side.right{padding:0 0 0 clamp(4px,1cqw,12px)}
+.hud-name .char{font-size:clamp(11px,1.7cqw,18px)}
+.hud-player{font-size:clamp(9px,1.3cqw,14px)}
+.hud-clan{font-size:clamp(8px,1.1cqw,12px)}
+.hud-rank{font-size:clamp(8.5px,1.2cqw,12.5px)}
+.hud-rank img{height:clamp(11px,1.5cqw,16px)}
+.hudcenter{width:clamp(34px,5cqw,54px);margin:0}
+#timer{height:clamp(26px,4cqw,44px);font-size:clamp(26px,4cqw,44px);bottom:clamp(12px,1.9cqw,22px)}
+.gauge.hp{height:clamp(9px,1.5cqw,16px);width:calc(100% - 6px);margin-top:clamp(2px,.4cqw,4px)}
+.hud-side.left .gauge.hp{margin-left:6px;transform:skewX(-14deg)}
+.hud-side.right .gauge.hp{margin-right:6px;transform:skewX(14deg)}
+.hud-side.right .hp-num{transform:skewX(-14deg)}
+.hp-num{font-size:clamp(9px,1.15cqw,12.5px)}
+.drive-wrap{gap:clamp(4px,.8cqw,10px);margin-top:clamp(3px,.5cqw,5px)}
+.hud-side.right .drive-wrap{gap:clamp(4px,.8cqw,10px)}
+.drive-wrap .stock{width:clamp(28px,4cqw,44px);flex:none;justify-content:center}
+.drive-wrap .gauge.drive{flex:1 1 auto;min-width:0}
+.gauge.drive .seg{height:clamp(7px,1cqw,11px)}
+.stock img{width:clamp(13px,1.8cqw,20px);height:clamp(13px,1.8cqw,20px)}
+.stock-count{font-size:clamp(11px,1.5cqw,16px)}
+@media (max-width:900px){
+ .hud-side.left .hud-name{padding-right:30px}
+ .hud-side.right .hud-name{padding-left:30px}
+ .win-slots{bottom:34px}
+}
+
+/* Suggest modal frame numbers + compact columns (takebe
+   2026-12-16 17:41): combo_view.css #frameMeterOverlay blocks are
+   fixed width:10px + contain:paint, so a two-digit segment count
+   was crammed/clipped in one block. Combo-details (#comboView)
+   treatment instead: segment-end block widens to fit, white bold
+   with black outline. */
+#frameMeterOverlay .cd-col-meter .frame-meter-block.frame-meter-segment-end{
+ width:auto;min-width:10px;padding:0 2px;contain:none;overflow:visible;
+ font-size:14px;font-family:"Roboto","Helvetica Neue",sans-serif;font-weight:700;
+ color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+/* Large empty space under Suggested fields: #comboDetailsTags has
+   display:flex in combo_view.css, which overrides the hidden
+   attribute, leaving an empty min-height bar in the column. */
+#frameMeterOverlay #comboDetailsTags[hidden]{display:none!important}
+#frameMeterOverlay #comboDetailsTags{margin:0}
+.cd-col{padding-bottom:10px}
+
+/* Saved-suggestion bulb + registered check (takebe 2026-12-16
+   17:51): prototype treatment restored with winning specificity.
+   The later generic .seq-row.combo .combo-actions button rule
+   (background:var(--line)) out-specified the earlier .has/.in
+   rules, washing both highlights out to plain gray circles. */
+/* Bloom toned down + fixed round aspect (takebe 2026-12-16 17:58):
+   colors fine, glow excessive; buttons looked stretched vertically. */
+.seq-row.combo .combo-actions{align-items:center}
+.seq-row.combo .combo-actions button{
+ width:30px;height:30px;min-width:30px;min-height:30px;
+ max-width:30px;max-height:30px;aspect-ratio:1;flex:none;
+ align-self:center;box-sizing:border-box;padding:0}
+.seq-row.combo .combo-actions button.suggestbtn.has{
+ background:#3a2410;color:#ffb066;border:2px solid var(--accent);
+ box-shadow:0 0 0 1px rgba(249,115,6,.18)}
+.seq-row.combo .combo-actions button.suggestbtn.has svg{
+ fill:rgba(249,115,6,.85);stroke:#ffb066;stroke-width:2}
+.seq-row.combo .combo-actions button.suggestbtn.has:hover{
+ background:#4a2d12;color:#ffd0a0;border-color:#ffb066}
+.seq-row.combo .combo-actions button.addbtn.in{
+ background:#0f3d24;color:#4fe08f;border:2px solid #2c7a4d;
+ font-weight:900;box-shadow:0 0 0 1px rgba(79,224,143,.14)}
+.seq-row.combo .cchips .chip.suggest{
+ background:#2e2145;color:#c9a7ff;border:1px solid #7c5cbf}
+body[data-theme="light"] .seq-row.combo .combo-actions button.suggestbtn.has{
+ background:#ffedd5;color:#c2410c;border-color:#ea580c;
+ box-shadow:0 0 0 1px rgba(234,88,12,.15)}
+body[data-theme="light"] .seq-row.combo .combo-actions button.suggestbtn.has svg{
+ fill:#fdba74;stroke:#c2410c}
+body[data-theme="light"] .seq-row.combo .combo-actions button.addbtn.in{
+ background:#bbf7d0;color:#166534;border-color:#16a34a;
+ box-shadow:0 0 0 1px rgba(22,163,74,.12)}
+body[data-theme="light"] .seq-row.combo .cchips .chip.suggest{
+ background:#ede9fe;color:#6d28d9;border-color:#a78bfa}
+
+
 
 

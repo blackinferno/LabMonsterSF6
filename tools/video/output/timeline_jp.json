@@ -1,0 +1,35 @@
+{
+  "format": "lm_ymm_timeline_v1",
+  "lang": "jp",
+  "fps": 30,
+  "duration_sec": 6.6,
+  "clips": [
+    {
+      "id": 1,
+      "type": "image",
+      "source": "../../sf6_viewer_unified/assets/images/help/help-1-1_jp.png",
+      "start_sec": 0.0,
+      "duration_sec": 2.2,
+      "start_frame": 0,
+      "duration_frame": 66
+    },
+    {
+      "id": 2,
+      "type": "image",
+      "source": "../../sf6_viewer_unified/assets/images/help/help-1-2_jp.png",
+      "start_sec": 2.2,
+      "duration_sec": 2.2,
+      "start_frame": 66,
+      "duration_frame": 66
+    },
+    {
+      "id": 3,
+      "type": "image",
+      "source": "../../sf6_viewer_unified/assets/images/help/help-1-3_jp.png",
+      "start_sec": 4.4,
+      "duration_sec": 2.2,
+      "start_frame": 132,
+      "duration_frame": 66
+    }
+  ]
+}

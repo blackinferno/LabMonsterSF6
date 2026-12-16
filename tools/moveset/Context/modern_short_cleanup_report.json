@@ -1,0 +1,1298 @@
+{
+  "cleared_csv_count": 15,
+  "deleted_db_count": 290,
+  "cleared_csv": [
+    {
+      "character_mmdk": "ed",
+      "action_id": "601",
+      "action_name": "ATK_5LP_B",
+      "modern_short": "Auto L"
+    },
+    {
+      "character_mmdk": "ed",
+      "action_id": "601",
+      "action_name": "ATK_5LP_B",
+      "modern_short": "Auto L"
+    },
+    {
+      "character_mmdk": "guile",
+      "action_id": "922",
+      "action_name": "SPA_Sonicblade(4)",
+      "modern_short": "214LM"
+    },
+    {
+      "character_mmdk": "ingrid",
+      "action_id": "480",
+      "action_name": "DPA_STD_START",
+      "modern_short": "DP"
+    },
+    {
+      "character_mmdk": "ingrid",
+      "action_id": "1205",
+      "action_name": "SAA_01_Stock0",
+      "modern_short": "Any Hold"
+    },
+    {
+      "character_mmdk": "ingrid",
+      "action_id": "1208",
+      "action_name": "SAA_01_Stock1",
+      "modern_short": "Any Hold"
+    },
+    {
+      "character_mmdk": "ingrid",
+      "action_id": "1212",
+      "action_name": "SAA_01_Stock2",
+      "modern_short": "Any Hold"
+    },
+    {
+      "character_mmdk": "jamie",
+      "action_id": "1014",
+      "action_name": "ATK_22P(2)",
+      "modern_short": "22Any"
+    },
+    {
+      "character_mmdk": "jamie",
+      "action_id": "1015",
+      "action_name": "ATK_22P_Loop(1)",
+      "modern_short": "22Any"
+    },
+    {
+      "character_mmdk": "terry",
+      "action_id": "1222",
+      "action_name": "SAA_2_2(1) PROJ(1)",
+      "modern_short": "AnyAny"
+    },
+    {
+      "character_mmdk": "terry",
+      "action_id": "1223",
+      "action_name": "SAA_2_3(1) PROJ(1)",
+      "modern_short": "AnyAny"
+    },
+    {
+      "character_mmdk": "vega_mbison",
+      "action_id": "939",
+      "action_name": "SPA_SOMERSAULT_SKULL_DRIVER",
+      "modern_short": "Any"
+    },
+    {
+      "character_mmdk": "vega_mbison",
+      "action_id": "943",
+      "action_name": "HEADPRESS_START(3)",
+      "modern_short": "2(タメ)8AnyAny"
+    },
+    {
+      "character_mmdk": "vega_mbison",
+      "action_id": "947",
+      "action_name": "SPA_HEADPRESS_K(2)",
+      "modern_short": "Any"
+    },
+    {
+      "character_mmdk": "vega_mbison",
+      "action_id": "948",
+      "action_name": "SPA_HEADPRESS_K(3)",
+      "modern_short": "Any Any"
+    }
+  ],
+  "deleted_db_sample": [
+    {
+      "character_slug": "alex",
+      "action_id": 17,
+      "action_name": "BAS_DASH_F",
+      "modern_short": "66"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 18,
+      "action_name": "BAS_DASH_B",
+      "modern_short": "44"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 33,
+      "action_name": "BAS_JUMP_N_START",
+      "modern_short": "8"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 34,
+      "action_name": "BAS_JUMP_F_START",
+      "modern_short": "9"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 35,
+      "action_name": "BAS_JUMP_B_START",
+      "modern_short": "7"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 480,
+      "action_name": "DPA_STD_START",
+      "modern_short": "DP"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 500,
+      "action_name": "ATK_CTA_RUSH",
+      "modern_short": "DR"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 501,
+      "action_name": "ATK_CTA_RUSH(1)",
+      "modern_short": "CR"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 600,
+      "action_name": "ATK_5LP",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 601,
+      "action_name": "ATK_5LP_B",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 602,
+      "action_name": "ATK_5LP_C",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 604,
+      "action_name": "ATK_5MP",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 606,
+      "action_name": "ATK_5MP_B",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 609,
+      "action_name": "ATK_5HP",
+      "modern_short": "AUTOP"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 610,
+      "action_name": "ATK_5HP_MAX(1)",
+      "modern_short": "AUTOHHOLD"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 612,
+      "action_name": "ATK_5LK",
+      "modern_short": "AUTOL"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 614,
+      "action_name": "ATK_5MK",
+      "modern_short": "MK"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 617,
+      "action_name": "ATK_5HK",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 618,
+      "action_name": "ATK_5HK_MAX(1)",
+      "modern_short": "HHOLD"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 621,
+      "action_name": "ATK_2LP",
+      "modern_short": "2LP"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 622,
+      "action_name": "ATK_2LP_B",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 623,
+      "action_name": "ATK_2LP_C",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 625,
+      "action_name": "ATK_2MP",
+      "modern_short": "AUTO2M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 628,
+      "action_name": "ATK_2HP",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 633,
+      "action_name": "ATK_2LK",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 634,
+      "action_name": "ATK_2LK_B",
+      "modern_short": "2LK"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 635,
+      "action_name": "ATK_2LK_C",
+      "modern_short": "2LK"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 636,
+      "action_name": "ATK_2LK_HK",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 638,
+      "action_name": "ATK_2MK",
+      "modern_short": "2M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 640,
+      "action_name": "ATK_2HK",
+      "modern_short": "3H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 645,
+      "action_name": "ATK_8LP",
+      "modern_short": "JUMPL"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 646,
+      "action_name": "ATK_8MP",
+      "modern_short": "JUMPM"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 647,
+      "action_name": "ATK_8HP",
+      "modern_short": "JUMPAUTOH"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 648,
+      "action_name": "ATK_8LK",
+      "modern_short": "JUMPAUTOL"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 649,
+      "action_name": "ATK_8MK",
+      "modern_short": "JUMPAUTOM"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 650,
+      "action_name": "ATK_8HK",
+      "modern_short": "JUMPH"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 653,
+      "action_name": "ATK_92HP_Start",
+      "modern_short": "92H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 670,
+      "action_name": "ATK_6MP",
+      "modern_short": "6M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 671,
+      "action_name": "ATK_4MK",
+      "modern_short": "4M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 672,
+      "action_name": "ATK_4MK_SP0_H",
+      "modern_short": "4M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 720,
+      "action_name": "NGA_6",
+      "modern_short": "6投げ|投げ"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 724,
+      "action_name": "NGA_4",
+      "modern_short": "4投げ"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 728,
+      "action_name": "NGA_2",
+      "modern_short": "2投げ"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 850,
+      "action_name": "ATK_CTA_4",
+      "modern_short": "6DI"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 852,
+      "action_name": "ATK_CTA_4(2)",
+      "modern_short": "6DI"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 855,
+      "action_name": "ATK_CTA",
+      "modern_short": "DI"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 900,
+      "action_name": "SPA_SP0_L",
+      "modern_short": "236L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 910,
+      "action_name": "SPA_SP1_NGS",
+      "modern_short": "63214L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 912,
+      "action_name": "SPA_SP1_NGS(2)",
+      "modern_short": "63214H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 938,
+      "action_name": "SPA_AirKneeSmash_L(1)",
+      "modern_short": "623M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 939,
+      "action_name": "SPA_AirKneeSmash_H",
+      "modern_short": "623H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 957,
+      "action_name": "ATK_S_STD_CRH",
+      "modern_short": "2MH"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 958,
+      "action_name": "ATK_S_STD_CRH_cancel",
+      "modern_short": "2MH"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 959,
+      "action_name": "ATK_S_STD_CRH_5HK_cancel",
+      "modern_short": "2MH"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 961,
+      "action_name": "ATK_S_CRH_STD",
+      "modern_short": "8"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 962,
+      "action_name": "ATK_S_DASH_F",
+      "modern_short": "6"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 964,
+      "action_name": "ATK_S_DASH_B",
+      "modern_short": "4"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 967,
+      "action_name": "ATK_S_DASH_ATTACK",
+      "modern_short": "6L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 968,
+      "action_name": "ATK_S_DASH_ATTACK(1)",
+      "modern_short": "6M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 969,
+      "action_name": "ATK_S_DASH_ATTACK(2)",
+      "modern_short": "6H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 970,
+      "action_name": "ATK_S_LP",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 971,
+      "action_name": "ATK_S_LP_B",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 972,
+      "action_name": "ATK_S_LP(1)",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 973,
+      "action_name": "ATK_S_MP",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 976,
+      "action_name": "ATK_S_HP_MAX",
+      "modern_short": "HHOLD"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 977,
+      "action_name": "ATK_S_HP",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 978,
+      "action_name": "ATK_S_LK_START",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 980,
+      "action_name": "ATK_S_MK",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 982,
+      "action_name": "ATK_S_HK",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 983,
+      "action_name": "ATK_S_HK_HK",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 989,
+      "action_name": "ATK_S_NGA_Near",
+      "modern_short": "LM|投げ"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 994,
+      "action_name": "ATK_S_NGA_Far",
+      "modern_short": "2LM|投げ"
+    },
+    {
+      "character_slug": "alex",
+      "action_id": 1210,
+      "action_name": "SAA_2",
+      "modern_short": "214214M"
+    },
+    {
+      "character_slug": "ed",
+      "action_id": 601,
+      "action_name": "ATK_5LP_B",
+      "modern_short": "Auto L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 17,
+      "action_name": "BAS_DASH_F",
+      "modern_short": "66"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 18,
+      "action_name": "BAS_DASH_B",
+      "modern_short": "44"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 33,
+      "action_name": "BAS_JUMP_N_START",
+      "modern_short": "8"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 34,
+      "action_name": "BAS_JUMP_F_START",
+      "modern_short": "9"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 35,
+      "action_name": "BAS_JUMP_B_START",
+      "modern_short": "7"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 480,
+      "action_name": "DPA_STD_START",
+      "modern_short": "DP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 600,
+      "action_name": "ATK_5LP",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 601,
+      "action_name": "ATK_5LP_B",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 602,
+      "action_name": "ATK_5LP_C",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 604,
+      "action_name": "ATK_5MP",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 605,
+      "action_name": "ATK_5MP(1)",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 606,
+      "action_name": "ATK_5MP_MP",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 608,
+      "action_name": "ATK_5HP",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 611,
+      "action_name": "ATK_5LK",
+      "modern_short": "AutoL"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 614,
+      "action_name": "ATK_5MK",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 615,
+      "action_name": "ATK_5MK_HK",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 617,
+      "action_name": "ATK_5HK",
+      "modern_short": "HK"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 622,
+      "action_name": "ATK_2LP",
+      "modern_short": "2LP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 623,
+      "action_name": "ATK_2LP_B",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 624,
+      "action_name": "ATK_2LP_C",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 627,
+      "action_name": "ATK_2MP",
+      "modern_short": "2MP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 630,
+      "action_name": "ATK_2HP",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 635,
+      "action_name": "ATK_2LK",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 636,
+      "action_name": "ATK_2LK_B",
+      "modern_short": "2LK"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 637,
+      "action_name": "ATK_2LK_B(1)",
+      "modern_short": "2LK"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 640,
+      "action_name": "ATK_2MK",
+      "modern_short": "2M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 643,
+      "action_name": "ATK_2HK",
+      "modern_short": "3H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 650,
+      "action_name": "ATK_8LP",
+      "modern_short": "JumpL"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 651,
+      "action_name": "ATK_8MP",
+      "modern_short": "JumpM"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 652,
+      "action_name": "ATK_8HP",
+      "modern_short": "JumpAutoH"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 653,
+      "action_name": "ATK_8LK",
+      "modern_short": "JumpAutoL"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 654,
+      "action_name": "ATK_8MK",
+      "modern_short": "JumpAutoM"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 655,
+      "action_name": "ATK_8HK",
+      "modern_short": "JumpH"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 657,
+      "action_name": "ATK_92MK",
+      "modern_short": "92M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 661,
+      "action_name": "ATK_6MP",
+      "modern_short": "6MP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 664,
+      "action_name": "ATK_6MK",
+      "modern_short": "6M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 667,
+      "action_name": "ATK_6HP",
+      "modern_short": "6H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 668,
+      "action_name": "ATK_6HP_TC",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 670,
+      "action_name": "ATK_6HP_TC_TC",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 672,
+      "action_name": "ATK_4HK",
+      "modern_short": "4H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 720,
+      "action_name": "NGA_6",
+      "modern_short": "Throw / 6Throw"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 724,
+      "action_name": "NGA_4",
+      "modern_short": "4Throw"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 739,
+      "action_name": "ATK_CTA_DASH",
+      "modern_short": "CR"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 740,
+      "action_name": "ATK_CTA_DASH(1)",
+      "modern_short": "DR"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 850,
+      "action_name": "ATK_CTA_4",
+      "modern_short": "6DI"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 852,
+      "action_name": "ATK_CTA_4(2)",
+      "modern_short": "6DI"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 854,
+      "action_name": "ATK_CTA",
+      "modern_short": "DI"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 906,
+      "action_name": "SPA_GOHADO_Half",
+      "modern_short": "236L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 907,
+      "action_name": "SPA_GOHADO_Half(1)",
+      "modern_short": "236M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 911,
+      "action_name": "SPA_GOHADO_Half(4)",
+      "modern_short": "236LHold"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 912,
+      "action_name": "SPA_GOHADO_Half(5)",
+      "modern_short": "236MHold"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 916,
+      "action_name": "SPA_GOHADO_Full_Fire(2)",
+      "modern_short": "236LHold2"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 917,
+      "action_name": "SPA_GOHADO_Full_Fire(3)",
+      "modern_short": "236MHold2"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 943,
+      "action_name": "SPA_ZANKU_L",
+      "modern_short": "9236L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 945,
+      "action_name": "SPA_ZANKU_H",
+      "modern_short": "9236H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 949,
+      "action_name": "SPA_ZANKU_BOSS",
+      "modern_short": "22AnyAny"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 961,
+      "action_name": "SPA_SYORYU_START",
+      "modern_short": "623L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 962,
+      "action_name": "SPA_SYORYU_START(1)",
+      "modern_short": "623M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 966,
+      "action_name": "SPA_MISOGI_AIR",
+      "modern_short": "22MH"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 975,
+      "action_name": "SPA_SHAKKA",
+      "modern_short": "214LP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 977,
+      "action_name": "SPA_SHAKKA(2)",
+      "modern_short": "214HP"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 982,
+      "action_name": "SPA_SHAKKA_L",
+      "modern_short": "6P"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 983,
+      "action_name": "SPA_SHAKKA_L(1)",
+      "modern_short": "6P"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 984,
+      "action_name": "SPA_SHAKKA_Nomal",
+      "modern_short": "6Any"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 985,
+      "action_name": "SPA_SHAKKA_H",
+      "modern_short": "6P"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 986,
+      "action_name": "SPA_SHAKKA_Ex",
+      "modern_short": "6Any"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 989,
+      "action_name": "SPA_HYAKKI",
+      "modern_short": "236LK"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 991,
+      "action_name": "SPA_HYAKKI(2)",
+      "modern_short": "236HK"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 998,
+      "action_name": "SPA_HYAKKI_GOZIN_L",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 999,
+      "action_name": "SPA_HYAKKI_GOZIN_M",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1000,
+      "action_name": "SPA_HYAKKI_GOZIN_H",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1005,
+      "action_name": "SPA_HYAKKI_GOZIN_L(1)",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1006,
+      "action_name": "SPA_HYAKKI_GOZIN_M(1)",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1007,
+      "action_name": "SPA_HYAKKI_GOZIN_H(1)",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1013,
+      "action_name": "SPA_HYAKKI_CANCEL",
+      "modern_short": "2Hold"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1014,
+      "action_name": "SPA_HYAKKI_CANCEL(1)",
+      "modern_short": "2Hold"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1017,
+      "action_name": "SPA_TATSUMAKI_L",
+      "modern_short": "214L"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1019,
+      "action_name": "SPA_TATSUMAKI_M_END",
+      "modern_short": "214M"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1022,
+      "action_name": "SPA_TATSUMAKI_H",
+      "modern_short": "214H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1027,
+      "action_name": "SPA_TATSUMAKI_M_END(1)",
+      "modern_short": "214AnyAny"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1033,
+      "action_name": "SPA_HYAKKI_GORASEN_MISS",
+      "modern_short": "214Any"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1075,
+      "action_name": "SPA_ASURA_F",
+      "modern_short": "6LMH"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1081,
+      "action_name": "SPA_ASURA_B",
+      "modern_short": "4LMH"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1088,
+      "action_name": "SPA_ASURA_NGA",
+      "modern_short": "Throw"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1231,
+      "action_name": "CAA2_SYUNGOKUSATU_START",
+      "modern_short": "L-L-M-H"
+    },
+    {
+      "character_slug": "gouki_akuma",
+      "action_id": 1243,
+      "action_name": "SAA_KONGO_KOKURETSUZAN",
+      "modern_short": "22LM"
+    },
+    {
+      "character_slug": "guile",
+      "action_id": 922,
+      "action_name": "SPA_Sonicblade(4)",
+      "modern_short": "214LM"
+    },
+    {
+      "character_slug": "guile",
+      "action_id": 923,
+      "action_name": "SPA_Sonicblade(5)",
+      "modern_short": "214MH"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 17,
+      "action_name": "BAS_DASH_F",
+      "modern_short": "66"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 18,
+      "action_name": "BAS_DASH_B",
+      "modern_short": "44"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 480,
+      "action_name": "DPA_STD_START",
+      "modern_short": "DP"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 481,
+      "action_name": "DPA_STD_Loop",
+      "modern_short": "DP"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 482,
+      "action_name": "DPA_STD_END",
+      "modern_short": "DP"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 600,
+      "action_name": "ATK_5LP",
+      "modern_short": "AutoL"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 601,
+      "action_name": "ATK_5LP_B",
+      "modern_short": "AutoL"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 605,
+      "action_name": "ATK_5MP",
+      "modern_short": "AutoH"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 606,
+      "action_name": "ATK_5MP_TC",
+      "modern_short": "AutoH"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 609,
+      "action_name": "ATK_5HP",
+      "modern_short": "HP"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 610,
+      "action_name": "ATK_5HP(1)",
+      "modern_short": "HP"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 612,
+      "action_name": "ATK_5LK",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 615,
+      "action_name": "ATK_5MK",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 618,
+      "action_name": "ATK_5HK",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 627,
+      "action_name": "ATK_2MP",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 628,
+      "action_name": "ATK_2MP(1)",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 631,
+      "action_name": "ATK_2HP",
+      "modern_short": "2H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 635,
+      "action_name": "ATK_2LK",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 636,
+      "action_name": "ATK_2LK_B",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 637,
+      "action_name": "ATK_2LK_B(1)",
+      "modern_short": "2L"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 640,
+      "action_name": "ATK_2MK",
+      "modern_short": "2M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 643,
+      "action_name": "ATK_2HK",
+      "modern_short": "2HK"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 650,
+      "action_name": "ATK_8LP",
+      "modern_short": "L"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 651,
+      "action_name": "ATK_8MP",
+      "modern_short": "M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 652,
+      "action_name": "ATK_8HP",
+      "modern_short": "AutoH"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 653,
+      "action_name": "ATK_8LK",
+      "modern_short": "AutoL"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 654,
+      "action_name": "ATK_8MK",
+      "modern_short": "AutoM"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 655,
+      "action_name": "ATK_8HK",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 656,
+      "action_name": "ATK_8HK_TC",
+      "modern_short": "H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 661,
+      "action_name": "ATK_6MP",
+      "modern_short": "6M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 663,
+      "action_name": "ATK_6HP",
+      "modern_short": "6H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 664,
+      "action_name": "ATK_6HP(1)",
+      "modern_short": "6H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 670,
+      "action_name": "ATK_4MK",
+      "modern_short": "4M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 671,
+      "action_name": "ATK_4MK_TC",
+      "modern_short": "4M"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 674,
+      "action_name": "ATK_4HP",
+      "modern_short": "4H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 675,
+      "action_name": "ATK_4HP_TC",
+      "modern_short": "4H"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 715,
+      "action_name": "NGS",
+      "modern_short": "CR"
+    },
+    {
+      "character_slug": "ingrid",
+      "action_id": 717,
+      "action_name": "NGS(1)",
+      "modern_short": "CR"
+    }
+  ]
+}

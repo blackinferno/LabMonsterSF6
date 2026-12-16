@@ -1,0 +1,6200 @@
+<!DOCTYPE html>
+<html lang='ja'>
+<head>
+<meta charset='utf-8'>
+<title>blanka (modern) Frame Data</title>
+<style>
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #aaa; padding: 4px; }
+tr.frame_heading__hh7Ah td { background: #eee; font-weight: bold; text-align:center; }
+</style>
+</head>
+<body>
+<h2>blanka (modern)</h2>
+<table class="">
+ <thead>
+  <tr>
+   <th class="frame_fixed_m__icTnd frame_skill__tLJuM" rowspan="2">
+    技名
+   </th>
+   <th class="frame_frame__ev9CB" colspan="3">
+    動作フレーム
+    <ul>
+     <li class="frame_startup_frame__Dc2Ph">
+      発生
+     </li>
+     <li class="frame_active_frame__6Sovc">
+      <input id="active_frame" type="checkbox"/>
+      <label for="active_frame">
+       持続
+      </label>
+      <div class="frame_ex___h3rR">
+       <div class="frame_inner__Qf7xV">
+        技の動作中に攻撃判定が発生しているフレームを表します
+        <br/>
+        <br/>
+        （例） 【10-12】表記の場合、【10F/11F/12F】の【3F】間、攻撃判定が持続
+       </div>
+      </div>
+     </li>
+     <li class="frame_recovery_frame__CznJj">
+      硬直
+     </li>
+    </ul>
+   </th>
+   <th class="frame_recovery__omnsf" colspan="2">
+    硬直差
+    <ul>
+     <li class="frame_hit_frame__K7xOz">
+      ヒット
+     </li>
+     <li class="frame_block_frame__SfHiW">
+      ガード
+     </li>
+    </ul>
+   </th>
+   <th class="frame_cancel__hT_hr" rowspan="2">
+    <input id="cancel" type="checkbox"/>
+    <label for="cancel">
+     キャンセル
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      【C】
+      <br/>
+      必殺技、ドライブインパクト、ドライブラッシュ、SAでキャンセル可能
+      <br/>
+      <br/>
+      【SA】
+      <br/>
+      SA技でのみキャンセル可能
+      <br/>
+      <br/>
+      【SA2】
+      <br/>
+      SA2、SA3でキャンセル可能
+      <br/>
+      <br/>
+      【SA3】
+      <br/>
+      SA3でのみキャンセル可能
+      <br/>
+      <br/>
+      【※】
+      <br/>
+      特定の技でのみキャンセル可能
+     </div>
+    </div>
+   </th>
+   <th class="frame_damage__HWaQm" rowspan="2">
+    <input id="damage" type="checkbox"/>
+    <label for="damage">
+     ダメージ
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      SPボタンで発動した際にダメージが80%になります。
+     </div>
+    </div>
+   </th>
+   <th class="frame_combo_correct__hCDUB" rowspan="2">
+    <input id="combo_correct" type="checkbox"/>
+    <label for="combo_correct">
+     コンボ補正値
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      通常のコンボ補正に加えて、技自体に特殊な補正が設定されている場合に記載されます。
+      <br/>
+      <br/>
+      【始動補正】
+      <br/>
+      コンボの初段にヒットさせた際に加算される補正
+      <br/>
+      <br/>
+      【コンボ補正】
+      <br/>
+      コンボの2段目以降にヒットさせた際に加算される補正
+      <br/>
+      <br/>
+      【即時補正】
+      <br/>
+      コンボの2段目以降にヒットさせた際、その技自体に加算される補正
+      <br/>
+      <br/>
+      【乗算補正】
+      <br/>
+      コンボに組み込んだ際に、それ以降のコンボ補正値に乗算される補正値
+     </div>
+    </div>
+   </th>
+   <th class="frame_drive_gauge_gain___tEvm">
+    Dゲージ増加
+    <ul>
+     <li class="frame_drive_gauge_gain_hit___Jg7j">
+      <input id="drive_gauge_gain_hit" type="checkbox"/>
+      <label for="drive_gauge_gain_hit">
+       ヒット
+      </label>
+      <div class="frame_ex___h3rR">
+       <div class="frame_inner__Qf7xV">
+        攻撃側のドライブゲージ増加量（ヒット時）
+       </div>
+      </div>
+     </li>
+    </ul>
+   </th>
+   <th class="frame_drive_gauge_lose__nSHd3" colspan="2">
+    Dゲージ減少
+    <ul>
+     <li class="frame_drive_gauge_lose_dguard__4uQOc">
+      <input id="drive_gauge_lose_dguard" type="checkbox"/>
+      <label for="drive_gauge_lose_dguard">
+       ガード
+      </label>
+      <div class="frame_ex___h3rR">
+       <div class="frame_inner__Qf7xV">
+        防御側のドライブゲージ減少量（ガード時）
+       </div>
+      </div>
+     </li>
+     <li class="frame_drive_gauge_lose_punish__mFrmM">
+      <input id="drive_gauge_lose_punish" type="checkbox"/>
+      <label for="drive_gauge_lose_punish">
+       パニッシュカウンター
+      </label>
+      <div class="frame_ex___h3rR">
+       <div class="frame_inner__Qf7xV">
+        防御側のドライブゲージ減少量（パニッシュカウンター時）
+       </div>
+      </div>
+     </li>
+    </ul>
+   </th>
+   <th class="frame_sa_gauge_gain__oGcqw" rowspan="2">
+    SAゲージ増加
+   </th>
+   <th class="frame_attribute__1vABD" rowspan="2">
+    <input id="attribute" type="checkbox"/>
+    <label for="attribute">
+     属性
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      攻撃判定の属性を表します
+      <br/>
+      <br/>
+      【上】
+      <br/>
+      立ち/しゃがみガード可能な上段攻撃
+      <br/>
+      <br/>
+      【中】
+      <br/>
+      立ちガードのみ可能な中段攻撃
+      <br/>
+      <br/>
+      【下】
+      <br/>
+      しゃがみガードのみ可能な下段攻撃
+      <br/>
+      <br/>
+      【投】
+      <br/>
+      ガードできない投げ技
+      <br/>
+      <br/>
+      【弾】
+      <br/>
+      飛び道具
+      <br/>
+      <br/>
+      【空弾】
+      <br/>
+      空中判定の飛び道具
+     </div>
+    </div>
+   </th>
+   <th class="frame_note__hfwBr" rowspan="2">
+    備考
+   </th>
+  </tr>
+ </thead>
+ <tbody>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     通常技
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     立ち弱P （ベアアタック）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-7
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    10
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    3
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    250
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     立ち弱K （ビーストキック）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    4
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     4-7
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    7
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    5
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -2
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    250
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      連打キャンセル対応
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     立ち中K （ブラッディーテイル）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-10
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    5
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -2
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    600
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -3000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -6000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    700
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空振り時硬直3F増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     立ち強P （ジャングルアーチ）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     10-16
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    22
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    3
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -5000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -8000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      強制立ち効果
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     立ち強K （ワイルドダンス）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     7-15
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    18
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    6
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -4
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    3000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空中カウンター、空中パニッシュカウンター時吹き飛びダウン
+     </li>
+     <li>
+      強制立ち効果
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     しゃがみ弱P （キャットクロー）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+     <img alt="" src="/6/assets/images/common/controller/arrow_3.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    6
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     6-8
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    8
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    5
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -2
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    250
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      連打キャンセル対応
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     しゃがみ弱K （ジャングルトラップ）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-6
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    10
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    3
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    200
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    250
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    下
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      連打キャンセル対応
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     しゃがみ中K （ビーストステップ）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-10
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    ※16
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    5
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -5
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    500
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -4000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    600
+   </td>
+   <td class="frame_attribute__1vABD">
+    下
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      ※ガード、空振り時硬直2F増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     しゃがみ強P （スネークアッパー）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    15
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     15-19
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    20
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    0
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -5
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    900
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    4000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -6000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      カウンター/パニッシュカウンター時吹き飛びダウン
+     </li>
+     <li>
+      強制立ち効果
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ弱P （パンサークロー）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    4
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     4-8
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    500
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -1500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ弱K （フライングヴァイパー）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-10
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    500
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -1500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    300
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ中P （フィストドロップ）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     7-13
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    700
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -4000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    500
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空中ヒット時吹き飛びダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ中K （ワイルドヒール）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     7-12
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    500
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -4000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    500
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ強P （サバイバルクロー）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    9
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     9
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空中ヒット時叩き付けダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャンプ強K （サバイバルキック）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    11
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     11-16
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     垂直ジャンプ強P （サバイバルクロー (垂直)）
+    </span>
+    <p class="frame_modern__smvDf">
+     （垂直ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     7-9
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後3
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    中
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空中ヒット時吹き飛びダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     特殊技
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ダブルニーボンバー
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    9
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_200_49" type="checkbox"/>
+    <label for="af_200_49">
+     9-20
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      9-11, 19-20
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    18
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    6
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -2
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    600
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -3000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    500
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      初段が空中ヒット時吹き飛びダウン
+     </li>
+     <li>
+      強制立ち効果
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ワイルドエッジ
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    9
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     9-14
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    12
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    8
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    2
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_C__nVWNp">
+     C
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    600
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1500
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -3000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -4000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    500
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      空振り時硬直4F増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ワイルドネイル
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    18
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     18-21
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -15
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span>
+     ※
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1100
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    3000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -6000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      ※33-34F フィアーダウンへ派生可
+     </li>
+     <li>
+      パニッシュカウンターで以下の性能変化
+     </li>
+     <li>
+      ・地上ヒット時膝崩れ
+     </li>
+     <li>
+      ・空中ヒット時床バウンド
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     アマゾンリバーラン
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    14
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     14-23
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    22
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -18
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1000
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -7000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    下
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      パニッシュカウンター時ハードノックダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     フィアーダウン
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 98
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      動作中に下方向入力を続けた場合伏せ部分の動作を48F延長可
+     </li>
+     <li>
+      伏せ動作中に上方向入力で動作を中断可
+     </li>
+     <li>
+      18F-111F(最延長時) 専用技及びサプライズフォワード、サプライズバックへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ワイルドリフト
+    </span>
+    <p class="frame_modern__smvDf">
+     （フィアーダウン中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-14
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -21
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    600
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -3000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -4000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    500
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     レイドジャンプ
+    </span>
+    <p class="frame_modern__smvDf">
+     （フィアーダウン中に）
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    43+着地後12
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      9-43F 空中判定
+     </li>
+     <li>
+      15-43F 空中での通常技及び必殺技へ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     サプライズフォワード
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 27
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      必殺技キャンセル可能な通常技及び特殊技からキャンセル可能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     サプライズバック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 32
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      11-21F 空中判定
+     </li>
+     <li>
+      必殺技キャンセル可能な通常技及び特殊技からキャンセル可能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     必殺技
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     エレクトリックサンダー
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_58" type="checkbox"/>
+    <label for="af_300_58">
+     10-21
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      10-11,15-16,20-21
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    640
+    <span>
+     (800)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発動後にボタンホールドで延長可能
+     </li>
+     <li>
+      ホールド時、4段目以降をヒット/ガードさせると追加攻撃に移行
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 エレクトリックサンダー
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_59" type="checkbox"/>
+    <label for="af_300_59">
+     10-21
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      10-11,15-16,20-21
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    720
+    <span>
+     (900)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発動後にボタンホールドで延長可能
+     </li>
+     <li>
+      ホールド時、4段目以降をヒット/ガードさせると追加攻撃に移行
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD エレクトリックサンダー
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_60" type="checkbox"/>
+    <label for="af_300_60">
+     10-21
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      10-11,15-16,20-21
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    4
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA2__0_fqx">
+     SA2
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+     (1000)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発動後にボタンホールドで延長可能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】OD エレクトリックサンダー
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_61" type="checkbox"/>
+    <label for="af_300_61">
+     10-21
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      10-11,15-16,20-21
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    4
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA2__0_fqx">
+     SA2
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    880
+    <span>
+     (1100)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発動後にボタンホールドで延長可能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     弱 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     10-20
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    11
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -23
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1000
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -7500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      10-23F 空中判定
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 弱 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     10-20
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    11
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -21
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1100
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      10-23F 空中判定
+     </li>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     中 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+      中)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    12
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     12-30
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    11
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -23
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    960
+    <span>
+     (1200)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -7500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      12-32F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時吹き飛び時間延長
+     </li>
+     <li>
+      持続の11F目までSA3でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 中 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+      中)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    12
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     12-30
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    11
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -21
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1040
+    <span>
+     (1300)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      12-32F 空中判定
+     </li>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      パニッシュカウンター時吹き飛び時間延長
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     強 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    22
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     22-41
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    26
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -15
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      20-42F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時吹き飛び時間延長
+     </li>
+     <li>
+      持続の6F目までSA3でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 強 ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    22
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     22-41
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    26
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -21
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA3__bfGrv">
+     SA3
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    1400
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -6000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      20-42F 空中判定
+     </li>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      パニッシュカウンター時吹き飛び時間延長
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    18
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     18-39
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -7
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA2__0_fqx">
+     SA2
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    640
+    <span>
+     (800)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      18-41F 空中判定
+     </li>
+     <li>
+      持続の2F目までSA2、SA3でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 OD ローリングアタック
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    18
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     18-39
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -7
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    720
+    <span>
+     (900)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      18-40F 空中判定
+     </li>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     弱 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+      弱)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    960
+    <span>
+     (1200)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 弱 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+      弱)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1040
+    <span>
+     (1300)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     中 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1300
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 中 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1400
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     強 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1400
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 強 バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -27
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1500
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      6-57F 空中判定
+     </li>
+     <li>
+      8-26F 空中判定の打撃・空弾属性に対して無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_76" type="checkbox"/>
+    <label for="af_300_76">
+     7-22
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      7-14,17-22
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -40
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1280
+    <span>
+     (1600)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      4-53F 空中判定
+     </li>
+     <li>
+      1-10F 完全無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 OD バーチカルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-dc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-u.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+      )
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    7
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_77" type="checkbox"/>
+    <label for="af_300_77">
+     7-22
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      7-14,17-22
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    31+着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -40
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1400
+    <span>
+     (1750)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正40%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット時ローリングキャノンへ派生可
+     </li>
+     <li>
+      4-53F 空中判定
+     </li>
+     <li>
+      1-10F 完全無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     中 バックステップローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    41
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     41-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後5
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    8
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    2
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -8000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 中 バックステップローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    41
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     41-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後5
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    8
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    2
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    880
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -8000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD バックステップローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_84" type="checkbox"/>
+    <label for="af_300_84">
+     8-66
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      8-12,41-61,63-66
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後4
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    10
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    6
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA2__0_fqx">
+     SA2
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      初段ヒット時吹き飛びダウン
+     </li>
+     <li>
+      初段の持続3F目までSA2、SA3でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 OD バックステップローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <input id="af_300_85" type="checkbox"/>
+    <label for="af_300_85">
+     8-66
+    </label>
+    <div class="frame_ex___h3rR">
+     <div class="frame_inner__Qf7xV">
+      8-12,41-61,63-66
+     </div>
+    </div>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後4
+   </td>
+   <td class="frame_hit_frame__K7xOz undefined">
+    10
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    6
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span class="frame_type_SA2__0_fqx">
+     SA2
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    960
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      初段ヒット時吹き飛びダウン
+     </li>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      回転部分のヒット、ガード時ローリングキャノンへ派生可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     弱 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1000
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 弱 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1100
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     中 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+      中)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+     (1000)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 中 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+      中)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    880
+    <span>
+     (1100)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     強 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1000
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1000
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 強 エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後17
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1100
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後15
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    960
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1300
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 OD エリアルローリング
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-lc.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_auto.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    13
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     13-着地まで
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地後10
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1120
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正10%
+     </li>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー100消費
+     </li>
+     <li>
+      ヒット、ガード時ローリングキャノンへ派生可
+     </li>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     弱 ワイルドハント
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    34
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     34-36
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    57
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1600
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    5000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    3000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      9-26F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時個別ダメージ（1840）
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     中 ワイルドハント
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    39
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     39-41
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    57
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1700
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    5000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    3000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      14-36F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時個別ダメージ（1955）
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     強 ワイルドハント
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    43
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     43-45
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    57
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    5000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    3000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      18-36F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時個別ダメージ（2070）
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD ワイルドハント
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    32
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     32-34
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    57
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    2000
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    3000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      9-28F 空中判定
+     </li>
+     <li>
+      パニッシュカウンター時個別ダメージ（2300）
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ブランカちゃん爆弾
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 50
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+     <li>
+      コンボ補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      人形の接地後1000F経過で消滅
+     </li>
+     <li>
+      1000F間に電撃を発する必殺技、SAを接触させると人形が飛び道具攻撃として起動する
+     </li>
+     <li>
+      投擲した人形がステージ端に接触時、跳ね返りによる軌道変化
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ブランカちゃん爆弾（射出）
+    </span>
+    <p class="frame_modern__smvDf">
+     -
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    36
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+     <li>
+      コンボ補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -4000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -3000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    1150
+   </td>
+   <td class="frame_attribute__1vABD">
+    弾
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発生は起動開始時からの値
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     OD ブランカちゃん爆弾（射出）
+    </span>
+    <p class="frame_modern__smvDf">
+     -
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    36
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1200
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+     <li>
+      コンボ補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    800
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -1000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    450
+   </td>
+   <td class="frame_attribute__1vABD">
+    弾
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      発生は起動開始時からの値
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ローリングキャノン
+    </span>
+    <p class="frame_modern__smvDf">
+     （ライトニングビースト中に）（ローリング系必殺技中に任意の方向）
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-all.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    3
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     3-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    着地9
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    400
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    1000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -1000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -2000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      ローリング系必殺技から最大3回連続で派生可能
+     </li>
+     <li>
+      めくり性能
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     スーパーアーツ
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     SA1 シャウトオブアース
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+      弱)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-16
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 78
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -29
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1600
+    <span>
+     (2000)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    弾
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-9F 打撃・投げに対して無敵
+     </li>
+     <li>
+      最低保障ダメージ30%
+     </li>
+     <li>
+      カウンター/パニッシュカウンターで数値が変動しない
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     【ライトニングビースト】 SA1 シャウトオブアース
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+      弱)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    8
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     8-16
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 78
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -29
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1760
+    <span>
+     (2200)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -2500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -5000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    弾
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-9F 打撃・投げに対して無敵
+     </li>
+     <li>
+      最低保障ダメージ30%
+     </li>
+     <li>
+      カウンター/パニッシュカウンターで数値が変動しない
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     SA2 ライトニングビースト
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dl.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+      中)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 10
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+     (0)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      即時補正10%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      SA2タイマー1500
+     </li>
+     <li>
+      発動中、ワイルドハント以外の必殺技が性質変化
+     </li>
+     <li>
+      発動中、ローリング系必殺技から「ローリングキャノン」が派生可能になる
+     </li>
+     <li>
+      発動中、以下の技をキャンセル発動時に溜め無しで発動可能
+     </li>
+     <li>
+      ・ローリングアタック
+     </li>
+     <li>
+      ・バーチカルローリング
+     </li>
+     <li>
+      ・エリアルローリング
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     SA3 グランドシェイブキャノンボール
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+     <span>
+      (
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+      強)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     10-12
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    61
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -46
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    3200
+    <span>
+     (4000)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      ※即時補正10％
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -7500
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -15000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-12F  完全無敵
+     </li>
+     <li>
+      2-12F 空中判定
+     </li>
+     <li>
+      最低保障ダメージ50%
+     </li>
+     <li>
+      カウンター/パニッシュカウンターで数値が変動しない
+     </li>
+     <li>
+      ※必殺技キャンセル時のみ適用
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     CA グランドシェイブキャノンボール
+    </span>
+    <p class="frame_modern__smvDf">
+     （体力25%以下で）
+     <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_sp.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+     強
+     <span>
+      (（体力25%以下で）
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-d.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-dr.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+      <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+      <img alt="" src="/6/assets/images/common/controller/modern_h.png"/>
+      強)
+     </span>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    10
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     10-12
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    61
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -46
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    3600
+    <span>
+     (4500)
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      ※即時補正10％
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -10000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -20000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-12F  完全無敵
+     </li>
+     <li>
+      2-12F 空中判定
+     </li>
+     <li>
+      最低保障ダメージ50%
+     </li>
+     <li>
+      カウンター/パニッシュカウンターで数値が変動しない
+     </li>
+     <li>
+      ※必殺技キャンセル時のみ適用
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     通常投げ
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ワイルドファング
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-7
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    23
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1200
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      即時補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    2000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      パニッシュカウンター時以下の性能変化
+     </li>
+     <li>
+      ・ダメージ2040
+     </li>
+     <li>
+      ・SAゲージ4000増加
+     </li>
+     <li>
+      ・ハードノックダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャングルフリップ
+    </span>
+    <p class="frame_modern__smvDf">
+     （近距離で）
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-7
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    23
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1200
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      即時補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    2000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      パニッシュカウンター時以下の性能変化
+     </li>
+     <li>
+      ・ダメージ2040
+     </li>
+     <li>
+      ・SAゲージ4000増加
+     </li>
+     <li>
+      ・ハードノックダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ワイルドバイツ
+    </span>
+    <p class="frame_modern__smvDf">
+     （ジャンプ中に）（近距離で）
+     <img alt="" src="/6/assets/images/common/controller/modern_l.png"/>
+     弱
+     <img alt="" src="/6/assets/images/common/controller/modern_m.png"/>
+     中
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    5
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     5-7
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    1200
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    2000
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -10000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    2000
+   </td>
+   <td class="frame_attribute__1vABD">
+    投
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      パニッシュカウンター時以下の性能変化
+     </li>
+     <li>
+      ・ダメージ2040
+     </li>
+     <li>
+      ・SAゲージ4000増加
+     </li>
+     <li>
+      ・ハードノックダウン
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr class="frame_heading__hh7Ah">
+   <td colspan="15">
+    <span>
+     共通システム
+    </span>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     前方ステップ
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 19
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     後方ステップ
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-l.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 23
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-15F 投げ無敵
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ドライブインパクト （ワイルドスクラッチ）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_dl.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    26
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     26-27
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    35
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -3
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    800
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正20%
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    -5000
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    -15000
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      1-27F　 アーマー判定（2回）
+     </li>
+     <li>
+      ヒットバックでステージ端に到達すると壁やられが発生
+     </li>
+     <li>
+      パニッシュカウンター、もしくはアーマー成立後にヒットで以下の性能変化
+     </li>
+     <li>
+      ・地上ヒット膝崩れ
+     </li>
+     <li>
+      ・空中ヒット吹き飛び時間増加
+     </li>
+     <li>
+      ・SAゲージ3000増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     [ガード時]ドライブリバーサル （クイックローリング）
+    </span>
+    <p class="frame_modern__smvDf">
+     （ガード中 or ドライブパリィ成立中に）
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_dl.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    20
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     20-22
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    26
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -6
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    500
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      リカバリアブルダメージ
+     </li>
+     <li>
+      1-22F 完全無敵
+     </li>
+     <li>
+      ヒット時硬直5F増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     [起き上がり時]ドライブリバーサル （クイックローリング）
+    </span>
+    <p class="frame_modern__smvDf">
+     （起き上がり時に）
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_dl.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    18
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     18-20
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    26
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+    D
+   </td>
+   <td class="frame_block_frame__SfHiW undefined">
+    -6
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    500
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+    上
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      リカバリアブルダメージ
+     </li>
+     <li>
+      1-20F 完全無敵
+     </li>
+     <li>
+      ヒット時硬直5F増加
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ドライブパリィ
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_dp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    1
+   </td>
+   <td class="frame_active_frame__6Sovc">
+    <p>
+     [※2] 1-12
+    </p>
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    33
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span>
+     ※1
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      ※1 動作の4F目からドライブラッシュでキャンセル可
+     </li>
+     <li>
+      ※2 ボタンホールドでパリィの持続を延長可
+     </li>
+     <li>
+      硬直部分はガードのみ可
+     </li>
+     <li>
+      動作中常に被パニッシュカウンター判定
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャストパリィ（打撃）
+    </span>
+    <p class="frame_modern__smvDf">
+     ガード方向
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_dp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    1
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    1
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正50％
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      相手の攻撃に対応した方向入力を行った状態でパリィを入力し、
+     </li>
+     <li>
+      入力したフレーム、もしくはその次のフレームで攻撃を受けると成立する
+     </li>
+     <li>
+      （上段/中段攻撃に対して&larr;方向、下段攻撃に対しては&swarrow;方向)
+     </li>
+     <li>
+      方向が正しくなかった場合は通常のドライブパリィとなり、追加でDゲージが3000増加する
+     </li>
+     <li>
+      硬直終了から5Fの間完全無敵 （パリィを継続した場合は無敵にならない）
+     </li>
+     <li>
+      ジャストパリィを取られた側はキャンセルが出来なくなり、動作終了まで強制パニッシュカウンター
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     ジャストパリィ（飛び道具）
+    </span>
+    <p class="frame_modern__smvDf">
+     <img alt="" src="/6/assets/images/common/controller/modern_dp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+    1
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    10
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      始動補正50％
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      パリィを入力したフレーム、もしくはその次のフレームで攻撃を受けると成立する
+     </li>
+     <li>
+      暗転演出が入らない
+     </li>
+     <li>
+      ジャストパリィを取られた側はキャンセルが出来なくなり、動作終了まで強制パニッシュカウンター
+     </li>
+     <li>
+     </li>
+     <li>
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     パリィドライブラッシュ
+    </span>
+    <p class="frame_modern__smvDf">
+     （ドライブパリィ中に）
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 55
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      暗転10F
+     </li>
+     <li>
+      ※動作9F目から攻撃行動にキャンセル可
+     </li>
+     <li>
+      24F目からパリィ以外の行動でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+  <tr>
+   <td class="frame_fixed_m__icTnd frame_skill__tLJuM">
+    <span class="frame_arts__ZU5YI">
+     キャンセルドライブラッシュ
+    </span>
+    <p class="frame_modern__smvDf">
+     （必殺技キャンセル可能な攻撃ヒット中に）
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     (
+     <img alt="" src="/6/assets/images/common/controller/key-nutral.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-or.png"/>
+     <img alt="" src="/6/assets/images/common/controller/key-r.png"/>
+     )
+     <img alt="" src="/6/assets/images/common/controller/key-plus.png"/>
+     <img alt="" src="/6/assets/images/common/controller/modern_dp.png"/>
+    </p>
+   </td>
+   <td class="frame_startup_frame__Dc2Ph">
+   </td>
+   <td class="frame_active_frame__6Sovc">
+   </td>
+   <td class="frame_recovery_frame__CznJj">
+    全体 55
+   </td>
+   <td class="frame_hit_frame__K7xOz">
+   </td>
+   <td class="frame_block_frame__SfHiW">
+   </td>
+   <td class="frame_cancel__hT_hr">
+    <span>
+     ※
+    </span>
+   </td>
+   <td class="frame_damage__HWaQm">
+    0
+    <span>
+    </span>
+   </td>
+   <td class="frame_combo_correct__hCDUB">
+    <ul>
+     <li>
+      乗算補正15％
+     </li>
+    </ul>
+   </td>
+   <td class="frame_drive_gauge_gain_hit___Jg7j">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_dguard__4uQOc">
+    0
+   </td>
+   <td class="frame_drive_gauge_lose_punish__mFrmM">
+    0
+   </td>
+   <td class="frame_sa_gauge_gain__oGcqw">
+    0
+   </td>
+   <td class="frame_attribute__1vABD">
+   </td>
+   <td class="frame_note__hfwBr">
+    <ul>
+     <li>
+      暗転9F
+     </li>
+     <li>
+      ※動作10F目から攻撃行動にキャンセル可
+     </li>
+     <li>
+      25F目からパリィ以外の行動でキャンセル可
+     </li>
+    </ul>
+   </td>
+  </tr>
+ </tbody>
+</table>
+
+</body>
+</html>
