@@ -1,17 +1,17 @@
-﻿# Lab Monster SF6
+# Lab Monster SF6
 
 Public runtime repository for the Lab Monster SF6 tool.
 
 ## Current Status
 
-- Latest public version: `v1.0.8`
-- Last release refresh: `2026-10-13` (published `v1.0.8` package)
+- Latest public version: `v1.1.0`
+- Game / frame-data version: `2026.12.17`
 - GitHub Pages and release ZIP are synchronized.
 
 ## Access
 
-- Online (GitHub Pages): `https://blackinferno.github.io/LabMonsterSF6/`
-- Offline package: download the latest ZIP from **Releases**
+- Online (GitHub Pages): https://blackinferno.github.io/LabMonsterSF6/
+- Offline package: download the latest ZIP from **Releases**, unzip it, and open `index.html` in your browser.
 
 ## What this tool does
 
@@ -19,13 +19,21 @@ Public runtime repository for the Lab Monster SF6 tool.
 - Switch between frame-data versions and compare changes
 - Build and manage combo lists per character/mode
 - Import/export combo data (JSON / XLSX / HTML)
+- Review captured replays: timeline, inputs, damage, match analysis, annotations, and AI review export/import
+
+Detailed instructions are in the in-app HELP / INFO pages.
+
+## Replay capture
+
+Replay review uses replay files captured with the separate Lab Monster Capture tool (REFramework Lua script, replay/training only):
+
+- GitHub: https://github.com/blackinferno/LabMonsterCapture
+- Nexus Mods: https://www.nexusmods.com/streetfighter6/mods/4600
 
 ## Run locally
 
 - Open `sf6_viewer_unified/index.html` directly in your browser.
-- For packaged builds, launch `Start_LabMonster.exe` when available.
-
-No Python/server setup is required for normal offline usage.
+- No Python/server setup is required for normal offline usage.
 
 ## Data and save behavior
 
@@ -35,4 +43,4 @@ No Python/server setup is required for normal offline usage.
 
 ## Repository scope
 
-- This repo is runtime-focused.
+- This repo is runtime-focused. Development tools and raw game-data dumps are not included.
