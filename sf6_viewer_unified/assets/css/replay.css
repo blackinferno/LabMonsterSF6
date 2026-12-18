@@ -4724,6 +4724,13 @@ h3,
    background: var(--p2)
 }
 
+/*Guard: full-strength yellow edge framed by dark rings (reads on blue/orange fill and light arena; subtler than hurt's red glow).*/
+.fighter.guard {
+   opacity: 1;
+   border: clamp(3px, 1.2cqh, 4px) solid #f7e733;
+   box-shadow: 0 0 0 2px rgba(20, 16, 0, .55), inset 0 0 0 2px rgba(20, 16, 0, .5), 0 0 10px rgba(247, 231, 51, .22), inset 0 0 0 999px rgba(247, 231, 51, .14)
+}
+
 .shadow {
    position: absolute;
    height: clamp(8px, 4.6cqh, 14px);
@@ -5452,16 +5459,16 @@ h3,
    width: 18px;
    height: 10px;
    margin-bottom: 0;
-   border: 1px solid rgba(56, 182, 232, .55);
-   background: linear-gradient(rgba(56, 182, 232, .18), rgba(56, 182, 232, .18)), rgba(140, 145, 155, .35)
+   border: 1px solid rgba(140, 145, 155, .65);
+   background: linear-gradient(90deg, rgba(56, 182, 232, .55) 0 50%, rgba(240, 125, 30, .65) 50% 100%)
 }
 
 .tl-head .legend i.inst {
    width: 18px;
    height: 10px;
    margin-bottom: 0;
-   border: 1px solid rgba(255, 170, 40, .6);
-   background: repeating-linear-gradient(45deg, rgba(255, 170, 40, .5) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 170, 40, .5) 0 1px, rgba(240, 140, 30, .14) 1px 5px)
+   border: 1px solid rgba(140, 145, 155, .65);
+   background: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.55) 0 1px, transparent 1px 5px), linear-gradient(90deg, rgba(47,185,236,.55) 0 50%, rgba(255,160,40,.65) 50% 100%)
 }
 
 #occ-chip {
@@ -10814,6 +10821,9 @@ body[data-theme="light"] #video-empty b{color:#111}
 #center.video-on #video-mock{z-index:40}
 #video-frame{flex:1 1 0;min-height:0;width:100%;border:0;background:#000}
 #video-el[hidden],#video-frame[hidden]{display:none}
+#video-twitch{flex:1 1 0;min-height:0;width:100%;background:#000}
+#video-twitch[hidden]{display:none}
+#video-twitch iframe{width:100%;height:100%;border:0;display:block}
 
 #ctl-step-back,#ctl-step-fwd{display:inline-flex;align-items:center;justify-content:center}
 #center.video-on #ctl-next-moment{visibility:hidden}
@@ -10855,9 +10865,13 @@ body[data-theme="light"] #video-empty b{color:#111}
  #stage-col{width:min(calc(100cqw - 2*var(--railw) - 10px),calc(100cqh*3.44));aspect-ratio:3.44/1}
 }
 
-/* Portrait flip is per character/side (--portrait-flip from PORTRAIT_TUNE) */
-.replay-portrait{transform:translate(-50%,calc(-50% + var(--portrait-y-off,0%))) scaleX(var(--portrait-flip,1))}
+/* Portrait flip is per character/side (--portrait-flip from PORTRAIT_TUNE).
+   Selectors must outrank the older .portrait-panel.p2 .replay-portrait
+   scaleX(-1) rule above, or P2 un-flip (4th value 0) never applies. */
+.portrait-panel.p1 .replay-portrait,.portrait-panel.p2 .replay-portrait{transform:translate(-50%,calc(-50% + var(--portrait-y-off,0%))) scaleX(var(--portrait-flip,1))}
+.portrait-panel.p1::before,.portrait-panel.p2::before{transform:scaleX(var(--portrait-flip,1))}
 .sep-icon img{width:20px;height:20px;object-fit:contain;vertical-align:middle}
+.sep-icon.ext-sep{margin:0 2px}
 .seq-row:hover .starter{text-decoration:none}
 .ana-row .comment-bubble{left:auto;bottom:auto;max-width:17px;max-height:17px;aspect-ratio:1;flex:none}
 #layout .ana-comment-icon{min-width:17px;min-height:17px;max-width:17px;max-height:17px;aspect-ratio:1}
@@ -11056,6 +11070,7 @@ body[data-theme="light"] .stock-count.zero,body[data-theme="light"] .stock.dim{c
 body[data-theme="light"] .notation-icons img[src*="/key-"],
 body[data-theme="light"] .notation-icons img[src*="arrow_single"],
 body[data-theme="light"] .notation-icons img[src*="arrow_double"],
+body[data-theme="light"] .notation-icons img[src*="arrow_3"],
 body[data-theme="light"] #detail-strip .notation-icons img{opacity:1;filter:none}
 body[data-theme="light"] .bp-list .seq-row{background:#eef1f4;border-radius:4px}
 body[data-theme="light"] .bp-list .seq-row:hover{background:#e4e9ee}
@@ -11550,6 +11565,187 @@ body[data-theme="light"] .seq-row.combo .combo-actions button.addbtn.in{
  box-shadow:0 0 0 1px rgba(22,163,74,.12)}
 body[data-theme="light"] .seq-row.combo .cchips .chip.suggest{
  background:#ede9fe;color:#6d28d9;border-color:#a78bfa}
+
+/* Review drawer Markdown toolbar + Edit/Preview toggle (takebe
+   2026-12-16 20:53/20:56): split view was too tight, so Edit and
+   Preview each take the full drawer height; the button toggles.
+   Preview still re-renders debounced while typing (hidden) and on
+   switching to Preview. Editor and preview use the LM default
+   font in JP/EN — no custom font. */
+#review-drawer.editing #review-body{display:none}
+#review-editor-wrap{flex-direction:column}
+#review-drawer.editing #review-editor-wrap{flex:1 1 auto;min-height:0}
+#review-editor{flex:1 1 auto;min-height:0}
+#review-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 18px 0;flex:none}
+#review-toolbar button{
+ min-width:30px;height:28px;padding:0 7px;border-radius:6px;cursor:pointer;
+ background:var(--line);color:var(--text,inherit);border:1px solid var(--line);
+ font-family:inherit;font-size:13px;line-height:1}
+#review-toolbar button:hover{border-color:var(--accent);color:var(--accent)}
+#review-editor{margin-top:8px;font-family:inherit}
+#review-body{font-family:inherit}
+#review-body code,#review-body pre{font-family:inherit}
+
+/* HUD leak root fix (takebe 2026-12-16 22:28): #hud was absolute
+   and #stage started at a fixed top:88px, so HUD height and arena
+   top were two independent numbers. The descender line-height
+   (1.35) + clamp-max type made the HUD ~91px at 1080p, so Drive/
+   stock spilled ~3px into the arena; any name/rank wrap spilled
+   more. More block height alone cannot fix a fixed offset.
+   HUD is now in flow: stage-col is a flex column, HUD takes its
+   real height, arena flexes below it — overlap impossible at any
+   width or wrap. Player block also a bit taller so the arena
+   does not shrink. SA strip reserve stays as arena bottom margin;
+   video overlay is JS-sized absolute, unaffected. */
+#stage-col{display:flex;flex-direction:column}
+#hud{position:relative;inset:auto;flex:none;padding-bottom:6px}
+#stage{position:relative;left:auto;right:auto;top:auto;bottom:auto;
+ flex:1 1 auto;min-height:0;margin:0 10px 34px}
+#overlap-pill{top:auto}
+@media (max-width:900px){
+ #stage{top:auto;bottom:auto;left:auto;right:auto;margin:0 6px 30px}
+}
+/* Arena ratio restore (takebe 2026-12-17): in-flow HUD + SA reserve
+   (~127px) now comes out of the player block, but the block only grew
+   ~7px (31.5%/3.44 -> 32.5%/3.36), so the arena itself shortened
+   while its width stayed. Grow the stage row and lower the block
+   ratio at every breakpoint so the section absorbs the HUD and the
+   arena regains height; width formula unchanged, so no side gaps.
+   Bottom panels (flex 1fr) absorb the ~1.5% row growth. */
+@media (min-width:1451px) and (min-aspect-ratio:5/4){
+ :root{--stage-h:34%}
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 10px),calc(100cqh*3.22));aspect-ratio:3.22/1}
+}
+@media (max-width:1450px){
+ :root{--stage-h:34.5%}
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 8px),calc(100cqh*2.95));aspect-ratio:2.95/1}
+}
+@media (max-width:1350px){
+ :root{--stage-h:35.5%}
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 8px),calc(100cqh*2.8));aspect-ratio:2.8/1}
+}
+@media (max-aspect-ratio:5/4) and (min-height:900px){
+ :root{--stage-h:clamp(268px,20.5vh,398px)}
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 10px),calc(100cqh*2.9));aspect-ratio:2.9/1}
+}
+@media (max-aspect-ratio:1/1){
+ #stage-col{width:min(calc(100cqw - 2*var(--railw) - 8px),calc(100cqh*2.55));aspect-ratio:2.55/1}
+}
+@media (max-height:980px){:root{--stage-h:29%}}
+@media (max-height:820px){:root{--stage-h:26%}}
+
+/* Event band behind fighters + raised (takebe 2026-12-17): center
+   was fine, corners were not — band (top:28%, z9) overlapped the
+   damage label (top:34px, z8) by ~15px and both hid jumping
+   characters in the corner. Merge rejected (too long). Order
+   restored (takebe): damage label on top in front (z8), band
+   below it with room above, behind fighter rectangles (z2 <
+   fighter z3 < readout z6), so a corner jump passes in front
+   and briefly occludes band text instead of the reverse; JS
+   alpha .82 kept. Install band below the event band. Sizes
+   use cqh (#stage is the size container) with lowered clamp
+   minimums so small windows shrink proportionally instead of
+   fixed px eating more of the arena. */
+#stage .event-band,#stage .install-band{
+ z-index:2;top:clamp(26px,17.4cqh,40px);
+ font-size:clamp(10px,7cqh,19.5px);
+ padding:clamp(3px,2.7cqh,8px) clamp(14px,10.8cqh,32px) clamp(3px,2.7cqh,8px) clamp(11px,7.7cqh,24px)}
+#stage .event-band.p2,#stage .install-band.p2{
+ padding:clamp(3px,2.7cqh,8px) clamp(11px,7.7cqh,24px) clamp(3px,2.7cqh,8px) clamp(14px,10.8cqh,32px)}
+#stage .install-band{
+ top:clamp(48px,34.5cqh,76px);font-size:clamp(9px,6cqh,16px);
+ padding-top:clamp(3px,1.92cqh,6px);padding-bottom:clamp(3px,1.92cqh,6px)}
+#stage .hit-label{
+ top:clamp(3px,2.2cqh,6px);gap:clamp(4px,3.08cqh,9px);
+ padding:clamp(2.5px,1.54cqh,5px) clamp(7px,4.62cqh,14px) clamp(3px,1.92cqh,6px)}
+#stage .hit-label .dh,#stage .hit-label .di,#stage .hit-label .di .tag.sa{
+ font-size:clamp(9.5px,6.25cqh,17px)}
+#stage .hit-label .dd{font-size:clamp(11px,7.5cqh,20.5px)}
+#stage .hit-label .dm{font-size:clamp(8px,4.6cqh,12.5px)}
+#stage .hit-label .di .notation-icons img{height:clamp(11px,7.8cqh,21.5px)}
+
+/* Universal shell pin (takebe 2026-12-17): replay.html had no
+   DOCTYPE, so the page rendered in quirks mode while index.html
+   (standards) rendered the same copied header markup with
+   different box sizing — shell geometry drifted between pages
+   and the header/tab bar could lose height. DOCTYPE added to
+   replay.html; pin shell geometry here so no replay rule or
+   flex shrink can collapse it: header fixed 35px, tab bar
+   40px non-shrinking flex item, body offset = header height.
+   Markup/classes/styles otherwise literally the index header
+   (title REPLAY + active tab + cross-page links excepted). */
+body{padding-top:var(--site-header-height)}
+#mainHeader.site-header{position:fixed;top:0;left:0;right:0;
+ height:var(--site-header-height);min-height:var(--site-header-height);
+ box-sizing:border-box;flex:none;z-index:120}
+.replay-main>.app-tabs{flex:none;height:40px;min-height:40px;
+ box-sizing:border-box}
+
+/* Library card adaptivity (takebe 2026-12-17): compact-card
+   overrides were fixed px and selected-card clamps bottomed out
+   (libchar min 11.5px) once the library column narrowed, so
+   nowrap lines clipped/ellipsized whole words in smaller
+   windows. #library is the inline-size container, so cqw =
+   library width: every card text size now scales with it,
+   minimums lowered, caps = current 1080p sizes (library
+   ~317px there, unchanged). Character/rank/ID lines wrap
+   instead of clipping; ellipsis stays only on long player
+   names. Bottom favorite/OBSOLETE reserve scales too. */
+#library .card{padding:clamp(5px,2.2cqw,9px) clamp(6px,3.2cqw,10px) clamp(26px,10cqw,34px)}
+#library .libcols{gap:clamp(4px,2.5cqw,8px)}
+#library .card .libchar{font-size:clamp(9.5px,4.6cqw,14.5px);
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#library .card:not(.sel) .libchar{font-size:clamp(9px,4cqw,12.5px)}
+#library .card .libchar .badge{flex:none}
+#library .card .libchar .badge img{height:clamp(10px,4.1cqw,13px)}
+#library .card .libchar .random-badge img{width:clamp(11px,4.4cqw,14px);height:clamp(11px,4.4cqw,14px)}
+#library .card .libplayer{font-size:clamp(8.5px,3.6cqw,11.5px)}
+#library .card:not(.sel) .libplayer{font-size:clamp(8px,3.4cqw,10.5px)}
+#library .card .libranktxt{font-size:clamp(7.5px,2.7cqw,9px);
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#library .card:not(.sel) .libranktxt{font-size:clamp(7.5px,2.7cqw,8.5px)}
+#library .card .librank{gap:clamp(3px,1.3cqw,4px)}
+#library .card.sel .librank img{height:clamp(15px,7cqw,22px)}
+#library .card .librank .rk{font-size:clamp(7.5px,2.8cqw,9px);
+ white-space:normal;overflow-wrap:anywhere}
+#library .card .libmr{font-size:clamp(8.5px,3.5cqw,11px);
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#library .card .libcompactmeta{margin-top:clamp(3px,1.6cqw,6px);
+ padding-top:clamp(3px,1.6cqw,5px);font-size:clamp(8.5px,3.5cqw,11px)}
+#library .card .libscore{gap:clamp(6px,3.8cqw,12px);
+ font-size:clamp(9px,3.5cqw,11px);letter-spacing:.03em}
+#library .card .libscore .score{font-size:clamp(10px,4.1cqw,13px)}
+#library .card .libiddate{font-size:clamp(8px,3.2cqw,10px);line-height:1.3;
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#library .card .libwl{font-size:clamp(9px,3.5cqw,11px);
+ margin-top:clamp(4px,2.2cqw,7px);padding-top:clamp(3px,1.9cqw,6px)}
+#library .card .libwlrow{gap:clamp(6px,3.8cqw,12px)}
+#library .card .libwl .score{font-size:clamp(11px,4.7cqw,15px)}
+#library .card .libwincond{gap:clamp(6px,3.8cqw,12px);min-height:clamp(12px,4.7cqw,15px)}
+#library .card .libwincond .win-badge{width:clamp(19px,7.9cqw,25px);
+ height:clamp(12px,4.7cqw,15px);font-size:clamp(7.5px,3cqw,9.5px)}
+#library .card .meta{font-size:clamp(8.5px,3.5cqw,11px)}
+#library .card .sample-label,#library .card .obsolete-label{
+ font-size:clamp(7.5px,2.8cqw,9px);letter-spacing:.1em;
+ padding-inline:clamp(4px,1.6cqw,6px)}
+#library .card .obsolete-label{height:clamp(15px,5.7cqw,18px)}
+#library .card .foot .star,#library .card .comment-bubble,
+#library .card .foot .trash{height:clamp(19px,7.6cqw,24px)}
+#library .lib-head h2{font-size:clamp(10px,5.8cqw,17px)}
+#library #lib-count{font-size:clamp(8.5px,3.3cqw,10.5px)}
+#library #lib-search{font-size:clamp(10px,4.1cqw,13px)}
+#library .lib-sort{font-size:clamp(8.5px,3.3cqw,10.5px)}
+#library #lib-sort{font-size:clamp(9.5px,3.6cqw,11.5px)}
+#library .lib-foot .load-btn{font-size:clamp(9.5px,3.6cqw,11.5px)}
+/* Extreme narrow: library column floor so cards stay legible
+   (was 11% = ~99px at 900px wide, ~36px per player column). */
+@media (max-width:1200px){
+ #layout{grid-template-columns:max(132px,min(var(--lib-w,16.5%),12.5%)) 5px minmax(0,1fr) 5px min(var(--ana-w,16.5%),13.5%)}
+}
+@media (max-width:900px){
+ #layout{grid-template-columns:max(118px,min(var(--lib-w,16.5%),11%)) 4px minmax(0,1fr) 4px min(var(--ana-w,16.5%),12%)}
+}
+
 
 
 

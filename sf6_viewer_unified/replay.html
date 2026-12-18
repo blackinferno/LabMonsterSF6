@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="ja">
 
 <head>
@@ -10,19 +11,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
-    <link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261216-170000">
-    <link rel="stylesheet" href="assets/css/combo_view.css?v=20261216-170000">
-    <link rel="stylesheet" href="assets/css/replay.css?v=20261216-180000">
+    <link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261216-v114">
+    <link rel="stylesheet" href="assets/css/combo_view.css?v=20261217-113500">
+    <link rel="stylesheet" href="assets/css/replay.css?v=20261217-210936">
 </head>
 
-<body data-theme="dark" data-lang="jp" data-version="1.0.9">
+<body data-theme="dark" data-lang="jp" data-version="1.1.0">
     <header id="mainHeader" class="site-header">
         <div class="site-header-inner">
             <div class="site-brand">
                 <a class="site-logo" href="index.html" aria-label="Lab Monster SF6 Home"><img
                         src="assets/images/misc/lab_monster_header.png" alt="Lab Monster SF6"></a>
             </div>
-            <p class="header-title">Replay</p>
+            <p class="header-title">REPLAY</p>
             <nav class="site-nav" aria-label="Theme toggle">
                 <div class="lang-toggle" role="group" aria-label="Language select">
                     <button type="button" class="lang-btn active" data-lang="jp">JP</button>
@@ -40,13 +41,13 @@
     <div class="site-wrapper">
         <main class="site-main replay-main">
             <section class="app-tabs" role="tablist" aria-label="Mode select">
-                <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.combo">COMBO
+                <a class="app-tab" href="index.html?view=combos" role="tab" aria-selected="false" data-i18n="nav.combo">COMBO
                     LIST</a>
-                <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.frame">FRAME
+                <a class="app-tab" href="index.html?view=frame" role="tab" aria-selected="false" data-i18n="nav.frame">FRAME
                     DATA</a>
-                <a class="app-tab" href="index.html" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
+                <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
                     TREE</a>
-                <span class="app-tab active" role="tab" aria-selected="true" aria-current="page">REPLAY</span>
+                <span class="app-tab active" role="tab" aria-selected="true" aria-current="page" data-i18n="nav.replay">REPLAY</span>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
                     <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
@@ -318,11 +319,12 @@
                                     id="video-frame" hidden
                                     allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
                                     referrerpolicy="strict-origin-when-cross-origin" title="Embedded video"></iframe>
+                                <div id="video-twitch" hidden></div>
                                 <div id="video-empty"><b>No video loaded</b><span>Choose a video file, or paste a
-                                        YouTube / Vimeo / Twitch / mp4 URL below.</span><span class="dim">Sync point:
+                                        YouTube / Vimeo / Twitch / Bilibili / mp4 URL below.</span><span class="dim">Sync point:
                                         round clock 99→98 · transport controls drive the video</span></div>
                                 <div class="video-bar"><input id="video-url" type="url"
-                                        placeholder="YouTube / Vimeo / Twitch / mp4 URL" aria-label="Video URL">
+                                        placeholder="YouTube / Vimeo / Twitch / Bilibili / mp4 URL" aria-label="Video URL">
                                     <label class="video-file">File<input id="video-file" type="file" accept="video/*"
                                             hidden></label>
                                     <button id="video-load" type="button">Load</button>
@@ -474,7 +476,21 @@
                             class="primary" title="Edit the review markdown">Edit</button><button id="review-close"
                             title="Close review" aria-label="Close review">×</button></div>
                     <div id="review-body"></div>
-                    <div id="review-editor-wrap" hidden><textarea id="review-editor"
+                    <div id="review-editor-wrap" hidden>
+                        <div id="review-toolbar" role="toolbar" aria-label="Markdown toolbar">
+                            <button type="button" data-md="bold" title="Bold"><b>B</b></button>
+                            <button type="button" data-md="italic" title="Italic"><i>I</i></button>
+                            <button type="button" data-md="heading" title="Heading">H</button>
+                            <button type="button" data-md="ul" title="Bullet list">•≡</button>
+                            <button type="button" data-md="ol" title="Numbered list">1≡</button>
+                            <button type="button" data-md="link" title="Link"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg></button>
+                            <button type="button" data-md="image" title="Image"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></button>
+                            <button type="button" data-md="code" title="Code">&lt;/&gt;</button>
+                            <button type="button" data-md="quote" title="Quote">❝</button>
+                            <button type="button" data-md="highlight" title="Highlight"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 11-6 6v3h3l6-6"/><path d="m13 7 4 4L21 7l-4-4z"/></svg></button>
+                            <button type="button" data-md="citation" title="Insert citation for current moment">[99]</button>
+                        </div>
+                        <textarea id="review-editor"
                             placeholder="Write the review in markdown. Cite moments as [R2 66.2] to link them to the replay."
                             aria-label="Review markdown editor" spellcheck="false"></textarea></div>
                     <div class="review-foot rvfoot" id="review-foot"><span class="rvstatus"
@@ -485,8 +501,8 @@
         <footer class="site-footer">
             <p>Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.</p>
             <div class="site-footer-meta">
-                <span id="footerAppVersionText">Tool Ver.: 1.0.9</span>
-                <span id="footerGameVersionText">Game Ver.: 2027.01.26</span>
+                <span id="footerAppVersionText">Tool Ver.: 1.1.0</span>
+                <span id="footerGameVersionText">Game Ver.: 2026.12.17</span>
             </div>
         </footer>
     </div>
@@ -898,6 +914,60 @@
             </div>
         </div>
     </div>
+    <div id="welcomeOverlay" class="modal-overlay hidden" aria-hidden="true">
+        <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
+        <div id="welcomePanel" class="modal-panel welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+            <button type="button" id="welcomeClose" class="modal-close" aria-label="Close">&times;</button>
+            <h2 id="welcomeTitle" class="modal-title">What's new</h2>
+            <p id="welcomeStep" class="tutorial-step hidden">1 / 4</p>
+            <p id="welcomeVersionLine" class="modal-description"></p>
+            <figure id="welcomeFigure" class="tutorial-figure hidden">
+                <img id="welcomeImage" class="tutorial-image" src="" alt="Tutorial screenshot" />
+            </figure>
+            <p id="welcomeIntro" class="modal-description tutorial-description hidden"></p>
+            <section class="welcome-section">
+                <ul id="welcomeUpdateList" class="welcome-list"></ul>
+            </section>
+            <div class="welcome-actions">
+                <label class="welcome-checkbox">
+                    <input type="checkbox" id="welcomeSkipVersion" />
+                    <span id="welcomeSkipLabel">Don't show again for this version</span>
+                </label>
+                <div class="welcome-button-row">
+                    <button type="button" id="welcomeViewFull" class="header-help-btn">View full notes</button>
+                    <button type="button" id="welcomeOk" class="header-help-btn">OK</button>
+                </div>
+            </div>
+            <div id="welcomeTutorialActions" class="tutorial-actions hidden">
+                <div class="tutorial-nav-actions">
+                    <button type="button" id="welcomePrev" class="header-help-btn">Prev</button>
+                    <button type="button" id="welcomeNext" class="header-help-btn">Next</button>
+                </div>
+                <div class="tutorial-end-actions">
+                    <button type="button" id="welcomeViewFullFeature" class="header-help-btn">View full notes</button>
+                    <button type="button" id="welcomeCloseFeature" class="header-help-btn">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="updateOverlay" class="modal-overlay hidden" aria-hidden="true">
+        <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
+        <div class="modal-panel welcome-panel update-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+            <button type="button" id="updateClose" class="modal-close" aria-label="Close">&times;</button>
+            <h2 id="updateTitle" class="modal-title">Update Available</h2>
+            <p id="updateMessage" class="modal-description">A new version is available.</p>
+            <section class="welcome-section">
+                <p id="updateLatestLine" class="modal-meta"></p>
+                <p id="updateCurrentLine" class="modal-meta"></p>
+            </section>
+            <div class="welcome-actions">
+                <div class="welcome-button-row" style="margin-left:auto;">
+                    <button type="button" id="updateLaterBtn" class="header-help-btn">Later</button>
+                    <button type="button" id="updateNowBtn" class="header-help-btn">UPDATE</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div id="lib-menu" hidden></div>
     <div id="ctx-menu" hidden></div>
     <div id="toast" hidden></div>
@@ -911,7 +981,9 @@
     </div>
 
     <script src="assets/vendor/jszip.min.js"></script>
-    <script src="assets/js/replay.js?v=20261216-172500"></script>
+    <script src="assets/js/replay.js?v=20261218-021500"></script>
+    <script src="assets/js/welcome.js?v=20261217-220000"></script>
+    <script src="assets/js/updater_banner.js?v=20261217-234700"></script>
 </body>
 
 </html>

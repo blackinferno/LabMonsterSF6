@@ -8,12 +8,12 @@
     <title>Lab Monster SF6</title>
     <link rel="icon" type="image/png" href="assets/images/misc/LabMonster_fav.png" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" />
-    <link rel="stylesheet" href="assets/css/capcom_unified.css" />
+    <link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261216-v114" />
     <link rel="stylesheet" href="assets/css/combo_view.css" />
     <link rel="stylesheet" href="assets/css/combo_tree.css" />
 </head>
 
-<body data-theme="dark" data-lang="jp" data-version="1.0.9">
+<body data-theme="dark" data-lang="jp" data-version="1.1.0">
     <header id="mainHeader" class="site-header">
         <div class="site-header-inner">
             <div class="site-brand">
@@ -44,7 +44,7 @@
                     data-i18n="nav.frame">FRAME DATA</button>
                 <button class="app-tab" data-view-tab="tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
                     TREE</button>
-                <a class="app-tab" href="replay.html" role="tab" aria-selected="false">REPLAY</a>
+                <a class="app-tab" href="replay.html" role="tab" aria-selected="false" data-i18n="nav.replay">REPLAY</a>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
                     <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
@@ -2898,8 +2898,8 @@
         <footer class="site-footer">
             <p>Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.</p>
             <div class="site-footer-meta">
-                <span id="footerAppVersionText">Tool Ver.: 1.0.9</span>
-                <span id="footerGameVersionText">Game Ver.: 2027.01.26</span>
+                <span id="footerAppVersionText">Tool Ver.: 1.1.0</span>
+                <span id="footerGameVersionText">Game Ver.: 2026.12.17</span>
             </div>
         </footer>
         <div id="comboCompareDock" class="combo-compare-dock" hidden aria-hidden="true" aria-label="Compare list">
@@ -3086,9 +3086,20 @@
                     <section id="help-feature-replay" class="help-subcard">
                         <h3>Overview</h3>
                         <ul class="help-list-tight">
-                            <li data-help-jp-html="REPLAYタブでは、キャプチャした試合（キャプチャツールの <code>replay_*.json</code>）をレビューできます。ライブラリ、リプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">The <b>REPLAY</b> tab opens captured matches (<code>replay_*.json</code> from the
+                            <li
+                                data-help-jp-html="REPLAYタブでは、キャプチャした試合（キャプチャツールの <code>replay_*.json</code>）をレビューできます。ライブラリ、リプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">
+                                The <b>REPLAY</b> tab opens captured matches (<code>replay_*.json</code> from the
                                 capture tool) for review: library, replay view, timeline, match analysis, and
                                 Dealt / Usage / Whiffs / Combos panels.</li>
+                            <li
+                                data-help-jp-html="自分のリプレイには、別途配布の <b>Lab Monster Capture</b>（REFrameworkスクリプト、リプレイ／トレーニングのみ）が必要です。<a href='https://github.com/blackinferno/LabMonsterCapture' target='_blank' rel='noopener noreferrer'>GitHub</a> または <a href='https://www.nexusmods.com/streetfighter6/mods/4600' target='_blank' rel='noopener noreferrer'>Nexus Mods</a> からダウンロードしてください。導入方法は <b>使い方 → リプレイレビュー</b> にあります。内蔵SAMPLEの確認にキャプチャは不要です。">
+                                Your own replays need the separate <b>Lab Monster Capture</b> tool (a REFramework
+                                script, replay / training only). Download it from <a
+                                    href="https://github.com/blackinferno/LabMonsterCapture" target="_blank"
+                                    rel="noopener noreferrer">GitHub</a> or <a
+                                    href="https://www.nexusmods.com/streetfighter6/mods/4600" target="_blank"
+                                    rel="noopener noreferrer">Nexus Mods</a> — setup is under <b>How to Use → Replay
+                                    Review</b>. The built-in SAMPLE needs no capture.</li>
                             <li>Files stay on this machine — nothing is uploaded. The loaded folder and last selected
                                 replay are remembered on refresh.</li>
                         </ul>
@@ -3106,7 +3117,8 @@
                             <li>Boxes show where each fighter was, with input
                                 rails, frame meter, and detail strip as
                                 one set.</li>
-                            <li>The timeline shows health, Drive, and Super for both players, with markers for big moments; drag to scrub. Clicking a Match
+                            <li>The timeline shows health, Drive, and Super for both players, with markers for big
+                                moments; drag to scrub. Clicking a Match
                                 Analysis row highlights its occurrences on the timeline.</li>
                             <li><b>VIDEO</b> plays a linked YouTube / Vimeo / Twitch / mp4 or local file in the replay
                                 view; the play controls drive it, the timeline stays clickable, and the link
@@ -3187,7 +3199,8 @@
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
                                     <li>Loads frame data by version for the selected character and control mode.</li>
-                                    <li>Highlights what changed between two versions and shows the exact before/after values in a
+                                    <li>Highlights what changed between two versions and shows the exact before/after
+                                        values in a
                                         tooltip.</li>
                                 </ul>
                                 <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
@@ -3356,10 +3369,55 @@
                             <div>
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
-                                    <li data-help-jp-html="キャプチャした試合（<code>replay_*.json</code>）をレビュー用に開きます。ライブラリ、入力レールとフレームメーター付きのリプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">Opens captured matches (<code>replay_*.json</code>) for review:
+                                    <li
+                                        data-help-jp-html="キャプチャした試合（<code>replay_*.json</code>）をレビュー用に開きます。ライブラリ、入力レールとフレームメーター付きのリプレイ画面、タイムライン、マッチ分析、与ダメ / 使用 / 空振り / コンボのパネルがあります。">
+                                        Opens captured matches (<code>replay_*.json</code>) for review:
                                         library, replay view with input rails and frame meter, timeline, Match
                                         Analysis, and Dealt / Usage / Whiffs / Combos panels.</li>
-                                    <li>Everything stays on this machine. The loaded folder and last selected
+                                </ul>
+                                <h3 data-help-jp="キャプチャツール（必須）">Capture tool (required)</h3>
+                                <ol class="help-steps">
+                                    <li
+                                        data-help-jp-html="<b>Lab Monster Capture</b> を <a href='https://github.com/blackinferno/LabMonsterCapture' target='_blank' rel='noopener noreferrer'>GitHub</a> または <a href='https://www.nexusmods.com/streetfighter6/mods/4600' target='_blank' rel='noopener noreferrer'>Nexus Mods</a> からダウンロードし、未導入ならSF6用に <b>REFramework</b> を導入してください。">
+                                        Download <b>Lab Monster Capture</b> from <a
+                                            href="https://github.com/blackinferno/LabMonsterCapture" target="_blank"
+                                            rel="noopener noreferrer">GitHub</a> or <a
+                                            href="https://www.nexusmods.com/streetfighter6/mods/4600" target="_blank"
+                                            rel="noopener noreferrer">Nexus Mods</a>, and install <b>REFramework</b> for
+                                        SF6 if you have not already.</li>
+                                    <li
+                                        data-help-jp-html="<code>LabMonsterCapture.lua</code> を <code>Street Fighter 6/reframework/autorun/</code> にコピーまたはFluffy Mod Managerなどでインストールし、ゲームを起動してREFrameworkメニューの <b>Lab Monster Capture</b> を開きます。">
+                                        Copy <code>LabMonsterCapture.lua</code> into
+                                        <code>Street Fighter 6/reframework/autorun/</code> or install it with Fluffy Mod
+                                        Manager, etc., start the game, and open
+                                        <b>Lab Monster Capture</b> in the REFramework menu.
+                                    </li>
+                                    <li
+                                        data-help-jp-html="<b>1試合だけ:</b> ゲーム内で最後まで再生すると、試合終了時に自動で保存されます。<b>まとめて記録:</b> 記録したいリプレイをお気に入りに入れ、ゲーム内の <b>リプレイ → お気に入り</b> を開いて <b>Capture all pending</b> を選びます。記録済みのリプレイは、上書きが有効でない限りスキップされます。記録中に巻き戻すと、その記録は破棄され、まとめて記録も停止します。">
+                                        <b>One replay:</b> play a replay in-game — it is saved automatically when the
+                                        match ends. <b>Batch:</b> favorite the replays you want, open <b>Replay →
+                                            Favorites</b> in-game, then choose <b>Capture all pending</b>.
+                                        Already-captured replays are skipped unless overwrite is on. Rewinding during a
+                                        capture discards that capture and stops the batch.
+                                    </li>
+                                    <li
+                                        data-help-jp-html="保存先は <code>reframework/data/labmonster_capture/replays/</code> の <code>replay_&lt;ID&gt;.json</code> です（フォルダはパネルで変更可能）。リプレイライブラリの下部にある <b>フォルダ読込</b> でそのフォルダを読み込んでください。">
+                                        Captures are saved as <code>replay_&lt;ID&gt;.json</code> under
+                                        <code>reframework/data/labmonster_capture/replays/</code> (the folder can be
+                                        changed in the panel). Load that folder with <b>Load folder</b> at the bottom of
+                                        the replay library.
+                                    </li>
+                                </ol>
+                                <ul class="help-list-tight">
+                                    <li
+                                        data-help-jp-html="<b>上書き注意:</b> 上書き有効で再記録するとファイルが置き換わり、そのファイルに保存されたコメント、お気に入り、レビュー、動画リンクは失われます。必要な場合は先にコピーを保管してください。">
+                                        <b>Overwrite warning:</b> recapturing a replay with overwrite on replaces its
+                                        file — comments, favorite, review, and video link saved in that file are lost.
+                                        Keep a copy first if you need them.
+                                    </li>
+                                </ul>
+                                <ul class="help-list-tight">
+                                    <li>Everything stays on your device. The loaded folder and last selected
                                         replay are remembered on refresh.</li>
                                 </ul>
                                 <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
@@ -3368,45 +3426,49 @@
                                     <li>Use <b>Load folder</b> for your capture folder (or <b>Load file</b> for one
                                         replay); the folder is
                                         rescanned automatically next visit.</li>
-                                    <li>Pick a replay in the library. Search matches ID, player, character, and
+                                    <li>Pick a replay in the library. You can also search by matches ID, player,
+                                        character, and
                                         rank; <b>ADVANCED SEARCH</b> filters per side (P1 / P2 character incl.
                                         Random, rank, control), match type, score, rounds, win condition, and
                                         date / MR / LP ranges.</li>
                                     <li>Right-click a card to Load / Favorite / Delete a replay.</li>
                                     <li>You can use the replay controls to play, pause, skip to next round, etc., to
                                         navigate the replay.</li>
-                                    <li>You can also scrub or click the timeline or frame meter to navigate to a
+                                    <li>You can also scrub or click the timeline or frame meter to navigate to that
                                         specific moment in the replay.</li>
-                                    <li>You can expand a Match Analysis category by clicking the category header.
+                                    <li>You can expand a category in the Match Analysis by clicking the category header.
                                         Clicking a stat row highlights its
                                         occurrences on the timeline and you can step through them one by one from the
                                         row.</li>
-                                    <li>Right-click the timeline at your desired location on the frame meter, stage,
+                                    <li>Right-click the timeline at your desired location on the frame meter, match
+                                        view,
                                         combo rows, or analysis
                                         rows to add comments. </li>
-                                    <li>You can add a combo to the combo list by clicking the "+" button next to the
-                                        combo. You can also suggest a better route by clicking the light bulb icon in
-                                        the modal that opens.</li>
+                                    <li>You can add a combo to your combo list by clicking the "+" button next to the
+                                        combo. You can also suggest a better route in
+                                        the modal that opens when you click the light bulb icon .</li>
                                     <li>You can also save the suggested route to your combo list in that modal.</li>
-                                    <li>You can paste a video URL to preview embedded footage in the replay view;
-                                        the play controls drive it, the timeline stays clickable, and the link
+                                    <li>You can paste a video URL to preview embedded footage in the replay view.
+                                        You can control the video using the control buttons, the timeline stays
+                                        clickable, and the link
                                         is saved per replay.</li>
-                                    <li><b>AI Export</b> packs the match into a file for an AI assistant. It includes
-                                        instructions for AI. AI will create a review pack to load. Use the <b>AI
+                                    <li><b>AI Export</b> packs the replay into a file for an AI assistant. It includes
+                                        instructions for AI. AI will create a review pack to load back in. Use the <b>AI
                                             Load</b> to
-                                        apply the review in your replay. </li>
+                                        apply the review in your replay. Tell the AI who to focus on if you like, e.g.
+                                        "I am P1" or "Focus on P2".</li>
                                     <li>Click the <b>Review</b> button to open a review drawer which will house the
-                                        detailed review written by the AI. Click ing time citations like [R2 66.2] will
+                                        detailed review written by the AI. Clicking time citations like [R2 66.2] will
                                         jump to that moment.</li>
                                     <li>For human reviewers, you can just send the replay_*.json file to them and they
                                         can comment and write reviews in the review drawer. If you want, you can also
-                                        write your own review or notes there</li>
+                                        write your own review or notes there.</li>
                                 </ol>
                             </div>
                             <div>
                                 <h3 data-i18n="help.common.specific_uses">Specific Uses</h3>
                                 <ul class="help-list-tight">
-                                    <li>Check what actually happened at a moment: positions, inputs, frame
+                                    <li>Check what actually happened at a specific moment: positions, inputs, frame
                                         meter, and the detail strip all follow the playhead.</li>
                                     <li>Find repeated leaks with occurrence jump (e.g. every Drive Impact,
                                         throw, or anti-air attempt) instead of watching the whole match.</li>
@@ -3417,7 +3479,7 @@
                                         captured values stay exact, but result might become inaccurate.
                                     </li>
                                     <li>You can also view the video of the actual in-game match / replay by clicking the
-                                        <b>VIDEO</b> and entering a link or local video file.
+                                        <b>VIDEO</b> button and entering a link or selecting a local video file.
                                     </li>
                                 </ul>
                             </div>
@@ -3617,7 +3679,8 @@
                             <div>
                                 <h3 data-i18n="help.common.what_it_does">What It Does</h3>
                                 <ul class="help-list-tight">
-                                    <li>Your combos are saved in this browser, separately for each character and control mode.</li>
+                                    <li>Your combos are saved in this browser, separately for each character and control
+                                        mode.</li>
                                     <li>Switching character or mode loads that list automatically.</li>
                                 </ul>
                                 <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
@@ -3953,7 +4016,7 @@
                                 <tbody>
                                     <tr>
                                         <td>ダメージ</td>
-                                        <td>Damage values for damage after just parry, chip damage, normal/C/PC and
+                                        <td>Damage values for damage after perfect parry, chip damage, normal/C/PC and
                                             CA variants where applicable</td>
                                         <td>Number</td>
                                     </tr>
@@ -4151,6 +4214,12 @@
                             <li><a id="infoOfficialSiteLink" href="https://www.streetfighter.com/6/ja-jp/"
                                     target="_blank" rel="noopener noreferrer" data-i18n="info.links.site">Official SF6
                                     Website</a></li>
+                            <li><a href="https://github.com/blackinferno/LabMonsterCapture" target="_blank"
+                                    rel="noopener noreferrer" data-i18n="info.links.capture_github">Lab Monster Capture
+                                    (GitHub)</a></li>
+                            <li><a href="https://www.nexusmods.com/streetfighter6/mods/4600" target="_blank"
+                                    rel="noopener noreferrer" data-i18n="info.links.capture_nexus">Lab Monster Capture
+                                    (Nexus Mods)</a></li>
                         </ul>
                     </section>
                     <section id="info-updates" class="help-subcard">
@@ -4163,6 +4232,18 @@
                     </section>
                     <section id="info-replay" class="help-subcard">
                         <h3 data-i18n="info.replay.title">REPLAY</h3>
+                        <p>Your own replays need the separate <b>Lab Monster Capture</b> tool. Download it from <a
+                                href="https://github.com/blackinferno/LabMonsterCapture" target="_blank"
+                                rel="noopener noreferrer">GitHub</a> or <a
+                                href="https://www.nexusmods.com/streetfighter6/mods/4600" target="_blank"
+                                rel="noopener noreferrer">Nexus Mods</a>, copy <code>LabMonsterCapture.lua</code> into
+                            <code>Street Fighter 6/reframework/autorun/</code>, and capture in-game from the REFramework
+                            menu — one replay by playing it through, or a batch from your in-game favorites. Files save
+                            as <code>replay_&lt;ID&gt;.json</code> under
+                            <code>reframework/data/labmonster_capture/replays/</code>. Recapturing with overwrite on
+                            replaces the file and loses comments, favorite, review, and video link saved in it. Setup
+                            details are in HELP → How to Use → Replay Review.
+                        </p>
                         <p>Replay captures come from the REFramework capture tool (replay / training only, no live-match
                             capture) and are reviewed on the <b>REPLAY</b> tab. Tool Ver. and Game Ver. are in the
                             footer; replays older than the Game Ver. badge OBSOLETE — captured values stay exact,
@@ -4439,10 +4520,16 @@
 
         <div id="welcomeOverlay" class="modal-overlay hidden" aria-hidden="true">
             <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
-            <div class="modal-panel welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+            <div id="welcomePanel" class="modal-panel welcome-panel" role="dialog" aria-modal="true"
+                aria-labelledby="welcomeTitle">
                 <button type="button" id="welcomeClose" class="modal-close" aria-label="Close">&times;</button>
                 <h2 id="welcomeTitle" class="modal-title">What's new</h2>
+                <p id="welcomeStep" class="tutorial-step hidden">1 / 8</p>
                 <p id="welcomeVersionLine" class="modal-description"></p>
+                <figure id="welcomeFigure" class="tutorial-figure hidden">
+                    <img id="welcomeImage" class="tutorial-image" src="" alt="Tutorial screenshot" />
+                </figure>
+                <p id="welcomeIntro" class="modal-description tutorial-description hidden"></p>
                 <section class="welcome-section">
                     <ul id="welcomeUpdateList" class="welcome-list"></ul>
                 </section>
@@ -4454,6 +4541,17 @@
                     <div class="welcome-button-row">
                         <button type="button" id="welcomeViewFull" class="header-help-btn">View full notes</button>
                         <button type="button" id="welcomeOk" class="header-help-btn">OK</button>
+                    </div>
+                </div>
+                <div id="welcomeTutorialActions" class="tutorial-actions hidden">
+                    <div class="tutorial-nav-actions">
+                        <button type="button" id="welcomePrev" class="header-help-btn">Prev</button>
+                        <button type="button" id="welcomeNext" class="header-help-btn">Next</button>
+                    </div>
+                    <div class="tutorial-end-actions">
+                        <button type="button" id="welcomeViewFullFeature" class="header-help-btn">View full
+                            notes</button>
+                        <button type="button" id="welcomeCloseFeature" class="header-help-btn">Close</button>
                     </div>
                 </div>
             </div>
@@ -4623,7 +4721,8 @@
             </div>
         </div>
 
-        <script src="assets/js/script_unified.js" charset="utf-8" defer></script>
+        <script src="assets/js/script_unified.js?v=20261217-215000" charset="utf-8" defer></script>
+        <script src="assets/js/updater_banner.js?v=20261217-234700" charset="utf-8" defer></script>
         <script src="assets/js/notation_dict.js" charset="utf-8" defer></script>
         <script src="assets/js/combos.js" charset="utf-8" defer></script>
         <script>

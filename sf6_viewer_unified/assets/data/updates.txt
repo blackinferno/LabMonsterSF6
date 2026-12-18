@@ -1,12 +1,39 @@
-CURRENT_VERSION: 1.0.9
-## UPDATE 1.0.9 | 2027-01-26 | important | tags: Documentation
+CURRENT_VERSION: 1.1.0
+## UPDATE 1.1.0 | 2026-12-17 | important | tags: Replay, Help, UI, Documentation
 ### EN
-- Added Tifa.
-- Updated frame table.
+- Added the REPLAY page: review captured matches with playback, timeline, frame meter, and input display.
+- Added match analysis to the REPLAY page: offense, defense, and resource stats with jump-to-moment occurrences.
+- Added Dealt / Usage / Whiffs / Combos panels, including whiff reasons and short vs usual Modern input counts to the REPLAY page.
+- Added functions to list combos used in a replay and checked against your combo list, added it to the combo list, or suggest a different combo.
+- Added comment and favorites functions to the REPLAY page.
+- Added markdown review drawer where you can write and edit memos or reviews with replay-moment citations to the REPLAY page.
+- Added AI review export/import functions to the REPLAY page so a replay can be reviewed with an external AI.
+- Added function to embed videos (YouTube, Vimeo, Twitch, Bilibili, mp4, local file) of actual matches which can be controlled by replay control buttons to the REPLAY page.
+- Replay page supports Japanese and light mode, with a built-in tutorial and SAMPLE replay.
+- Created a separate capture tool that captures the data required for the REPLAY page.
+- Data used for offline use is now much smaller.
+- Made improvements to auto calculation.
+- Removed the auto-updater (planned to be brought back at a later date).
+- Added Tifa (placeholder).
+- Updated the frame table.
+- Minor bugfixes.
 
 ### JP
-- ティファを追加。
+- REPLAYページを追加。保存したリプレイを再現、タイムライン、フレームメーター、入力履歴を表示する機能を追加。
+- REPLAYに、試合のスタッツを追加。攻撃・防御・リソースの各詳細スタッツから、該当箇所にジャンプが可能。
+- REPLAYに、与ダメ / 使用率 / 空振り / コンボパネルを追加。空振りの理由などを確認できます。
+- REPLAYに、試合中に使われたコンボをコンボリストと照合や、リストへの追加、別のコンボを提案する機能を追加。
+- REPLAYに、コメントとお気に入り機能を追加。
+- REPLAYに、マークダウン形式でメモやレビューを編集できるツールバーと該当場面にジャンプ引用機能付きのウィンドウを追加。
+- REPLAYに、AI分析用のファイルの書き出し／AIのレビューを取り込む機能を追加。
+- REPLAYに、実際のリプレイを録画した動画（YouTube、Vimeo、Twitch、Bilibili、mp4、ローカルファイル）を埋め込むみ、操作できる機能を追加。
+- REPLAY機能を使うために、リプレイを保存するツールを別途作成。
+- オフライン用のデータのサイズを大幅に削減。
+- 自動計算機能を改善
+- 自動更新機能を削除（後日復活する予定）。
+- ティファ（仮）を追加。
 - フレーム表を更新。
+- その他バグ修正。
 
 ## UPDATE 1.0.8 | 2026-10-13 | important | tags: Documentation
 ### EN
@@ -193,8 +220,14 @@ CURRENT_VERSION: 1.0.9
 - [予定] Classic/Modern 間の変換補助 :: コマンド/ボタン変換と不可ルート判定の補助機能を段階実装。
 - [予定] UI改善（ツールチップ/詳細検索/小画面対応） :: 項目説明の明確化、検索UI整理、小さい画面表示時の視認性改善。
 - [予定] 継続的なパフォーマンス最適化 :: 起動、検索/並び替え、大規模データ表示の処理を改善。
-- [導入済み] リプレイレビュー :: キャプチャした試合の再生、タイムライン、マッチ分析、コメント、AIレビュー。
-- [予定] 複数リプレイの集計 :: キャラクター別の傾向をまとめて確認できる集計表示。
+- [導入済み] リプレイレビュー :: 保存したリプレイの再現、タイムライン、マッチ分析、コメント、AIレビュー機能。
+- [予定] トレーニングモードで行ったコンボの取り込み :: トレーニングで記録したコンボを、正確なダメージ・ゲージ付きでコンボリストへ取り込む機能。
+- [予定] 上記を可能にする別途ツールの開発。
+- [予定] SF6_Tools用のコンボを書き出すツール :: 保存したコンボをSF6_Toolsのカスタムコンボトライアルで使える形式で書き出しす機能。（Lab Monsterのアイコンに変更するパッチ付）
+- [予定] 複数リプレイの集計 :: プレイヤー名を指定して、そのプレイヤーの試合の絞り込み、それらの集計から見えてくる対戦メモを表示する機能。
+- [予定] 実際のゲーム画面の録画との連動機能 :: OBSを介して、録画したゲーム画面とリプレイを同期させる機能。
+- [予定] リプレイから練習へ :: 空振りや反撃ミスの場面を、トレーニングモードで練習できるように書き出する機能。
+- [予定] Tauriへの移行 :: 現行機能の拡充や将来の機能拡張などに備えてTauriへの移行。
 ### EN
 - [Implemented] Tags, favorites, and star ratings :: Add metadata to make combo management and filtering easier.
 - [Implemented] Auto-calculation (damage fields) :: Add assist calculations for punish-counter and low-health SA3 scenarios.
@@ -202,7 +235,13 @@ CURRENT_VERSION: 1.0.9
 - [Planned] Continuous UI polish (tooltips/advanced search/small-screen support) :: Clarify field guidance, organize search UI, and improve compact-window readability.
 - [Planned] Continuous performance optimization :: Keep improving startup, search/sort, and large-table rendering performance.
 - [Implemented] Replay review :: Playback of captured matches with timeline, match analysis, comments, and AI review.
-- [Planned] Multi-replay aggregate stats :: Combined tendencies across many replays, filtered by character.
+- [Planned] Importing combos from training mode :: Import combos recorded in training mode into the combo list with exact damage and gauge values.
+- [Planned] Development of a separate tool to achieve the above.
+- [Planned] SF6_Tools combo export :: Export saved combos in the SF6_Tools custom combo trial format, with an LM icon replacement patch.
+- [Planned] Multi-replay aggregate stats :: Enter and save a player name to quickly filter their matches, and display visible matchup notes drafted from the aggregate.
+- [Planned] OBS batch recording :: One normal-speed recording with a saved start offset per replay for synced playback.
+- [Planned] Replay to drill :: Export whiff and missed-punish moments straight into practice drills.
+- [Planned] Switch to Tauri :: Switch to Tauri to allow expansion of existing functions and in anticipation of new functions.
 
 ## ROADMAP STRETCH
 ### JP

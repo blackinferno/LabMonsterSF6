@@ -26,4 +26,11 @@ docs/CODEX_WORKING_RULES.md
 # Local sandbox projects
 SF6Trial/
 sf6_viewer_unified/assets/js/offline_data_bundle.js
+sf6_viewer_unified/assets/js/offline_data_bundle_local.js
 
+tools/moveset/Context/pipeline_backups/
+*.db
+tools/moveset/Context/pipeline_backups/
+*.db
+tools/moveset/Context/pipeline_backups/
+*.db

@@ -226,6 +226,9 @@
       const res = await fetch(DEFAULT_CSV_PATH, { cache: 'no-cache' });
       if (res.ok) return await res.text();
     } catch { /* ignore and fall back */ }
+    if (typeof window !== 'undefined' && typeof window.LM_loadOfflineBundle === 'function') {
+      try { await window.LM_loadOfflineBundle(); } catch { /* fall through */ }
+    }
     const bundled = readOfflineBundledText(DEFAULT_CSV_PATH);
     if (bundled != null) return bundled;
     throw new Error(`Failed to load ${DEFAULT_CSV_PATH}`);

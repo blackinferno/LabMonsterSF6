@@ -22,8 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
     && cmpSemver(bootLastSeen || '0.0.0', AUTOMATION_TUTORIAL_VERSION) <= 0
   );
   comboDetailsTutorialEligibleThisLaunch = (
-    bootComboDetailsSeen !== APP_VERSION
-    && cmpSemver(bootLastSeen || '0.0.0', APP_VERSION) <= 0
+    bootComboDetailsSeen !== COMBO_DETAILS_TUTORIAL_VERSION
+    && cmpSemver(bootLastSeen || '0.0.0', COMBO_DETAILS_TUTORIAL_VERSION) <= 0
   );
   maybeShowWelcomePopup().catch((err) => {
     console.warn('Failed to show welcome popup:', err);
@@ -58,6 +58,8 @@ const TUTORIAL_COMBO_DETAILS_UPDATE_SEEN_KEY = 'lm_tutorial_combo_details_seen_v
 const AUTOMATION_TUTORIAL_FLOW_KEY = 'automation-2';
 const AUTOMATION_TUTORIAL_VERSION = '1.0.3.1';
 const COMBO_DETAILS_TUTORIAL_FLOW_KEY = 'combo-details';
+const COMBO_DETAILS_TUTORIAL_VERSION = '1.0.5';
+const WELCOME_FEATURE_VERSION = '1.1.0';
 const LANGUAGE_PREF_KEY = 'lm_lang_pref_v1';
 const I18NEXT_LANGUAGE_KEY = 'i18nextLng';
 const LAST_SEEN_VERSION_KEY = 'lm_last_seen_version';
@@ -635,6 +637,27 @@ function normalizeOfflineResourcePath(path) {
     .trim();
 }
 
+async function inflateOfflineBundleGzip(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  if (typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+  if (window.pako && typeof window.pako.ungzip === 'function') {
+    return window.pako.ungzip(bytes, { to: 'string' });
+  }
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'assets/vendor/pako.min.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('No gzip inflate available (DecompressionStream/pako)'));
+    document.head.appendChild(script);
+  });
+  return window.pako.ungzip(bytes, { to: 'string' });
+}
+
 function loadOfflineBundleScript() {
   if (
     typeof window !== 'undefined'
@@ -649,8 +672,24 @@ function loadOfflineBundleScript() {
     const script = document.createElement('script');
     script.src = 'assets/js/offline_data_bundle.js';
     script.defer = true;
-    script.onload = () => resolve(window.OFFLINE_DATA_BUNDLE || {});
-    script.onerror = () => reject(new Error('Failed to load offline_data_bundle.js'));
+    script.onload = async () => {
+      try {
+        if (!window.OFFLINE_DATA_BUNDLE && typeof window.OFFLINE_DATA_BUNDLE_GZ === 'string') {
+          window.OFFLINE_DATA_BUNDLE = JSON.parse(
+            await inflateOfflineBundleGzip(window.OFFLINE_DATA_BUNDLE_GZ),
+          );
+          delete window.OFFLINE_DATA_BUNDLE_GZ;
+        }
+        resolve(window.OFFLINE_DATA_BUNDLE || {});
+      } catch (err) {
+        offlineBundlePromise = null;
+        reject(err);
+      }
+    };
+    script.onerror = () => {
+      offlineBundlePromise = null;
+      reject(new Error('Failed to load offline_data_bundle.js'));
+    };
     document.head.appendChild(script);
   });
 
@@ -665,6 +704,10 @@ function getOfflineBundle() {
   )
     ? window.OFFLINE_DATA_BUNDLE
     : null;
+}
+
+if (typeof window !== 'undefined') {
+  window.LM_loadOfflineBundle = loadOfflineBundleScript;
 }
 
 function getOfflineResourceText(path) {
@@ -1599,6 +1642,7 @@ const I18N_CORE = {
     'nav.frame': 'FRAME DATA',
     'nav.combo': 'COMBO LIST',
     'nav.tree': 'COMBO TREE',
+    'nav.replay': 'REPLAY',
     'frame.char_label': 'キャラクターフレームアーカイブ',
     'frame.char_select': 'SELECT CHARACTER',
     'frame.data_version': 'データ',
@@ -1664,7 +1708,7 @@ const I18N_CORE = {
     'help.group.combo': 'コンボリスト',
     'help.group.tree': 'コンボツリー',
     'help.group.replay': 'リプレイ',
-            'help.group.analysis': '分析機能（予定）',
+    'help.group.analysis': '分析機能（予定）',
     'help.howto.heading': '機能別ワークフロー',
     'help.howto.frame_compare': 'フレームデータ比較',
     'help.howto.combo_entry': 'コンボ入力',
@@ -1742,6 +1786,8 @@ const I18N_CORE = {
     'info.links.title': '\u30ea\u30f3\u30af',
     'info.links.patch': '\u516c\u5f0f SF6 \u30d1\u30c3\u30c1\u30ce\u30fc\u30c8',
     'info.links.site': '\u516c\u5f0f SF6 \u30b5\u30a4\u30c8',
+    'info.links.capture_github': 'Lab Monster Capture（GitHub）',
+    'info.links.capture_nexus': 'Lab Monster Capture（Nexus Mods）',
     'info.links.update': '\u66f4\u65b0\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9',
     'info.thanks.title': '\u8b1d\u8f9e',
     'info.thanks.body': '検証・データ共有・フィードバックを提供してくれるSF6コミュニティに感謝。',
@@ -1775,6 +1821,7 @@ const I18N_CORE = {
     'nav.frame': 'FRAME DATA',
     'nav.combo': 'COMBO LIST',
     'nav.tree': 'COMBO TREE',
+    'nav.replay': 'REPLAY',
     'frame.char_label': 'Character Frame Archive',
     'frame.char_select': 'CHARACTER SELECT',
     'frame.data_version': 'Data',
@@ -1840,7 +1887,7 @@ const I18N_CORE = {
     'help.group.combo': 'Combo List',
     'help.group.tree': 'Combo Tree',
     'help.group.replay': 'Replay',
-            'help.group.analysis': 'Analysis (Planned)',
+    'help.group.analysis': 'Analysis (Planned)',
     'help.howto.heading': 'Function-Based Workflows',
     'help.howto.frame_compare': 'Frame Data Compare',
     'help.howto.combo_entry': 'Combo Entry',
@@ -1916,6 +1963,8 @@ const I18N_CORE = {
     'info.links.title': 'LINKS',
     'info.links.patch': 'Official SF6 Patch Notes',
     'info.links.site': 'Official SF6 Website',
+    'info.links.capture_github': 'Lab Monster Capture (GitHub)',
+    'info.links.capture_nexus': 'Lab Monster Capture (Nexus Mods)',
     'info.links.update': 'Download Update',
     'info.thanks.title': 'THANKS',
     'info.thanks.body': 'Thanks to the SF6 community and everyone testing, sharing data, and sending feedback.',
@@ -1925,7 +1974,7 @@ const I18N_CORE = {
     'info.donate.kofi': 'Ko-fi',
 
     'info.replay.title': 'REPLAY',
-            'info.roadmap.title': 'FUTURE PLAN',
+    'info.roadmap.title': 'FUTURE PLAN',
     'info.roadmap.1': 'Automatic calculation and auto-fill data functions to make data entry faster and easier.',
     'info.roadmap.2': 'Automatic conversion of command, buttons, and damage between Classic and Modern controls.',
     'info.roadmap.3': 'Function to automatically check if a combo is possible in general and in selected control mode.',
@@ -2648,7 +2697,7 @@ function maybeShowComboDetailsUpdateTutorial() {
   } catch { /* ignore */ }
   if (!tutorialSeen) return;
   if (!comboDetailsTutorialEligibleThisLaunch) return;
-  if (getComboDetailsTutorialSeenVersion() === APP_VERSION) {
+  if (getComboDetailsTutorialSeenVersion() === COMBO_DETAILS_TUTORIAL_VERSION) {
     comboDetailsTutorialEligibleThisLaunch = false;
     return;
   }
@@ -2668,7 +2717,7 @@ function maybeShowComboDetailsUpdateTutorial() {
     window.clearTimeout(comboDetailsTutorialRetryTimer);
     comboDetailsTutorialRetryTimer = null;
   }
-  setComboDetailsTutorialSeenVersion(APP_VERSION);
+  setComboDetailsTutorialSeenVersion(COMBO_DETAILS_TUTORIAL_VERSION);
   comboDetailsTutorialEligibleThisLaunch = false;
   openTutorialOverlay({
     flow: COMBO_DETAILS_TUTORIAL_FLOW_KEY,
@@ -2897,9 +2946,24 @@ function getWelcomeLocaleStrings(lang = null) {
   if (active === 'en') {
     return {
       title: 'What\'s new',
+      featureTitle: 'Replay Review Added',
+      featureIntro: 'A new REPLAY page has been added to Lab Monster.',
+
+      featureSections: [
+        ['Replay Review Added', 'A new REPLAY page has been added to Lab Monster.', 2],
+        ['Review your matches', 'Look back at a match frame by frame to see what happened and where it turned.', 3],
+        ['What It Can Do', 'Visualize the match, generate what dealt damage, whiff lists, combos during the game, add comments, embed videos, and export a file for AI review.', 4],
+        ['Requirement', 'You need a separate tool to export replays for this function to work. Look around the SAMPLE first; see HELP for setup.', 1],
+
+
+
+      ],
       version: (v) => `Current version: v${v}`,
       viewFull: 'View full notes',
       ok: 'OK',
+      prev: 'Prev',
+      next: 'Next',
+      close: 'Close',
       skip: 'Don\'t show again for this version',
       noItems: 'No updates available for this range.',
       sectionLabel: 'Version',
@@ -2916,9 +2980,24 @@ function getWelcomeLocaleStrings(lang = null) {
   }
   return {
     title: '\u30a2\u30c3\u30d7\u30c7\u30fc\u30c8\u60c5\u5831',
+    featureTitle: 'リプレイレビューの追加',
+    featureIntro: 'Lab Monsterに新しくREPLAYページが追加されました。',
+    // 簡潔な4ページの概要。?チュートリアル全文ではない。
+    featureSections: [
+      ['リプレイレビューの追加', 'Lab Monsterに新しいREPLAYページが追加されました。', 2],
+      ['試合を振り返る', '試合をフレーム単位で見返し、何が起きたか、どこで流れが変わったかを確認できます。', 3],
+      ['できること', '試合の可視化、何がダメージを与えたか、空振りの一覧、使用したコンボなどのリストアップ、コメントの記載、動画の埋め込み、AI用分析ファイルの書き出しができます。', 4],
+      ['要求事項', 'この機能を使用するにはリプレイを出力する別途キャプチャツールが必要です。まずSAMPLEで機能を試してみてください。導入方法はヘルプを確認してください。', 1],
+
+
+
+    ],
     version: (v) => `\u73fe\u5728\u306e\u30d0\u30fc\u30b8\u30e7\u30f3: v${v}`,
     viewFull: '\u8a73\u7d30\u3092\u898b\u308b',
     ok: 'OK',
+    prev: '戻る',
+    next: '次へ',
+    close: '閉じる',
     skip: '\u3053\u306e\u30d0\u30fc\u30b8\u30e7\u30f3\u3067\u306f\u4eca\u5f8c\u8868\u793a\u3057\u306a\u3044',
     noItems: '\u8868\u793a\u3067\u304d\u308b\u66f4\u65b0\u9805\u76ee\u304c\u3042\u308a\u307e\u305b\u3093\u3002',
     sectionLabel: '\u30d0\u30fc\u30b8\u30e7\u30f3',
@@ -2974,24 +3053,79 @@ function buildWelcomeUpdateGroups(data, lang = null) {
     .filter(Boolean);
 }
 
+let welcomeSlideIndex = 0;
 function renderWelcomePopup(lang = null) {
   const overlay = document.getElementById('welcomeOverlay');
   if (!overlay) return;
   const strings = getWelcomeLocaleStrings(lang);
   const titleEl = document.getElementById('welcomeTitle');
   const versionEl = document.getElementById('welcomeVersionLine');
+  const introEl = document.getElementById('welcomeIntro');
+  const figureEl = document.getElementById('welcomeFigure');
+  const imageEl = document.getElementById('welcomeImage');
   const listEl = document.getElementById('welcomeUpdateList');
   const skipLabelEl = document.getElementById('welcomeSkipLabel');
   const viewFullBtn = document.getElementById('welcomeViewFull');
   const okBtn = document.getElementById('welcomeOk');
 
-  if (titleEl) titleEl.textContent = strings.title;
-  if (versionEl) versionEl.textContent = strings.version(APP_VERSION);
+  const isFeatureWelcome = APP_VERSION === WELCOME_FEATURE_VERSION && !!strings.featureIntro;
+  /* Feature welcome is the REPLAY ? modal layout exactly (tutorial-panel,
+     title / step / figure / description / tutorial-actions), paged through
+     the same sections with the same screenshots and wording. */
+  const panelEl = document.getElementById('welcomePanel');
+  const stepEl = document.getElementById('welcomeStep');
+  const closeEl = document.getElementById('welcomeClose');
+  const sectionEl = overlay.querySelector('.welcome-section');
+  const actionsEl = overlay.querySelector('.welcome-actions');
+  const tutorialActionsEl = document.getElementById('welcomeTutorialActions');
+  const prevBtn = document.getElementById('welcomePrev');
+  const nextBtn = document.getElementById('welcomeNext');
+  const viewFullFeatureBtn = document.getElementById('welcomeViewFullFeature');
+  const closeFeatureBtn = document.getElementById('welcomeCloseFeature');
+  panelEl?.classList.toggle('tutorial-panel', isFeatureWelcome);
+  panelEl?.classList.toggle('welcome-panel', !isFeatureWelcome);
+  closeEl?.classList.toggle('hidden', isFeatureWelcome);
+  stepEl?.classList.toggle('hidden', !isFeatureWelcome);
+  versionEl?.classList.toggle('hidden', isFeatureWelcome);
+  sectionEl?.classList.toggle('hidden', isFeatureWelcome);
+  actionsEl?.classList.toggle('hidden', isFeatureWelcome);
+  tutorialActionsEl?.classList.toggle('hidden', !isFeatureWelcome);
+  /* The don't-show-again checkbox lives in .welcome-actions, which the
+     feature welcome hides; move the single label into the visible row
+     (left column of tutorial-actions) so it stays usable in both modes. */
+  const skipWrapEl = skipLabelEl?.closest('.welcome-checkbox');
+  if (skipWrapEl) (isFeatureWelcome ? tutorialActionsEl : actionsEl)?.prepend(skipWrapEl);
   if (skipLabelEl) skipLabelEl.textContent = strings.skip;
   if (viewFullBtn) viewFullBtn.textContent = strings.viewFull;
   if (okBtn) okBtn.textContent = strings.ok;
+  if (isFeatureWelcome && Array.isArray(strings.featureSections)) {
+    const slides = [
+      ...strings.featureSections.map(([t, b, shot], i) => [t, b, shot || i + 1, i + 1])];
+    welcomeSlideIndex = Math.max(0, Math.min(slides.length - 1, welcomeSlideIndex));
+    const [slideTitle, slideBody, shot, page] = slides[welcomeSlideIndex];
+    if (titleEl) titleEl.textContent = slideTitle;
+    if (stepEl) stepEl.textContent = (welcomeSlideIndex + 1) + ' / ' + slides.length;
+    if (introEl) { introEl.textContent = slideBody; introEl.classList.remove('hidden'); }
+    if (prevBtn) { prevBtn.textContent = strings.prev; prevBtn.disabled = welcomeSlideIndex <= 0; }
+    if (nextBtn) { nextBtn.textContent = strings.next; nextBtn.disabled = welcomeSlideIndex >= slides.length - 1; }
+    if (viewFullFeatureBtn) viewFullFeatureBtn.textContent = strings.viewFull;
+    if (closeFeatureBtn) closeFeatureBtn.textContent = strings.close;
+    if (figureEl && imageEl) {
+      const activeLang = (lang || getCurrentLang() || 'jp').toLowerCase() === 'en' ? 'en' : 'jp';
+      /* Welcome shots are help-14-<page> only (distinct from the ? guide's
+         help-13-*); no fallback — a missing file hides the figure. */
+      figureEl.classList.remove('hidden');
+      imageEl.onerror = () => figureEl.classList.add('hidden');
+      imageEl.alt = slideTitle;
+      imageEl.src = `assets/images/help/help-14-${page}_${activeLang}.png`;
+    }
+    return;
+  }
+  if (titleEl) titleEl.textContent = strings.title;
+  if (introEl) { introEl.textContent = ''; introEl.classList.add('hidden'); }
+  figureEl?.classList.add('hidden');
+  if (versionEl) versionEl.textContent = strings.version(APP_VERSION);
   if (!listEl) return;
-
   if (!pendingWelcomeGroups.length) {
     listEl.innerHTML = `<li>${escapeHtml(strings.noItems)}</li>`;
     return;
@@ -3088,6 +3222,7 @@ function openWelcomeOverlay() {
   if (!overlay) return;
   const skipCheckbox = document.getElementById('welcomeSkipVersion');
   if (skipCheckbox) skipCheckbox.checked = false;
+  welcomeSlideIndex = 0;
   renderWelcomePopup(getCurrentLang());
   overlay.classList.remove('hidden');
   overlay.setAttribute('aria-hidden', 'false');
@@ -3233,7 +3368,21 @@ async function getFrameMovesCached(char, control, versionId, lang) {
     safeVersion,
     safeLang
   );
-  const { data: raw, path: usedPath } = await fetchFrameJsonByCandidates(pathCandidates);
+  let raw, usedPath;
+  try {
+    ({ data: raw, path: usedPath } = await fetchFrameJsonByCandidates(pathCandidates));
+  } catch (err) {
+    /* Latest version may be prepared ahead of its data dirs landing:
+       fall back to the next older version that loads instead of failing. */
+    const older = frameDataVersions.filter((v) => compareVersionsDesc(v.id, safeVersion) > 0);
+    let recovered = null;
+    for (const v of older) {
+      try { recovered = await fetchFrameJsonByCandidates(getFrameDataPathCandidatesForVersion(safeChar, safeControl, v.id, safeLang)); break; } catch { }
+    }
+    if (!recovered) throw err;
+    console.warn(`Frame data ${safeVersion} unavailable, using older version data.`, err);
+    ({ data: raw, path: usedPath } = recovered);
+  }
   const resolvedLang = /_en\/[^/]+_(classic|modern)\.json$/i.test(String(usedPath || '')) ? 'en' : 'jp';
   const cached = {
     version: extractFrameDataVersion(raw),
@@ -3721,7 +3870,7 @@ function ensureHelpTranslationsLoaded() {
 
   if (!helpTranslationsScriptPromise) {
     helpTranslationsScriptPromise = new Promise((resolve, reject) => {
-      const src = 'assets/js/help_translations_data.js';
+      const src = 'assets/js/help_translations_data.js?v=20261217-121500';
       const existing = document.querySelector(`script[src="${src}"]`);
       if (existing) {
         if (existing.dataset.loaded === 'true') {
@@ -4128,23 +4277,31 @@ function initInfoModals() {
       applyHelpTab(firstHelpTab.getAttribute('data-help-tab'));
     }
     /* How-to order follows page order: Combo List, Frame Data, Combo Tree, Replay. */
-    (() => { const panel = document.getElementById('help-howto'); if (!panel) return;
-      const navOrder = ['help-howto-combo-entry','help-howto-shortcuts','help-howto-table-control','help-howto-search','help-howto-combo-details','help-howto-combo-compare','help-howto-import','help-howto-export','help-howto-data-management','help-howto-frame-compare','help-howto-combo-tree','help-howto-replay'];
+    (() => {
+      const panel = document.getElementById('help-howto'); if (!panel) return;
+      const navOrder = ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management', 'help-howto-frame-compare', 'help-howto-combo-tree', 'help-howto-replay'];
       const nav = panel.querySelector('.help-subtoc');
       if (nav) navOrder.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
-      const groups = [['Combo List','help.group.combo',['help-howto-combo-entry','help-howto-shortcuts','help-howto-table-control','help-howto-search','help-howto-combo-details','help-howto-combo-compare','help-howto-import','help-howto-export','help-howto-data-management']],['Frame Data','help.group.frame',['help-howto-frame-compare']],['Combo Tree','help.group.tree',['help-howto-combo-tree']],['Replay','help.group.replay',['help-howto-replay']]];
-      groups.forEach(([name, key, ids]) => { const h = document.createElement('p'); h.className = 'help-view-heading'; h.dataset.i18n = key; h.textContent = (typeof translateKey === 'function' && translateKey(key, getCurrentLang())) || name; panel.appendChild(h);
-        ids.forEach(id => { const s = document.getElementById(id); if (s) panel.appendChild(s); }); }); })();
+      const groups = [['Combo List', 'help.group.combo', ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management']], ['Frame Data', 'help.group.frame', ['help-howto-frame-compare']], ['Combo Tree', 'help.group.tree', ['help-howto-combo-tree']], ['Replay', 'help.group.replay', ['help-howto-replay']]];
+      groups.forEach(([name, key, ids]) => {
+        const h = document.createElement('p'); h.className = 'help-view-heading'; h.dataset.i18n = key; h.textContent = (typeof translateKey === 'function' && translateKey(key, getCurrentLang())) || name; panel.appendChild(h);
+        ids.forEach(id => { const s = document.getElementById(id); if (s) panel.appendChild(s); });
+      });
+    })();
     document.getElementById('info-replay')?.remove();
     document.querySelector('[data-info-target="info-replay"]')?.remove();
     /* Features tab follows the same page order. */
-    (() => { const panel = document.getElementById('help-features'); if (!panel) return;
-      const order = ['help-feature-combo','help-feature-frame','help-feature-tree','help-feature-replay','help-feature-analysis'];
+    (() => {
+      const panel = document.getElementById('help-features'); if (!panel) return;
+      const order = ['help-feature-combo', 'help-feature-frame', 'help-feature-tree', 'help-feature-replay', 'help-feature-analysis'];
       const nav = panel.querySelector('.help-subtoc');
       if (nav) order.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
-      order.forEach(id => { const s = document.getElementById(id); if (!s) return;
+      order.forEach(id => {
+        const s = document.getElementById(id); if (!s) return;
         const h = s.previousElementSibling; if (h && h.classList.contains('help-view-heading')) panel.appendChild(h);
-        panel.appendChild(s); }); })();
+        panel.appendChild(s);
+      });
+    })();
     helpView.addEventListener('click', (ev) => {
 
       const tabTrigger = ev.target.closest('.help-tab-btn[data-help-tab]');
@@ -4205,6 +4362,15 @@ function initInfoModals() {
   welcomeOk?.addEventListener('click', () => closeWelcomeOverlay({ markSeen: true }));
   welcomeViewFull?.addEventListener('click', () => {
     closeWelcomeOverlay({ markSeen: true });
+    openInfoSection('info-updates');
+  });
+  document.getElementById('welcomePrev')?.addEventListener('click', () => { welcomeSlideIndex -= 1; renderWelcomePopup(getCurrentLang()); });
+  document.getElementById('welcomeNext')?.addEventListener('click', () => { welcomeSlideIndex += 1; renderWelcomePopup(getCurrentLang()); });
+  /* Feature welcome has no x button, so Close/View full notes respect the
+     don't-show-again checkbox instead of always marking the version seen. */
+  document.getElementById('welcomeCloseFeature')?.addEventListener('click', () => handleWelcomeDismiss(false));
+  document.getElementById('welcomeViewFullFeature')?.addEventListener('click', () => {
+    handleWelcomeDismiss(false);
     openInfoSection('info-updates');
   });
   updateClose?.addEventListener('click', () => closeUpdateOverlay());
@@ -5445,10 +5611,10 @@ function initMainTabs() {
   window.navigateMainViewHistory = navigateViewHistory;
 
   // Restore last primary view (Frame Data / Combo List)
-  // ?view=help|info (Replay page HELP/INFO buttons) opens the existing
-  // help/info view; other views are not URL-driven.
+  // ?view=combos|frame|tree|help|info (Replay page tabs/HELP/INFO) opens the
+  // named view; no/invalid view falls back to the persisted main view.
   const urlView = new URLSearchParams(window.location.search).get('view');
-  window.setMainView(urlView === 'help' || urlView === 'info' ? urlView : loadPersistedMainView(), { replaceHistory: true, force: true });
+  window.setMainView(MAIN_VIEWS.has(urlView) ? urlView : loadPersistedMainView(), { replaceHistory: true, force: true });
 
 }
 

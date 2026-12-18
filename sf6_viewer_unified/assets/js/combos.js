@@ -1707,6 +1707,10 @@
 
   function canonicalizeCommandForStorage(text) {
     let out = String(text || '');
+    // Canonical Hold spacing matches button display: 236L Hold3.
+    // Unspaced 236LHold3 is accepted and normalized to spaced form;
+    // calc lookup strips spaces, so index tokens stay unspaced.
+    out = out.replace(/([A-Za-z0-9])hold([23])?\b/gi, (_, pre = '', n = '') => `${pre} Hold${n || ''}`);
     COMMAND_CANONICAL_REPLACERS.forEach((entry) => {
       if (entry.jp === '投げ') {
         out = out.replace(/\bthrow\b/gi, entry.jp);
@@ -8861,6 +8865,17 @@
       } else {
         i += 1;
       }
+      // Spaced Hold suffix belongs to the previous step (236L Hold3),
+      // not a separate calc step. Also accept Hold 3 split form.
+      if (/^hold[23]?$/i.test(rawTokens[i] || '')) {
+        const holdToken = rawTokens[i];
+        combined = `${combined} ${holdToken.charAt(0).toUpperCase()}${holdToken.slice(1).toLowerCase()}`;
+        i += 1;
+        if (/ Hold$/i.test(combined) && /^[23]$/.test(rawTokens[i] || '')) {
+          combined = `${combined}${rawTokens[i]}`;
+          i += 1;
+        }
+      }
       while (i < rawTokens.length && isMetaToken(rawTokens[i])) {
         combined = `${combined} ${rawTokens[i]}`;
         i += 1;
@@ -15940,7 +15955,7 @@
         if (onBlockNum != null && onBlockNum <= 0) guardGapReached = true;
       }
       if (!boChipGapReached) {
-        boChipDamage += Math.floor((Number(entry.mmdk_damage_sum) || 0) * BURNOUT_CHIP_RATE);
+        boChipDamage += Math.floor((getEntryBaseDamageForCalc(entry) || 0) * BURNOUT_CHIP_RATE);
         if (onBlockNum != null && onBlockNum + BURNOUT_BLOCK_ADV_BONUS <= 0) boChipGapReached = true;
       }
 

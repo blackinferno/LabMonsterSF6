@@ -873,7 +873,9 @@ body[data-lang="jp"] .char-name-en {
 }
 
 .tutorial-actions #tutorialPrev[disabled],
-.tutorial-actions #tutorialNext[disabled] {
+.tutorial-actions #tutorialNext[disabled],
+.tutorial-actions #welcomePrev[disabled],
+.tutorial-actions #welcomeNext[disabled] {
     opacity: 0.45;
     cursor: default;
 }
@@ -1031,6 +1033,20 @@ body[data-lang="jp"] .char-name-en {
 
 .welcome-checkbox input {
     margin: 0;
+}
+
+/* Feature welcome and plain What's-new share one panel; the JS toggles
+   .hidden on the rows/sections, and hidden must win over the flex/grid
+   display or both button rows show at once. */
+#welcomeOverlay .hidden {
+    display: none !important;
+}
+
+/* Don't-show-again checkbox in the feature welcome's tutorial-actions row:
+   left column, Prev/Next stay centered, View full notes/Close stay right. */
+.tutorial-actions .welcome-checkbox {
+    grid-column: 1;
+    justify-self: start;
 }
 
 .welcome-button-row {

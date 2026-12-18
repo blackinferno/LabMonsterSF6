@@ -1,8 +1,4 @@
-/* Lab Monster Replay page.
-   Ported from the replay import prototype (2026-12-13); board design is source of truth.
-   Remaining board parity: frame-data startup/active/recovery join, decoded input
-   stream rails, exact action-ID specifics, write-back to replay file, real
-   Lab Monster combo-list registration format. */
+/*Lab Monster Replay page (board design is source of truth).*/
 (() => {
   'use strict';
   // Lab Monster replay import prototype — capture decoding + derivation.
@@ -10,6 +6,10 @@
   // Capture format: LabMonsterCapture.lua v1, compact columns v2
   // (frames.cols / frames.shapes / frames.json; dashboard decodes).
 
+  const AI_ANNOTATION_CATEGORIES = ['anti-air', 'combo', 'defense', 'drive', 'neutral', 'offense', 'punish', 'resource', 'whiff'];
+  const isAiAnnotation = a => AI_ANNOTATION_CATEGORIES.includes(a?.category);
+  const isTimelineAnnotation = a => !a?.category || isAiAnnotation(a);
+  const isCommentAnnotation = a => isTimelineAnnotation(a) || a?.category === 'Suggested combo';
   const WIN_BADGES = { 1: 'V', 2: 'C', 3: 'T', 4: 'D', 5: 'OD', 6: 'SA', 7: 'CA', 8: 'P' };
   const WINCOND_NAME = { OD: 'Overdrive finish', D: 'Draw', T: 'Timeout', P: 'Perfect', C: 'Chip finish', V: 'Victory (normal KO)', SA: 'Super Art finish', CA: 'Critical Art finish' };
 
@@ -39,7 +39,7 @@
     return expand(body).map(tok => (tok === 'n' ? null : conv(tok)));
   }
 
-  /** Decode compact-columns-v2 frames into row objects {round, fight_st, play_timer, p1:{}, p2:{}, proj?}. */
+  /** Decode compact-columns-v2 frames into row objects {round, fight_st, play_timer, p1:{}, p2:{}, proj?}.*/
   function decodeCompact(enc) {
     if (!enc || typeof enc !== 'object' || !enc.cols) throw new Error('frames: missing compact columns');
     const n = enc.n, scale = enc.scale;
@@ -98,7 +98,7 @@
       else if (mr >= 1700) tier = 'Grand Master';
       else if (mr >= 1600) tier = 'High Master';
       const parts = [tier];
-      if (ml === 37 && ranking) parts.push(`${ranking}${ordinal(ranking)}`); /* ranking number only for Legend */
+      if (ml === 37 && ranking) parts.push(`${ranking}${ordinal(ranking)}`); /*ranking number only for Legend*/
       if (mr) parts.push(`${mr} MR`);
       return parts.join(' · ');
     }
@@ -109,7 +109,7 @@
     return s[(v - 20) % 10] || s[v] || s[0];
   }
 
-  /** Round-end call from win code (+ both-HP-0 override), matching the board. */
+  /** Round-end call from win code (+ both-HP-0 override), matching the board.*/
   function roundEndLabel(code, bothHpZero) {
     if (bothHpZero) return 'DOUBLE KO';
     if (code === 8) return 'PERFECT';
@@ -118,11 +118,7 @@
     return 'KO';
   }
 
-  /** Facing-relative numpad + buttons from captured dir_raw/btn_raw.
-   *  dir_raw is screen direction; btn_raw low bits are side-relative direction
-   *  (4=forward, 8=back) and 16..512 are LP/MP/HP/LK/MK/HK (Lua read_player).
-   *  NOTE: prototype rails use captured fields; the settled design wants the
-   *  decoded replay input stream as truth (freeze-latch caveat). */
+  /*Facing-relative numpad+buttons from dir_raw/btn_raw (btn low bits side-relative).*/
   function inputNotation(p, modern) {
     const d = p.dir_raw || 0;
     const up = !!(d & 1), down = !!(d & 2), left = !!(d & 4), right = !!(d & 8);
@@ -144,7 +140,7 @@
     return entry.motion || entry.enum || `act_${actionId}`;
   }
 
-  /** Parse + derive one LabMonsterCapture replay file (already JSON-parsed). */
+  /** Parse + derive one LabMonsterCapture replay file (already JSON-parsed).*/
   function parseReplay(data, fileName = '') {
     if (!data || typeof data !== 'object') throw new Error('not a JSON object');
     if (!data.replay_id || !data.meta || !data.frames) throw new Error('missing replay_id/meta/frames — not a Lab Monster capture');
@@ -213,8 +209,7 @@
       };
     });
 
-    /* Board clock: play_timer - elapsed/60 within each integer second;
-       >75f same-value runs (cinematics) hold, KO tail holds trigger clock. */
+    /*Board clock: play_timer - elapsed/60 within each integer second; >75f same-value runs (cinematics) hold, KO tail holds trigger clock.*/
     const clockArr = new Array(rows.length).fill(99),
       wasteClockArr = new Array(rows.length).fill(99), freezeSpans = {};
     for (const rd of rounds) {
@@ -229,11 +224,7 @@
       for (let f = rd.fightStart; f <= rd.end && f < rows.length; f++) {
         if (f > rd.fightStart && rows[f].play_timer !== rows[f - 1].play_timer) since = 0;
         clockArr[f] = Math.max(0, (rows[f].play_timer ?? 99) - Math.min(0.99, since / 60));
-        /* Gauge-waste clock: same play_timer interpolation WITHOUT
-           the freeze hold below. A cinematic holding play_timer for
-           >75f still lets the interpolated clock fall to timer-0.99
-           (at most ~1s counted per held second value) instead of
-           weighing the whole held span at 0. */
+        /*Gauge-waste clock: play_timer interpolation WITHOUT freeze hold below; cinematic holding timer >75f still falls to timer-0.99 (~1s max per held second), not whole span at 0.*/
         wasteClockArr[f] = clockArr[f]; since++;
       }
       for (const [a, b] of freezeSpans[rd.n]) for (let f = a; f <= b; f++)clockArr[f] = clockArr[a];
@@ -273,8 +264,7 @@
     return out;
   }
 
-  /** Damage sequences credited to the attacker: combo_cnt segments (true
-   *  combos + throw sequences) plus standalone HP drops (single hits). */
+  /** Damage sequences credited to the attacker: combo_cnt segments (true * combos + throw sequences) plus standalone HP drops (single hits).*/
   const RP_MOVE_NAMES = {
     SPA_FUHA: "Fuha store", SPA_FUHA_S: "Fuha store",
     SPA_FUHAJIN_L: "Fuha release", SPA_FUHAJIN_M: "Fuha release",
@@ -290,10 +280,10 @@
     if (motion === "ATK_CTA_4") return "Drive Reversal";
     if (motion === "ATK_CTA_RUSH" || motion === "ATK_CTA_DASH" || motion === "DRIVE_RUSH")
       return "Drive Rush";
-    if (/^DPA_[HML]$/.test(motion)) return "Just Parry";
+    if (/^DPA_[HML]$/.test(motion)) return "Perfect Parry";
     if (/^DPA_/.test(motion)) return "Drive Parry";
     if (motion === "NGS" || motion === "NGA_6" || motion === "NGA_4" || motion === "NGF") return "Throw";
-    if (motion === "NGD_6" || motion === "NGD_4") return "Throw Escape";
+    if (/^NGE(_|$)/.test(motion)) return "Throw Escape"; /*NGD_* = landed-throw victim phase, not escape*/
     let m = motion.match(/^ATK_([789])(LP|MP|HP|LK|MK|HK)(?:_|$)/);
     if (m) return "j." + m[2];
     m = motion.match(/^ATK_([1-9])(LP|MP|HP|LK|MK|HK)(?:_|$)/);
@@ -342,10 +332,7 @@
       for (let i = segs.indexOf(at) - 1; i >= 0; i--) { if (f - segs[i].b > 120) break; if (segs[i].name) return segs[i].name; }
       return null;
     };
-    /* Board via tags, derived once per sequence (mkSeq):
-       viaDR = a Drive Rush segment ending within 120f before the
-       first hit and starting no later than it; saLabel = first SA
-       spend in [firstHit-90, endFrame]. */
+    /*Board via tags, derived once per sequence (mkSeq): viaDR = a Drive Rush segment ending within 120f before the first hit and starting no later than it; saLabel = first SA spend in [firstHit-90, endFrame].*/
     const saSpends = [0, 1].map(side => {
       const k = side ? 'p2' : 'p1', out = [];
       for (let f = 1; f < rows.length; f++) {
@@ -378,31 +365,21 @@
           const e = i - 1;
           const from = Math.max(0, s - 2);
           let dmg = 0, firstHit = s, lastHit = s; const hitFrames = [], hitList = [];
-          /* Final tick: a drop on e+1 (combo_cnt already cleared, e.g.
-             chip/poison tick closing the sequence) belongs to this
-             sequence; marking the actual hit frames below keeps the
-             standalone pass from counting it (or the s-2 starter drop)
-             a second time. */
+          /*Final tick drop on e+1 belongs here; hit-frame marking stops standalone recount.*/
           const eTick = (e + 1 < rows.length && rows[e + 1].round === rows[s].round) ? e + 1 : e;
           for (let j = Math.max(1, from); j <= eTick; j++) {
             if (claimedHit.has(j)) continue;
             const drop = rows[j - 1][vic].hp - rows[j][vic].hp;
             if (drop > 0) { claimedHit.add(j); if (!dmg) firstHit = j; lastHit = j; dmg += drop; hitFrames.push(j); hitList.push({ f: j, dmg: drop, name: nameAt(side, j) || 'Hit' }); }
           }
-          /* True combo = 2+ distinct moves hitting in sequence.
-             A single multi-hit move (SA, multi-hit special) is not
-             a combo regardless of hit count; a 2-hit combo is.
-             Attribute each hit to the attack segment active at/just
-             before it, merge contiguous same-family phases
-             (SAA_01 -> SAA_01_Stock0, loop phases), count the rest.
-             Same move repeated counts again (segments not contiguous). */
+          /*True combo=2+ distinct moves; contiguous same-family phases merge, non-contiguous repeat counts again.*/
           const famOf = m => (m || '').replace(/_(START|END|Loop|LOOP|LAND|AIR|HIT|GUARD|MISS|DAGEKI|WTM|TURNEND|Stock\d+|SP_Attack|Attack|Faint|Tama|Idle|Parry|turn|Landing)$/i, '').replace(/_(START|END|Loop|LOOP|LAND|AIR|HIT|Stock\d+)$/i, '');
           let moveCount = 0, prevSeg = null, prevFam = '';
           for (const hf of hitFrames) {
-            const seg = [...segsBySide[side]].reverse().find(g => g.a <= hf && g.b >= hf - 45 && /^(ATK|SPA|SAA|CAA)/.test(g.motion || '') && !/ATK_CTA|DPA_/.test(g.motion || ''));
+            const seg = [...segsBySide[side]].reverse().find(g => g.a <= hf && g.b >= hf - 45 && /^(ATK|SPA|SAA|CAA)/.test(g.motion || '') && !/ATK_CTA_(RUSH|DASH)|DPA_/.test(g.motion || '')); /*DI/DRv (ATK_CTA/ATK_CTA_4) count as moves*/
             if (!seg) continue;
             const fam = famOf(seg.motion);
-            if (prevSeg && fam === prevFam && seg.a <= prevSeg.b + 30) { prevSeg = seg; continue; } /* 30f: phase segments with no hit between (SAA_01 -> _Stock0, 7f gap) still one move */
+            if (prevSeg && fam === prevFam && seg.a <= prevSeg.b + 30 && (seg === prevSeg || seg.motion !== prevSeg.motion)) { prevSeg = seg; continue; } /*30f phase merge only for phase variants (SAA_01 -> _Stock0); exact same move repeated (5MP > 5MP) counts again*/
             moveCount++; prevSeg = seg; prevFam = fam;
           }
           let isThrow = false;
@@ -426,8 +403,9 @@
         if (rows[j].round !== rows[j - 1].round) { flush(); continue; }
         const drop = rows[j - 1][vic].hp - rows[j][vic].hp;
         if (drop <= 0 || inCombo[j]) continue;
-        if (pending && j - pending.endFrame <= 90 && drop <= 2) {
-          pending.damage += drop; pending.endFrame = j; pending.hits += 1; pending.hitFrames.push(j); pending.hitList.push({ f: j, dmg: drop, name: nameAt(side, j) || 'Hit' });
+        if (pending && j - pending.endFrame <= 90 && drop <= 2 && j - pending.frame <= 300) {
+          /*poison DOT ticks: coalesce damage, never inflate hit count, cap span so ticks cannot chain forever*/
+          pending.damage += drop; pending.endFrame = j; pending.lastHitFrame = j; pending.hitFrames.push(j); pending.hitList.push({ f: j, dmg: drop, name: nameAt(side, j) || 'Hit' });
         } else {
           flush();
           pending = {
@@ -450,9 +428,7 @@
     if (m.color) return m.color;
     return popupColors(m.label)[0];
   }
-  /* Light timeline: pale tag colors (TE white, C/SA1/PERFECT yellow,
-     PP/SA2/SA3 pale purple, DRv pale green, FA pale cyan) vanish on the
-     light chart — darken the line only; capsule keeps the tag color. */
+  /*Light timeline: pale tag colors (TE white, C/SA1/PERFECT yellow, PP/SA2/SA3 pale purple, DRv pale green, FA pale cyan) vanish on the light chart — darken the line only; capsule keeps the tag color.*/
   function momentLineColor(m) {
     const col = momentColor(m);
     if (!isLightTheme() || !/^#[0-9a-f]{6}$/i.test(col)) return col;
@@ -468,7 +444,7 @@
     const nm = side => replay.players[side].name;
     for (const rd of rounds) {
       const first = sequences.find(s => s.round === rd.n);
-      if (first) out.push({ frame: first.frame, round: rd.n, side: first.side, tag: 'FA', label: 'First Attack', color: '#4fd2f2', detail: `${({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Just Parry' })[openerName(replay, first.side, first.frame, first.starter)] || openerName(replay, first.side, first.frame, first.starter) || 'First hit'} lands — first attack of Round ${rd.n}` });
+      if (first) out.push({ frame: first.frame, round: rd.n, side: first.side, tag: 'FA', label: 'First Attack', color: '#4fd2f2', detail: `${({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Perfect Parry' })[openerName(replay, first.side, first.frame, first.starter)] || openerName(replay, first.side, first.frame, first.starter) || 'First hit'} lands — first attack of Round ${rd.n}` });
       const isLast = rd.n === rounds.length;
       out.push({
         frame: rd.trigger, round: rd.n, side: rd.winner, tag: rd.label === 'KO' ? 'KO' : rd.label, label: rd.label, end: true,
@@ -503,7 +479,7 @@
         if (drop >= 9000 && rows[i].fight_st >= 4) {
           const level = Math.max(1, Math.min(3, Math.round(drop / 10000)));
           const ca = drop >= 29000 && rows[i][p].hp <= 0.25 * (rows[i][p].vital_max || 10000);
-          /* Board: install SA band lasts the install (until), not 75f. */
+          /*Board: install SA band lasts the install (until), not 75f.*/
           let until;
           for (let f = Math.max(0, i - 30); f < Math.min(rows.length, i + 301); f++) {
             const q = rows[f][p];
@@ -534,12 +510,12 @@
             frame: g.frame, round: g.round, side, tag: 'DI', label: 'Drive Impact', color: '#ff6a3d', whiff: !seq && !blocked,
             detail: 'Drive Impact ' + (armor ? `armors through ${armor} hit${armor === 1 ? '' : 's'} — ${outcome}` : outcome)
           });
-        } else if (/^NGD_[46]$/.test(g.name)) {
+        } else if (/^NGE(_|$)/.test(g.name)) {
           if (!out.some(m => m.tag === 'TE' && Math.abs(m.frame - g.frame) < 120))
             out.push({ frame: g.frame, round: g.round, side, tag: 'TE', label: 'Throw Escape', color: '#ffffff', detail: `Escapes ${nm(1 - side)}'s throw` });
-        } else if (isJustParrySeg(segs, gi)) {
+        } else if (isJustParrySeg(segs, gi, replay, side)) {
           if (!out.some(m => m.tag === 'PP' && Math.abs(m.frame - g.frame) < 60))
-            out.push({ frame: g.frame, round: g.round, side, tag: 'PP', label: 'Just Parry', color: '#c9a7ff', detail: 'Just-parry succeeds' });
+            out.push({ frame: g.frame, round: g.round, side, tag: 'PP', label: 'Perfect Parry', color: '#c9a7ff', detail: 'Perfect-parry succeeds' });
         } else if (g.name === 'ATK_CTA_4') {
           if (out.some(m => m.tag === 'DRv' && m.side === side && Math.abs(m.frame - g.frame) < 90)) continue;
           const hit = sequences.some(q => q.side === side && q.frame >= g.frame && q.frame <= g.end + 90);
@@ -552,8 +528,7 @@
     }
     return out.sort((a, b) => a.frame - b.frame);
   }
-  /* Board segment merge: DI / Drive Reversal phases under one motion
-     are one move; throw victim NGA and Just Parry gating per board. */
+  /*DI/DRv phases merge; NGA/PP gating per board.*/
   function mergedActionSegments(r, side) {
     const out = [];
     for (const g of actionSegments(r, side)) {
@@ -563,37 +538,33 @@
     }
     return out;
   }
-  function isJustParrySeg(segs, i) {
-    const g = segs[i];
-    if (!/^DPA_[HML]$/.test(g.name)) return false;
-    const prev = segs[i - 1];
-    return !!prev && /^DPA_/.test(prev.name) && g.frame - prev.frame <= 3;
+  function isJustParrySeg(segs, i, r, side) {
+    const g = segs[i]; if (!/^DPA_[HML]$/.test(g.name)) return false;
+    /*483-485 PARRY_HIT, 486-488 PARRY_JUST. DI PP uses PARRY_HIT; Drive net +8000 (-5000+13000) vs normal +5000. Capped/full ambiguous.*/
+    if (g.id >= 486 && g.id <= 488) return true;
+    if (r && g.frame > 0 && (g.id == null || (g.id >= 483 && g.id <= 485))) {
+      const k = side ? 'p2' : 'p1', v = side ? 'p1' : 'p2', pre = r.rows[g.frame - 1]?.[k]?.drive, post = r.rows[g.frame]?.[k]?.drive;
+      const di = [-2, -1, 0, 1, 2].some(d => { const row = r.rows[g.frame + d]; return row && row.round === r.rows[g.frame].round && actionName(r.actions, 1 - side, row[v].action_id) === 'ATK_CTA'; });
+      if (di && pre > 0 && post != null && (post - pre > 6000 || (post >= 60000 && post - pre > 5200))) return true;
+    }
+    if (g.id != null) return false;
+    const prev = segs[i - 1]; return !!prev && /^DPA_/.test(prev.name) && g.frame - prev.frame <= 3;
   }
   const ATK_RE = /^(ATK|SPA|SAA|THR)/;
   const NON_ATK_RE = /(STORE|CHARGE|REFILL|DRINK|BOMB(?!_)|TELEPORT|APPEAL|_IN$|_OUT$|STD|WAIT|WALK|DASH|JUMP|GUARD|DAMAGE|DOWN|RISE|THROW_ESCAPE)/i;
-  /* Movement / utility specials with no attack box on the segment
-     itself (teleports, steps, runs, stance/install/store parents,
-     feints, counter-stance waits): not attack attempts, so never
-     whiffs. Attack follow-up segments (Sumo Step TC, Hooligan
-     throw, Scutum kick, Lynx/Hayagake/Joschool strikes, Amnesia
-     trigger) are separate segments and stay attempts. Frame-table
-     damage 0 / no active frames for every entry below. */
+  /*Movement/utility specials (no attack box): not attempts/whiffs; attack follow-ups stay attempts.*/
   const MOVE_ONLY_RE = /^SPA_(ASURA_[FB]|VEGA_WARP|KKK_START|SUMOSTEP($|_END)|YOGATELEPORT|Hayagake_(Start|Jump)|SpraySmoke|S_STEP|FC_(START|HOLD)|HYAKKI(_CANCEL)?$|Scutum_(START|Loop|Step)|Armor_Start|PSYCHO_FIELD|KIAITAME|CondorWind|ASSAULT_ROLE|WING_STROKE|BACKUP|5_Joschool($|_[45]_)|3_L_FakeRollingstep|SDN_feint|Seismo_feint|1_Airslasher_L_fake|22K_(Start|Move|Idle|turn|Parry|End)|03_MOVE|04_(START|CAN)|Akidako$|FUHA_S)/i;
   function isMoveOnlySeg(r, side, seg) {
     const name = typeof seg === 'string' ? seg : seg.name;
     const ch = r.players[side].name;
     const candidate = MOVE_ONLY_RE.test(name)
-      || ((ch === 'Ryu' || ch === 'Jamie') && /^SPA_22P($|_)/.test(name)) /* Denjin charge / drink install */
-      || (ch === 'Elena' && /^SPA_236K(_START|_END|_LAND)?$/.test(name)) /* Lynx stance parent */
-      || (ch === 'Yasmine' && /^SPA_(236K|214P_L)($|_)/.test(name)) /* stance parents, M/H/OD hit */
-      || ((ch === 'A.K.I.' || ch === 'AKI') && /^SPA_Jakeiko_(MH|EX)/.test(name)); /* Serpent Lash M/OD movement */
+      || ((ch === 'Ryu' || ch === 'Jamie') && /^SPA_22P($|_)/.test(name)) /*Denjin charge / drink install*/
+      || (ch === 'Elena' && /^SPA_236K(_START|_END|_LAND)?$/.test(name)) /*Lynx stance parent*/
+      || ((ch === 'Yasmine' || ch === 'Yasmin') && /^SPA_(236K|214P_L)($|_)/.test(name)) /*stance parents, M/H/OD hit*/
+      || ((ch === 'A.K.I.' || ch === 'AKI') && /^SPA_Jakeiko_(MH|EX)/.test(name)) /*Serpent Lash M/OD movement*/
+      || (ch === 'Blanka' && /^ATK_[46]HK$/.test(name)); /*Surprise Forward/Back Hop: movement, no attack box (frame row has no active/damage)*/
     if (!candidate) return false;
-    /* Active-frame criteria wins over the name list: a movement
-       special whose frame data has active attack frames / damage
-       is an attempt (forward Sun Banish SPA_KKK_START id963 hits,
-       backward id962 does not — same segment name, action ID
-       decides). Join by action ID only; name aliases would merge
-       the variants back together. */
+    /*Active-frame criteria wins over name list for movement specials (action ID decides).*/
     if (seg && seg.frame != null && r.rows[seg.frame]) {
       const rec = frameRec(r, side, r.rows[seg.frame][side ? 'p2' : 'p1'].action_id);
       if (rec && (rec.hitStart != null || rec.active > 0
@@ -603,61 +574,59 @@
   }
   function actionSegments(r, side) {
     const k = side ? 'p2' : 'p1', out = []; let start = 0;
-    for (let i = 1; i <= r.rows.length; i++) { if (i === r.rows.length || r.rows[i][k].action_id !== r.rows[start][k].action_id || r.rows[i].round !== r.rows[start].round) { out.push({ side, frame: start, end: i - 1, round: (r.rows[start].round ?? 0) + 1, name: actionName(r.actions, side, r.rows[start][k].action_id) }); start = i; } } return out;
+    for (let i = 1; i <= r.rows.length; i++) { if (i === r.rows.length || r.rows[i][k].action_id !== r.rows[start][k].action_id || r.rows[i].round !== r.rows[start].round) { out.push({ side, frame: start, end: i - 1, round: (r.rows[start].round ?? 0) + 1, id: r.rows[start][k].action_id, name: actionName(r.actions, side, r.rows[start][k].action_id) }); start = i; } } return out;
   }
 
-  /* Shared derivation classifiers (stats + events + attempts use the
-     same universes/windows so surfaces cannot disagree). */
+  /*Shared derivation classifiers (stats + events + attempts use the same universes/windows so surfaces cannot disagree).*/
   function segAtFrame(segs, f) {
     let lo = 0, hi = segs.length - 1, at = null;
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (segs[mid].frame <= f) { at = segs[mid]; lo = mid + 1; } else hi = mid - 1; } return at;
   }
-  /* Drive Parry activation segments only (DPA_*_START), contiguous
-     phases deduped. DRD_* is blockstun while parrying, DPA_[HML] is
-     the Just Parry success phase — neither is a new parry. */
+  /*Parry activations only; DRD=parry blockstun, DPA_[HML]=PP success.*/
   function parrySegsOf(r, side) {
-    const out = [];
+    const out = []; let prevSeg = null;
     for (const g of actionSegments(r, side)) {
-      if (!/^DPA_.*_START$/.test(g.name)) continue;
-      const prev = out[out.length - 1];
-      if (prev && prev.round === g.round && g.frame <= prev.end + 2) { prev.end = Math.max(prev.end, g.end); continue; }
-      out.push({ ...g });
+      /*Immediate contact can skip *_START, entering DPA_[HML] directly: still an activation.*/
+      const direct = /^DPA_[HML]$/.test(g.name) && !(prevSeg && /^DPA_/.test(prevSeg.name) && g.frame <= prevSeg.end + 2);
+      if (/^DPA_.*_START$/.test(g.name) || direct) {
+        const prev = out[out.length - 1];
+        if (prev && prev.round === g.round && g.frame <= prev.end + 2) prev.end = Math.max(prev.end, g.end);
+        else out.push({ ...g });
+      }
+      prevSeg = g;
     }
     return out;
   }
   function justParrySegsOf(r, side) {
     const segs = mergedActionSegments(r, side);
-    return segs.filter((g, i) => isJustParrySeg(segs, i));
+    return segs.filter((g, i) => isJustParrySeg(segs, i, r, side));
   }
-  /* Throw attempts are the NGS start variants (NGS, NGS_4, NGS_2,
-     NGS_MexicanTyphoon, ...). NGA_* is the landed/victim phase on
-     both sides, never a separate attempt. */
+  /*Throw attempts are the NGS start variants (NGS, NGS_4, NGS_2, NGS_MexicanTyphoon, ...). NGA_* is the landed/victim phase on both sides, never a separate attempt.*/
   function throwSegsOf(r, side) {
     return actionSegments(r, side)
       .filter(g => /^NGS(_|$)/.test(g.name));
   }
   function throwLanded(r, side, g) {
     const v = side ? 'p1' : 'p2';
-    const seq = r.sequences.find(q => q.side === side && q.round === g.round && q.isThrow &&
-      q.frame >= g.frame - 5 && q.frame <= g.end + 120);
-    if (seq) return seq;
-    const landed = actionSegments(r, side).some(x => /^NGA(_|$)/.test(x.name) &&
-      x.round === g.round && x.frame >= g.frame && x.frame <= g.end + 30);
-    if (!landed) return null;
-    /* NGA also appears on a teched throw (victim NGD escape);
-       that is not a landed throw and a later unrelated HP drop
-       must not be attributed to it. */
-    const escaped = actionSegments(r, 1 - side).some(x => /^NGD_[467]$/.test(x.name) &&
-      x.round === g.round && x.frame >= g.frame && x.frame <= g.end + 30);
+    /*Escape is victim NGE / attacker NGF. NGD_* is the victim phase of a landed throw (proof R1 f2476 NGD_4 + attacker NGA_4, HP drop f2537) — never an escape. A tech wins over any later sequence in the wide damage window.*/
+    const escaped = actionSegments(r, 1 - side).some(x => /^NGE(_|$)/.test(x.name) &&
+      x.round === g.round && x.frame >= g.frame && x.frame <= g.end + 30)
+      || actionSegments(r, side).some(x => /^NGF(_|$)/.test(x.name) &&
+        x.round === g.round && x.frame >= g.frame && x.frame <= g.end + 30);
     if (escaped) return null;
+    const landedSeg = actionSegments(r, side).find(x => /^NGA(_|$)/.test(x.name) &&
+      x.round === g.round && x.frame >= g.frame && x.frame <= g.end + 30);
+    const seq = r.sequences.find(q => q.side === side && q.round === g.round && q.isThrow &&
+      q.frame >= g.frame - 5 && q.frame <= g.end + 120 &&
+      (!landedSeg || (q.frame >= landedSeg.frame - 5 && q.frame <= landedSeg.end + 30)));
+    if (seq) return seq;
+    if (!landedSeg) return null;
     for (let f = g.frame; f <= Math.min(r.rows.length - 1, g.end + 120); f++)
       if (r.rows[f].round + 1 === g.round && r.rows[f][v].hp < r.rows[g.frame][v].hp)
         return { frame: f, damage: r.rows[g.frame][v].hp - r.rows[f][v].hp };
     return null;
   }
-  /* DI attempts are every merged ATK_CTA segment in the fight,
-     including DI into blockstun/hitstun (attempts derivation used to
-     drop those, undercounting the universe). */
+  /*DI attempts are every merged ATK_CTA segment in the fight, including DI into blockstun/hitstun (attempts derivation used to drop those, undercounting the universe).*/
   function diSegsOf(r, side) {
     return mergedActionSegments(r, side)
       .filter(g => g.name === 'ATK_CTA' && r.rounds.some(rd => rd.n === g.round &&
@@ -672,9 +641,7 @@
       .some(row => (row[v].blockstun || 0) > 0);
     return { outcome: blocked ? 'block' : 'whiff', seq: null, damage: 0 };
   }
-  /* Cancel Rush = rush out of an attack segment; Drive Rush = raw or
-     out of Drive Parry. One classifier for stats and event bands
-     (the old stats version guessed from opponent stun). */
+  /*Cancel Rush = rush out of an attack segment; Drive Rush = raw or out of Drive Parry. One classifier for stats and event bands (the old stats version guessed from opponent stun).*/
   function rushKindOf(r, side, g, segs) {
     const list = segs || actionSegments(r, side);
     const i = list.findIndex(x => x.frame === g.frame && x.name === g.name);
@@ -688,27 +655,23 @@
     return segs.filter(g => /ATK_CTA_RUSH|ATK_CTA_DASH/.test(g.name))
       .map(g => ({ ...g, kind: rushKindOf(r, side, g, segs) }));
   }
-  /* Clock weight of one frame in seconds: play-clock elapsed, so
-     cinematic/hitstop freeze frames (clock held) weigh ~0. */
+  /*Clock weight of one frame in seconds: play-clock elapsed, so cinematic/hitstop freeze frames (clock held) weigh ~0.*/
   function clockWeight(r, f) {
     if (f <= 0 || f >= r.rows.length) return 0;
     return Math.max(0, (r.clock?.[f - 1] ?? 0) - (r.clock?.[f] ?? 0));
   }
-  /* Gauge-at-max waste weight: play_timer interpolation without the
-     cinematic freeze hold (see wasteClock in parseReplay). */
+  /*Gauge-at-max waste weight: play_timer interpolation without the cinematic freeze hold (see wasteClock in parseReplay).*/
   function gaugeWeight(r, f) {
     if (f <= 0 || f >= r.rows.length) return 0;
     const c = r.wasteClock || r.clock;
     return Math.max(0, (c?.[f - 1] ?? 0) - (c?.[f] ?? 0));
   }
-  /* Opponent forward-jump episodes: BAS_JUMP_F_START (incl. Hi_JUMP)
-     until landing / leaving the air / round end. Anti-air success
-     is a grounded sequence hit inside the episode, once per episode. */
+  /*Opponent forward-jump episodes until landing/round end; AA success once per episode.*/
   function jumpEpisodesOf(r, side) {
     const k = side ? 'p2' : 'p1', out = [];
     const segs = actionSegments(r, side);
     for (const g of segs) {
-      if (!/^BAS_JUMP_F_START$/.test(g.name)) continue; /* Hi Jump cancels are not jump-ins */
+      if (!/^BAS_JUMP_F_START$/.test(g.name)) continue; /*Hi Jump cancels are not jump-ins*/
       const rd = r.rounds.find(x => x.n === g.round);
       if (!rd || g.frame < rd.fightStart || g.frame > rd.trigger) continue;
       let end = Math.min(rd.trigger, g.frame + 90);
@@ -720,11 +683,7 @@
     }
     return out;
   }
-  /* Invincible reversal: per-character DP motion table (not a name
-     regex — Bison Head Press, Blanka Thunder etc. are not DPs).
-     OD-gated where the invincibility is OD-only: a >=1.5-bar Drive
-     drop at the attempt, or a known OD action id (Juri OD
-     Tensenrin id 990; the 988-start H version does not count). */
+  /*Invincible reversal: per-character DP table. OD-gated where invincibility is OD-only.*/
   const DP_TABLE = {
     'Ryu': [/^SPA_SYORYU_START$/], 'Ken': [/^SPA_SYORYU_START$/],
     'Akuma': [/^SPA_SYORYU(_H)?_START$/], 'Luke': [/^SPA_(SYORYU_START|RisingUpper)/],
@@ -746,8 +705,7 @@
     const segs = actionSegments(r, side);
     segs.forEach((g, i) => {
       if (!re.test(g.name)) return;
-      /* continuation phase of the same attempt (e.g. Tensenrin
-         988-start -> 990) is not a new attempt */
+      /*continuation phase of the same attempt (e.g. Tensenrin 988-start -> 990) is not a new attempt*/
       const prevSeg = segs[i - 1];
       if (prevSeg && prevSeg.name === g.name && g.frame <= prevSeg.end + 2) return;
       const rd = r.rounds.find(x => x.n === g.round);
@@ -768,12 +726,7 @@
     return out;
   }
 
-  /* Modern input method for a special attempt: SP bit (32) rising
-     within 12f before the special starts = short command, L/M/H
-     (16/128/256) rising = usual command. Both rising (OD Auto+SP,
-     SA-style H+SP, buffered overlap), neither (buffered/held), and
-     charge / follow-up / phase segments are unknown rather than
-     guessed. Normals, throws and DI have no short/usual form. */
+  /*Short vs usual Modern input classification.*/
   function inputMethodOf(r, side, seg) {
     if (r.players[side].commandType !== 1) return null;
     const n = seg.name || '';
@@ -783,7 +736,7 @@
     const me = side ? 'p2' : 'p1';
     let sp = false, btn = false;
     for (let f = Math.max(1, seg.frame - 12); f <= Math.min(r.rows.length - 1, seg.frame + 1); f++) {
-      if (r.rows[f].round !== seg.round) continue;
+      if (r.rows[f].round !== seg.round - 1) continue; /*row round 0-based, seg round 1-based*/
       const bits = (r.rows[f][me].btn_raw || 0) & ~(r.rows[f - 1][me].btn_raw || 0);
       if (bits & 32) sp = true;
       if (bits & (16 | 128 | 256)) btn = true;
@@ -795,16 +748,32 @@
     const out = [];
     for (const side of [0, 1]) {
       const vic = side ? 'p1' : 'p2', me = side ? 'p2' : 'p1'; let last = null; const claimedSeq = new Set();
-      const allSegs = mergedActionSegments(r, side).map(g => ({ ...g, display: rpDisplayName(g.name) }));
-      const segAt = f => { let at = null; for (const g of allSegs) { if (g.frame > f) break; at = g; } return at; };
-      for (const seg of allSegs) {
+      /*display: motion notation, corrected by action-ID join for command normals.*/
+      const allSegs = mergedActionSegments(r, side).map(g => {
+        const disp = rpDisplayName(g.name);
+        const cn = /^[1-9](LP|MP|HP|LK|MK|HK)$/.test(disp || '')
+          ? commandNormalToken(r, side, r.rows[g.frame][me].action_id) : null;
+        return { ...g, display: cn || disp };
+      });
+      /*Charge/hold parent + release are one attempt (Akuma GOHADO Full/OD -> Half, Arjun 623P hold -> SP_Attack, Ed SP5 hold -> 5HP): parent alone is not a whiff.*/
+      const segs2 = [];
+      for (let i = 0; i < allSegs.length; i++) {
+        const g = allSegs[i], n = allSegs[i + 1], ch = r.players[side].name;
+        const pair = n && n.frame - g.end <= 2 && ((/^SPA_GOHADO_(Full|OD)$/.test(g.name) && n.name === 'SPA_GOHADO_Half')
+          || (ch === 'Arjun' && /^SPA_623P_[LMH]$/.test(g.name) && n.name === 'SPA_623P_SP_Attack')
+          || (ch === 'Ed' && g.name === 'SPA_SP5_START' && n.name === 'ATK_5HP'));
+        if (pair) { segs2.push({ ...n, frame: g.frame, display: /_OD$/.test(g.name) ? g.display : n.display }); i++; }
+        else segs2.push(g);
+      }
+      const segAt = f => { let at = null; for (const g of segs2) { if (g.frame > f) break; at = g; } return at; };
+      for (const seg of segs2) {
         const disp = seg.display;
-        if (!disp || ['Drive Rush', 'Drive Parry', 'Just Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(disp)) continue;
+        if (!disp || ['Drive Rush', 'Drive Parry', 'Perfect Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(disp)) continue;
         const isThrowSeg = /^NGS(_|$)/.test(seg.name), isDI = seg.name === 'ATK_CTA';
-        if (/^NGA(_|$)/.test(seg.name)) continue; /* landed/victim phase */
+        if (/^NGA(_|$)/.test(seg.name)) continue; /*landed/victim phase*/
         if (!ATK_RE.test(seg.name) && !isThrowSeg) continue;
         if (NON_ATK_RE.test(seg.name) && !isThrowSeg) continue;
-        if (!isThrowSeg && !isDI && isMoveOnlySeg(r, side, seg)) continue; /* movement/utility: no attack box, never a whiff */
+        if (!isThrowSeg && !isDI && isMoveOnlySeg(r, side, seg)) continue; /*movement/utility: no attack box, never a whiff*/
         if (/ATK_CTA_RUSH|ATK_CTA_DASH|^DPA|^DRD/.test(seg.name)) continue;
         if (/^(SAA|CAA|SA[123]_)/.test(seg.name)) continue;
         const rd = r.rounds.find(x => seg.frame >= x.fightStart && seg.frame <= x.trigger); if (!rd) continue;
@@ -815,13 +784,9 @@
         const belongsHere = f => {
           const a2 = segAt(f);
           return !(a2 && a2.frame > seg.frame && a2.display && a2.display !== disp &&
-            !['Drive Rush', 'Drive Parry', 'Just Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(a2.display));
+            !['Drive Rush', 'Drive Parry', 'Perfect Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(a2.display));
         };
-        /* Outcome windows aligned with sideStats: throws land up to
-           end+120, DI connects up to end+45, other attempts end+45.
-           A sequence is claimed by exactly one attempt (the first
-           whose window contains it); later attempts over the same
-           sequence do not duplicate its damage in Usage. */
+        /*Outcome windows aligned with sideStats; a sequence is claimed by exactly one attempt.*/
         let seq = isThrowSeg ? throwLanded(r, side, seg)
           : isDI ? diOutcomeOf(r, side, seg).seq
             : r.sequences.find(x => x.side === side && x.round === seg.round && x.frame >= seg.frame - 5 && x.frame <= seg.end + 45 && belongsHere(x.frame));
@@ -843,13 +808,23 @@
         };
         out.push(att); last = { name: disp, end: seg.end };
       }
-    } return out.sort((a, b) => a.frame - b.frame);
+    }
+    /*Projectile originator inherits extension hit/block outcome; damage stays with extension.*/
+    out.sort((a, b) => a.frame - b.frame);
+    for (let i = 0; i < out.length - 1; i++) {
+      const a = out[i], b = out[i + 1];
+      if (a.outcome !== 'whiff' || b.outcome === 'whiff' || a.side !== b.side || a.round !== b.round || b.frame - a.end > 3) continue;
+      const ch = r.players[a.side].name;
+      if ((ch === 'Arjun' && a.name === 'SPA_236K' && /^SPA_236K_(LP|MP|HP)$/.test(b.name))
+        || (ch === 'Ed' && a.name === 'SPA_PsychoSpark' && b.name === 'SPA_PsychoShoot')
+        || (ch === 'JP' && a.name === 'SPA_SP2_START' && b.name === 'SPA_SP1')) { a.outcome = b.outcome; a.seqFrame = b.seqFrame; }
+    }
+    return out;
   }
   function deriveEvents(r) {
     const out = [...r.keyMoments.filter(m => !m.end).map(m => ({ ...m, kind: m.label }))];
     for (const side of [0, 1]) {
-      /* Drive Parry bands: one per activation segment (contiguous
-         DPA phases deduped), never per DRD blockstun segment. */
+      /*Drive Parry bands: one per activation segment (contiguous DPA phases deduped), never per DRD blockstun segment.*/
       for (const g of parrySegsOf(r, side))
         out.push({ frame: g.frame, round: g.round, side, tag: 'Drive Parry', label: 'Drive Parry', kind: 'Drive Parry' });
       for (const g of rushSegsOf(r, side))
@@ -882,16 +857,19 @@
   };
   const replay = () => state.library.get(state.selectedId) || null;
 
-  /* ---------- import ---------- */
+  /*---------- import ----------*/
+  /*Folder handles keyed by relative path.*/
   async function importFiles(fileList, handles, opts = {}) {
-    const files = [...fileList].filter(f => /\.json$/i.test(f.name));
-    if (!files.length) return toast('No .json files in that selection.');
+    const entries = [...fileList]
+      .map(item => item?.file ? item : { file: item, relPath: item.webkitRelativePath || item.name })
+      .filter(({ file }) => (opts.replayOnly ? /^replay_.*\.json$/i : /\.json$/i).test(file.name));
+    if (!entries.length) return toast(opts.replayOnly ? 'No replay_*.json files in that selection.' : 'No .json files in that selection.');
     let added = 0, merged = 0; const errors = []; let firstImported = null;
-    for (const file of files) {
+    for (const { file, relPath } of entries) {
       try {
         const data = JSON.parse(await file.text());
         const parsed = parseReplay(data, file.name);
-        parsed._fileHandle = handles?.get(file.name) || null;
+        parsed._fileHandle = handles?.get(relPath) || null;
         const existing = state.library.get(parsed.id);
         if (existing && existing.isSample) {
           // Real replay replacing the SAMPLE entry: never inherit the
@@ -954,9 +932,7 @@
     if (!state.sampleTrashed) loadSampleReplay();
   }
 
-  /* SAMPLE edits persist in localStorage under sample-specific keys
-     (its replay_id matches the real proof replay, so id-keyed storage
-     would leak sample comments into that replay if imported). */
+  /*SAMPLE edits persist in localStorage under sample-specific keys (its replay_id matches the real proof replay, so id-keyed storage would leak sample comments into that replay if imported).*/
   const commentsKey = r => r.isSample ? 'lm-replay-sample-comments' : 'lm-replay-comments-' + r.id;
   const reviewKey = r => r.isSample ? 'lm-replay-sample-review' : 'lm-replay-review-' + r.id;
   function saveFavorites() {
@@ -971,10 +947,7 @@
   }
 
   $('btn-load').onclick = () => $('file-input').click();
-  /* Remembered replay folder (File System Access): handle in IndexedDB,
-     scan replay_*.json, and write annotations/favorite/review back into
-     the replay file itself (one-file user/coach flow). Falls back to the
-     webkitdirectory input where the API is unavailable. */
+  /*Remembered folder: IndexedDB handle, scan replay_*.json, write annotations back into the file. webkitdirectory fallback.*/
   const idbKV = (mode, fn) => new Promise((res, rej) => {
     const rq = indexedDB.open('lm-replay', 1);
     rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
@@ -985,16 +958,20 @@
     rq.onerror = () => rej(rq.error);
   });
   async function scanFolder(dir, opts = {}) {
-    const files = [], handles = new Map();
-    const walk = async d => {
+    const entries = [], handles = new Map(); // relPath from folder root -> file handle
+    const walk = async (d, prefix = '') => {
       for await (const e of d.values()) {
-        if (e.kind === 'directory') await walk(e);
-        else if (e.kind === 'file' && /\.json$/i.test(e.name)) { handles.set(e.name, e); files.push(await e.getFile()); }
+        const relPath = prefix ? `${prefix}/${e.name}` : e.name;
+        if (e.kind === 'directory') await walk(e, relPath);
+        else if (e.kind === 'file' && /^replay_.*\.json$/i.test(e.name)) {
+          handles.set(relPath, e);
+          entries.push({ file: await e.getFile(), relPath });
+        }
       }
     };
     await walk(dir);
-    if (!files.length) { if (!opts.restored) toast('No .json captures in that folder.'); return false; }
-    await importFiles(files, handles, opts);
+    if (!entries.length) { if (!opts.restored) toast('No replay_*.json captures in that folder.'); return false; }
+    await importFiles(entries, handles, opts);
     return true;
   }
   $('btn-load-folder').onclick = async () => {
@@ -1018,11 +995,7 @@
       return true;
     } catch { return false; }
   }
-  /* Auto-restore on page load: silent access is only allowed when
-     permission is already granted; requestPermission needs a user
-     gesture, so on 'prompt' point at the Reload button (which calls
-     rescanRememberedFolder) instead of failing silently. Selection
-     stays on SAMPLE until the user picks a replay. */
+  /*Auto-restore: silent only when permission already granted.*/
   async function autoScanRememberedFolder() {
     try {
       const dir = await idbKV('readonly', st => st.get('folder'));
@@ -1035,10 +1008,17 @@
       }
       await scanFolder(dir, { keepSelection: true, restored: true, folderName: dir.name, restoreSelectedId: state.restoreSelectedId });
       state.restorePending = false;
-    } catch { state.restorePending = false; /* remembered folder unavailable; manual load still works */ }
+    } catch { state.restorePending = false; /*remembered folder unavailable; manual load still works*/ }
   }
-  async function persistReplay(r) {
-    if (!r) return;
+  const persistQueues = new WeakMap();
+  function persistReplay(r) {
+    if (!r) return Promise.resolve();
+    const run = () => persistReplayNow(r);
+    const q = (persistQueues.get(r) || Promise.resolve()).then(run, run);
+    persistQueues.set(r, q);
+    return q;
+  }
+  async function persistReplayNow(r) {
     try {
       localStorage.setItem(commentsKey(r), JSON.stringify(r.annotations));
       if (r.review) localStorage.setItem(reviewKey(r), JSON.stringify(r.review));
@@ -1055,7 +1035,7 @@
     } catch (e) { toast('Write-back failed: ' + e.message, 6000); }
   }
   $('file-input').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
-  $('folder-input').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+  $('folder-input').onchange = e => { importFiles(e.target.files, null, { replayOnly: true }); e.target.value = ''; };
   $('btn-reload').onclick = async () => {
     const btn = $('btn-reload'); btn.classList.add('spin');
     try { if (await rescanRememberedFolder()) return; renderLibrary(); if (replay()) renderAll(); }
@@ -1074,15 +1054,15 @@
     importFiles(e.dataTransfer.files);
   });
 
-  /* ---------- library ---------- */
+  /*---------- library ----------*/
   function isObsolete(r) {
     const m = ($('footerGameVersionText')?.textContent || '').match(/(\d{4})\.(\d{2})\.(\d{2})/);
     if (!m || !r.uploadedAt) return false;
-    return r.uploadedAt < new Date(+m[1], +m[2] - 1, +m[3]);
+    const verDate = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (verDate > new Date()) return false; /*version prepared ahead of time: not yet effective, badge nothing*/
+    return r.uploadedAt < verDate;
   }
-  /* Library advance filter: combo-page pattern (checkbox control-groups
-     + ranges in a modal), separate replay-side logic. Within a group OR,
-     across groups AND. Session-only; Clear resets. */
+  /*Library advance filter: combo-page pattern (checkbox control-groups + ranges in a modal), separate replay-side logic. Within a group OR, across groups AND. Session-only; Clear resets.*/
   const libFilterState = {
     p1Char: new Set(), p2Char: new Set(), p1Rank: new Set(), p2Rank: new Set(),
     p1Control: new Set(), p2Control: new Set(),
@@ -1293,7 +1273,7 @@
 
   const ICON = 'assets/images/icons/';
   const isLightTheme = () => document.body.getAttribute('data-theme') === 'light';
-  /* Universal header: theme toggle persisted like index (lm_site_theme). */
+  /*Universal header: theme toggle persisted like index (lm_site_theme).*/
   (function () {
     const t = document.getElementById('themeToggle'); if (!t) return;
     const apply = (light, persist) => {
@@ -1304,7 +1284,7 @@
     try { const v = localStorage.getItem('lm_site_theme'); if (v === 'light') light = true; else if (v === 'dark') light = false; } catch (e) { }
     apply(light, false); t.addEventListener('change', e => { apply(e.target.checked, true); if (typeof renderAll === 'function') renderAll(); });
   })();
-  /* Language toggle: JP/EN persisted like index; swaps Just/Perfect Parry icon. */
+  /*JP/EN toggle; swaps PP/JP icon.*/
   (function () {
     const btns = document.querySelectorAll('.lang-btn[data-lang]'); if (!btns.length) return;
     const apply = lang => { document.body.setAttribute('data-lang', lang); btns.forEach(b => b.classList.toggle('active', b.dataset.lang === lang)); };
@@ -1316,10 +1296,7 @@
     }));
   })();
 
-  /* ---------- Lab Monster frame-data join (combo_calc_index.json) ----------
-     characters[slug][mode][notationToken] = [entries]; entry carries
-     mmdk_action_id + startup/active/recovery text. Join by character+mode+
-     action_id gives frame-meter split and notation icons (623H etc.). */
+  /*Frame-data join (combo_calc_index.json): characters[slug][mode][token]=[entries] with mmdk_action_id.*/
   let frameIndex = null, frameIndexPromise = null;
   function charSlug(name) {
     const m = { 'Chun-Li': 'chunli', 'C. Viper': 'cviper', 'E. Honda': 'ehonda', 'Akuma': 'gouki_akuma', 'M. Bison': 'vega_mbison', 'Dee Jay': 'deejay', 'A.K.I.': 'aki', 'Yasmine': 'yasmin' };
@@ -1331,16 +1308,42 @@
     for (const m of t.matchAll(/(\d+)\s*[-~]\s*(\d+)/g)) { total += Math.max(0, Number(m[2]) - Number(m[1]) + 1); found = true; }
     if (found) return total; const n = parseFrameNum(t); return n || null;
   }
+  async function fetchFrameIndexData() {
+    try {
+      const r = await fetch('assets/data/combo_calc_index.json');
+      if (r.ok) return await r.json();
+    } catch { /*file:// - fall through to offline bundle*/ }
+    try {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'assets/js/offline_data_bundle.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      let bundle = window.OFFLINE_DATA_BUNDLE;
+      if (!bundle && typeof window.OFFLINE_DATA_BUNDLE_GZ === 'string') {
+        const binary = atob(window.OFFLINE_DATA_BUNDLE_GZ);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        let text;
+        if (typeof DecompressionStream !== 'undefined') {
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          text = await new Response(stream).text();
+        } else if (window.pako) {
+          text = window.pako.ungzip(bytes, { to: 'string' });
+        }
+        if (text) bundle = JSON.parse(text);
+      }
+      const raw = bundle && bundle['assets/data/combo_calc_index.json'];
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
   function loadFrameIndex() {
     if (frameIndexPromise) return frameIndexPromise;
-    frameIndexPromise = fetch('assets/data/combo_calc_index.json').then(r => r.ok ? r.json() : null).then(data => {
+    frameIndexPromise = fetchFrameIndexData().then(data => {
       if (!data || !data.characters) return null;
-      const byAction = new Map(), proj = new Map(), byName = new Map(), byToken = new Map(), canonTok = new Map(), spOnlyTok = new Map();
-      /* Canonical Modern notation = usual command (236H), never the
-         short-command SP form (SP / 6SP / 2AUTOSP), even when the
-         player actually pressed SP — the input rail keeps the true
-         press. Short tokens bear AUTO or SP; AUTO L/M/H assist
-         tokens are likewise not usual notation. */
+      const byAction = new Map(), proj = new Map(), byName = new Map(), byToken = new Map(), byMoveName = new Map(), canonTok = new Map(), spOnlyTok = new Map();
+      /*Canonical Modern notation = usual command (236H), never short SP form; rail keeps true press.*/
       const isShortTok = t => /SP|AUTO/.test(String(t || '').toUpperCase());
       const modernizeTok = t => String(t || '').toUpperCase()
         .replace(/LP|MP|HP|LK|MK|HK/g, m => m[0])
@@ -1355,35 +1358,29 @@
               if (!e) continue;
               const hits = Array.isArray(e.mmdk_hits) ? e.mmdk_hits.filter(h => h && h.start_frame != null) : [];
               const rec = {
-                slug, token, mode, actionId: e.mmdk_action_id, entry: e, spOnly: !!e.modern_sp_only, startup: parseFrameNum(e.startup), active: parseActiveFrames(e.active),
+                slug, token, mode, actionId: e.mmdk_action_id, entry: e, variantKind: e.variant_kind || '', spOnly: !!e.modern_sp_only, startup: parseFrameNum(e.startup), active: parseActiveFrames(e.active),
                 recovery: parseFrameNum(e.recovery), name: e.move_name_en || e.move_name || e.mmdk_action_name || '', nameEn: e.move_name_en || '', nameJp: e.move_name_jp || e.move_name || '',
                 hitStart: hits.length ? Math.min(...hits.map(h => h.start_frame)) : null,
                 hitEnd: hits.length ? Math.max(...hits.map(h => h.end_frame)) : null, attribute: String(e.attribute || '').replace(/<[^>]*>/g, '')
               };
-              /* Frame-data quality first, then usual-command token
-                 over short SP token for the same action. */
+              /*Frame-data quality first, then usual-command token over short SP token for the same action.*/
               const rank = r2 => [(r2.startup || r2.hitStart != null) ? 1 : 0, isShortTok(r2.token) ? 0 : 1];
               const better = (old) => { if (!old) return true; const a = rank(rec), b = rank(old); return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]); };
               if (e.mmdk_action_id != null) {
-                const key = `${slug}|${mode}|${e.mmdk_action_id}`, fb = `${slug}|${e.mmdk_action_id}`;
-                if (better(byAction.get(key))) byAction.set(key, rec);
-                if (better(byAction.get(fb))) byAction.set(fb, rec);
-                /* Canonical display token, tracked separately so a
-                   frame-rich short row can keep its data while the
-                   notation comes from the usual row. Some Modern
-                   specials have no usual token in the modern map
-                   (Ryu Sokutou 1SP, Ed Psycho Spark SP): their usual
-                   form is the classic token for the same action
-                   (236LK -> 236L, 236P -> 236ANY). */
+                const fb = `${slug}|${e.mmdk_action_id}`;
+                /*Index every linked id (mmdk_action_ids): phase ids join exactly, not via alias stripping.*/
+                const allIds = Array.isArray(e.mmdk_action_ids) && e.mmdk_action_ids.length ? e.mmdk_action_ids : [e.mmdk_action_id];
+                for (const aid of allIds) {
+                  if (aid == null) continue;
+                  const key = `${slug}|${mode}|${aid}`, fb2 = `${slug}|${aid}`;
+                  if (better(byAction.get(key))) byAction.set(key, rec);
+                  if (better(byAction.get(fb2))) byAction.set(fb2, rec);
+                }
+                /*Canonical token tracked separately: usual-command notation even if frame-rich short row keeps data.*/
                 const cr = (isShortTok(token) ? 0 : 2) + (mode === 'modern' ? 1 : 0);
                 const co = canonTok.get(fb);
                 if (!co || cr > co.rank) canonTok.set(fb, { token, mode, rank: cr });
-                /* SP-only Modern moves (exporter modern_sp_only, from
-                   frame-table icons: Ed Psycho Spark, Ingrid Sun Shot,
-                   Ryu M Tatsu...) have NO usual command: canonical is
-                   the direction+SP short form, never a Classic-derived
-                   invented motion+ANY (236ANY). Track their Modern
-                   short token separately; it wins below. */
+                /*SP-only Modern moves have no usual command: canonical is direction+SP, never invented motion+ANY.*/
                 if (e.modern_sp_only && mode === 'modern' && isShortTok(token)) {
                   const so = spOnlyTok.get(fb);
                   if (!so || String(token).length < String(so).length) spOnlyTok.set(fb, token);
@@ -1393,18 +1390,30 @@
               const score = r2 => ['startup', 'active', 'recovery', 'on_block', 'on_hit', 'damage', 'mmdk_damage_sum'].filter(k => /\d/.test(String(r2.entry[k] ?? '')) || r2.entry[k] != null && (k === 'damage' || k === 'mmdk_damage_sum')).length;
               if (!byToken.get(tk) || score(rec) > score(byToken.get(tk))) byToken.set(tk, rec);
               if (!byToken.get(tfb) || score(rec) > score(byToken.get(tfb))) byToken.set(tfb, rec);
+              if (/^[0-9\[]/.test(token) && !/^(P|K|ANY|AUTO|[1-9])$/i.test(token)) for (const mn of [rec.nameEn, rec.nameJp]) {
+                if (!mn) continue; const mk = `${slug}|${mode}|${mn.toLowerCase()}`; let arr = byMoveName.get(mk); if (!arr) byMoveName.set(mk, arr = []);
+                if (!arr.some(x => x.token === token)) arr.push(rec);
+              }
               const baseName = String(e.mmdk_action_name || '').replace(/\(\d+\)$/, '');
               if (baseName) {
-                /* Phase aliases: capture phases (SPA_SP1_NGA grab,
-                   SPA_SP0_H_OD, *_START/_TURNEND) join the linked row
-                   instead of leaking prettified raw names (Sp1 Nga).
-                   Exporter emits mmdk_action_aliases; generated here
-                   too so older indexes join the same way. */
-                const aliasOf = n => [n, n.replace(/_(NGA|NGD)(_|$)/, '_NGS$2'),
-                  n.replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|OUT|IN|BOM|ATE|GUARD|MISS|WTM|DAGEKI|MOVE|AIR|Faint|Tama|Idle|Parry|turn)(_.*)?$/i, ''),
-                  n.replace(/_(NGA|NGD)(_|$)/, '_NGS$2').replace(/_(START|END|HIT|LAND|Loop|TURNEND)(_.*)?$/i, '')];
+                /*Phase aliases join the linked row instead of leaking prettified raw names; exporter + generated.*/
+                /*Capture phases may drop ATK_/strength: every intermediate strip form, with/without ATK_.*/
+                const aliasOf = n => {
+                  const out = new Set();
+                  for (const seed of [n, n.replace(/_(NGA|NGD)(_|$)/, '_NGS$2')]) {
+                    let cur = seed;
+                    while (cur) {
+                      out.add(cur); out.add(cur.replace(/^ATK_/, ''));
+                      let nxt = cur.replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|OUT|IN|BOM|ATE|GUARD|MISS|WTM|DAGEKI|MOVE|AIR|Faint|Tama|Idle|Parry|turn|FALL|EX|OD)(_.*)?$/i, '');
+                      if (nxt === cur) nxt = cur.replace(/_(L|M|H)$/, '');
+                      if (nxt === cur) break;
+                      cur = nxt;
+                    }
+                  }
+                  return [...out];
+                };
                 const aliases = new Set([...aliasOf(baseName),
-                  ...(Array.isArray(e.mmdk_action_aliases) ? e.mmdk_action_aliases.flatMap(aliasOf) : [])]);
+                ...(Array.isArray(e.mmdk_action_aliases) ? e.mmdk_action_aliases.flatMap(aliasOf) : [])]);
                 for (const an of aliases) {
                   if (!an) continue;
                   const nk = `${slug}|${mode}|${an}`, nfb = `${slug}|${an}`;
@@ -1412,7 +1421,7 @@
                   if (better(byName.get(nfb))) byName.set(nfb, rec);
                 }
               }
-              if (e.mmdk_projectile_action_id != null) { if (!proj.has(slug)) proj.set(slug, new Set()); proj.get(slug).add(Number(e.mmdk_projectile_action_id)); }
+              if (e.mmdk_projectile_action_id != null) { const pk = `${slug}|${mode}|${e.mmdk_projectile_action_id}`, pf = `${slug}|${e.mmdk_projectile_action_id}`; if (better(proj.get(pk))) proj.set(pk, rec); if (better(proj.get(pf))) proj.set(pf, rec); }
             }
           }
         }
@@ -1424,9 +1433,8 @@
         const c = canonTok.get(`${rec.slug}|${rec.actionId}`);
         if (c && !isShortTok(c.token)) rec.token = c.mode === 'modern' ? c.token : modernizeTok(c.token);
       }
-      frameIndex = { byAction, proj, byName, byToken };
-      /* Attempts depend on frame data (active-frame movement
-         exclusion); re-derive now that the index is in. */
+      frameIndex = { byAction, proj, byName, byToken, byMoveName };
+      /*Attempts depend on frame data (active-frame movement exclusion); re-derive now that the index is in.*/
       for (const rp of state.library.values()) if (rp.sequences) rp.attempts = deriveAttempts(rp);
       if (replay()) renderAll();
       return frameIndex;
@@ -1436,15 +1444,25 @@
   function frameRec(r, side, actionId) {
     if (!frameIndex) return null;
     const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
-    return frameIndex.byAction.get(`${slug}|${mode}|${actionId}`) || frameIndex.byAction.get(`${slug}|${actionId}`) || null;
+    const rec = frameIndex.byAction.get(`${slug}|${mode}|${actionId}`) || frameIndex.byAction.get(`${slug}|${actionId}`) || null;
+    /*Ken Jinrai-cancel SA3 (1221-1223): 2f startup, not normal 7f; segment-id override, no-op if variant_kind row already 2f.*/
+    return rec && slug === 'ken' && actionId > 1220 && actionId < 1224 ? { ...rec, startup: 2, entry: { ...rec.entry, startup: '2' } } : rec;
+  }
+  /*Command-normal ID token beats motion name.*/
+  function commandNormalToken(r, side, actionId) {
+    if (!frameIndex || actionId == null) return null;
+    const slug = charSlug(r.players[side].name);
+    const rec = frameIndex.byAction.get(`${slug}|classic|${actionId}`) || frameRec(r, side, actionId);
+    const tok = rec ? String(rec.token || '').toUpperCase() : '';
+    return /^[1-9](LP|MP|HP|LK|MK|HK)$/.test(tok) ? tok : null;
   }
   function frameRecByName(r, side, name) {
     if (!frameIndex || !frameIndex.byName || !name) return null;
     const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
-    const variants = [name, name.replace(/_(NGA|NGD)(_|$)/, '_NGS$2')];
+    const variants = [name, name.replace(/_(NGA|NGD)(_|$)/, '_NGS$2'), name.replace(/^ATK_/, '')];
     let v = name.replace(/_(NGA|NGD)(_|$)/, '_NGS$2');
-    for (let i = 0; i < 4; i++) {
-      const w = v.replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|CR|EX|OD|AIR|GUARD|MISS|WTM|DAGEKI|ATK|MOVE|BOM|IN|OUT|Full|Half|Charge|Faint|Tama|Idle|Parry|turn|fake|MAX|F|B|R|L|M|H)$/i, '')
+    for (let i = 0; i < 6; i++) {
+      const w = v.replace(/^ATK_/, '').replace(/_(SP_Attack|Attack|Stock\d+|START|END|HIT|LAND|Landing|Loop|TURNEND|CR|EX|OD|AIR|GUARD|MISS|WTM|DAGEKI|ATK|MOVE|BOM|IN|OUT|Full|Half|Charge|Faint|Tama|Idle|Parry|turn|fake|MAX|FALL|F|B|R|L|M|H)$/i, '')
         .replace(/_Lv\d+$/i, '').replace(/_(L|M|H|LP|MP|HP|LK|MK|HK)$/, '').replace(/_\d+$/, '');
       if (w === v) break; v = w; variants.push(v);
     }
@@ -1454,9 +1472,7 @@
     }
     return null;
   }
-  /* Official move name in current language: frame-table join by
-     action ID, then by capture action name, else prettified name
-     localized via EN->JP pairs for the two characters in the replay. */
+  /*Official move name in current language: frame-table join by action ID, then by capture action name, else prettified name localized via EN->JP pairs for the two characters in the replay.*/
   const RAW_NAME_JP = { 'Rolling Attack': 'ローリングアタック', 'Vertical Rolling': 'バーチカルローリング', 'Aerial Rolling': 'エアリアルローリング', 'Tensenrin': '天穿輪', 'Saihasho': '歳破衝', 'Fuha Store': '風破ストック', 'Fuha release': '風破解放', 'Enhanced Fuha release': '強化風破解放', 'Thunder': 'エレクトリックサンダー', 'Rolling': 'ローリングアタック', 'Electric Thunder': 'エレクトリックサンダー', 'Blanka-chan Doll': 'ブランカちゃん人形', 'Blanka-chan Bomb': 'ブランカちゃん人形', 'Throw Escape': '投げ抜け', 'Guard': 'ガード', 'Gou Hadoken': '豪波動拳', 'Gou Hadoken (full charge)': '豪波動拳（フルチャージ）', 'Gou Hadoken (half charge)': '豪波動拳（ハーフチャージ）' };
   const movePairCache = new WeakMap();
   function moveNamePairs(r) {
@@ -1472,19 +1488,15 @@
     }
     movePairCache.set(r, m); return m;
   }
-  function locMoveName(name, r) {
+  function locMoveName(name, r, forceEn) {
     const n = String(name || '');
-    if (replayLang() !== 'jp' || !n) return n;
+    if (forceEn || replayLang() !== 'jp' || !n) return n;
     const od = n.match(/^OD (.+)$/);
     const pairs = moveNamePairs(r);
     const jp = (pairs && pairs.get(od ? od[1] : n)) || RAW_NAME_JP[od ? od[1] : n];
     return jp ? (od ? 'OD ' + jp : jp) : n;
   }
-  /* System moves are icon-only on every surface, but frame tables
-     name them per character (Drive Impact: Oni Goroshi /
-     ドライブインパクト（鬼殺し）, [ガード時]ドライブリバーサル（…）).
-     Canonicalize any such official name to its system token so
-     bottom/detail/combo/hit-label can never leak icon + name. */
+  /*System moves icon-only everywhere; canonicalize per-character frame-table names to system token.*/
   function systemTokenForName(name) {
     const s = String(name || '').trim().replace(/^\[[^\]]*\]\s*/, '');
     if (/^(Drive Impact|ドライブインパクト)(\s*[:：(（]|$)/.test(s)) return 'DI';
@@ -1495,10 +1507,7 @@
     if (/^(Drive Parry|ドライブパリィ)(\s*[:：(（]|$)/.test(s)) return 'DP';
     return null;
   }
-  /* Normal official names (立ち弱P（…） / Standing Light Punch) are
-     icons-only too: canonicalize to notation token. Command
-     normals keep unique names for grouping; surfaces icon them
-     via their segment token. */
+  /*Normal official names are icons-only too; command normals keep names for grouping.*/
   function normalTokenForName(name) {
     const s = String(name || '').trim();
     let m = s.match(/^(立ち|しゃがみ|ジャンプ|垂直ジャンプ|近|遠)(弱|中|強)([PK])(?:\s|[（(]|$)/);
@@ -1507,30 +1516,23 @@
     if (m) return (/crouch/i.test(m[1]) ? '2' : /jump/i.test(m[1]) ? 'JUMP' : '5') + m[2][0].toUpperCase() + (/punch/i.test(m[3]) ? 'P' : 'K');
     return null;
   }
-  function officialMoveName(r, side, actionId, rawName) {
+  function officialMoveName(r, side, actionId, rawName, forceEn) {
+    /*forceEn: AI export pack is English regardless of UI language; internal notation/names deliberately stay English there.*/
+    const jpUi = !forceEn && replayLang() === 'jp';
+    const enName = x => x && (x.nameEn || (!/[぀-ヿ一-鿿]/.test(x.name || '') ? x.name : ''));
     const rec = frameRec(r, side, actionId) || frameRecByName(r, side, rawName);
     const tokenLike = s => !s || /^(SA[123]|DI|DR|DP)$/.test(s) || /^[0-9[\]j.]+[A-Z+]*$/.test(s.trim()) || /^[0-9]?ANY(ANY)*$/i.test(s.trim()) || /^[LMH]?HOLD[23]?$/i.test(s.trim()) || /^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_/.test(s.trim());
-    /* Canonicalize truncated family names / reject raw state codes
-       leaking from index rows (Thunder, Rolling, Cta Rush, Drd Crh). */
+    /*Canonicalize truncated family names / reject raw state codes leaking from index rows (Thunder, Rolling, Cta Rush, Drd Crh).*/
     const canon = s => { s = String(s || '').trim(); if (/^(Drd|Crh|Cl|St|Std|Bas|Dmg|Grd|Dem)(\s|$)/i.test(s)) return ''; if (s === 'Thunder') return 'Electric Thunder'; if (s === 'Rolling') return 'Rolling Attack'; if (/^Cta (Rush|Dash)$/i.test(s)) return 'DR'; if (/^Cta$/i.test(s)) return 'DI'; return systemTokenForName(s) || normalTokenForName(s) || s; };
-    let official = canon(rec && (replayLang() === 'jp' ? (rec.nameJp || rec.nameEn || rec.name) : (rec.nameEn || rec.name)));
+    let official = canon(rec && (jpUi ? (rec.nameJp || rec.nameEn || rec.name) : enName(rec)));
     if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(official) || /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK))$/.test(official)) return official;
-    /* Join can land on a phase/token row whose name is notation
-       (214MK) or empty: try the token's best row, then prettified
-       capture name — specials must not revert to input icons. */
+    /*Phase/token row name may be notation/empty: try token row, then prettified capture name.*/
     if (tokenLike(official) && frameIndex) {
-      /* Token-variant join: capture tokens use P/K family buttons
-         (Ingrid SPA_22P) while frame tokens are 22Any (modern) /
-         22K (classic) — try Any/strength variants so the official
-         name （サンヴェール) wins over input+text fallback. Same for
-         22P-type specials generally. */
+      /*Token-variant join: capture P/K family vs frame Any/strength tokens; try variants.*/
       const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
       const embedded = String(rawName || '').match(/(?:^|_)(\d{2,6}(?:LP|MP|HP|LK|MK|HK|PP|KK|P|K))(?:_|$)/);
       const baseTok = (rec && rec.token) || (embedded && embedded[1]) || (tokenLike(official) ? official : '');
-      /* Strength variants: capture family tokens (Arjun SPA_623P_SP_Attack,
-         Ingrid SPA_214P_H_Stock1) vs frame rows 623LP/MP/HP, 623L/M/H.
-         Strength from raw name (_H_) when present; else family join and
-         strength prefix stripped below (never guess a strength). */
+      /*Strength variants vs frame rows; strength from raw name when present, else strip prefix.*/
       const rawStr = (String(rawName || '').match(/_([LMH])(?:_|$)/) || [])[1] || '';
       const motion = String(baseTok).replace(/(LP|MP|HP|LK|MK|HK|PP|KK|AnyAny|Any|[LMHPK])$/i, '');
       const strVars = motion && motion !== String(baseTok) ? (rawStr
@@ -1549,40 +1551,34 @@
       for (const vt of variants) {
         const tr = frameIndex.byToken.get(`${slug}|${mode}|${vt}`) || frameIndex.byToken.get(`${slug}|${vt}`)
           || frameIndex.byToken.get(`${slug}|${mode}|${String(vt).toUpperCase()}`) || frameIndex.byToken.get(`${slug}|${String(vt).toUpperCase()}`);
-        const tn = canon(tr && (replayLang() === 'jp' ? (tr.nameJp || tr.nameEn || tr.name) : (tr.nameEn || tr.name)));
+        const tn = canon(tr && (jpUi ? (tr.nameJp || tr.nameEn || tr.name) : enName(tr)));
         if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(tn) || /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK))$/.test(tn)) return tn;
         if (!tokenLike(tn)) { official = rawStr ? tn : tn.replace(/^(弱|中|強) /, '').replace(/^[LMH] /, ''); break; }
       }
     }
-    if (!tokenLike(official)) return locMoveName(official, r);
-    /* Raw state codes (BAS_STD standing, DMG_/GRD_/DEM_/NGx_) are not
-       moves: displayName returns '' for them, and the prettify fallback
-       below must not resurrect them title-cased ("Bas Std"). */
+    if (!tokenLike(official)) return locMoveName(official, r, forceEn);
+    /*Raw state codes are not moves; prettify fallback must not resurrect them title-cased.*/
     if (/^(BAS|DMG|GRD|DEM|NG[A-Z])_/.test(String(rawName || ''))) return '';
     const pretty = displayName(rawName || '') || String(rawName || '').replace(/^(SPA_|SPD_|ATK_)/, '')
       .replace(/_(START|END|HIT|LAND|Loop|CR|AIR|GUARD|MISS|WTM|IN|OUT|Charge)(_.*)?$/i, '')
       .replace(/_(L|M|H|LP|MP|HP|LK|MK|HK|\d+)(_\d+)*$/, '').replace(/_/g, ' ').toLowerCase()
       .replace(/\b\w/g, c => c.toUpperCase()).trim()
       .replace(/^(.+) Od$/, 'OD $1').replace(/^(.+) (Full|Half)$/, '$1 ($2 charge)');
-    /* Never resurrect token/phase names displayName rejected:
-       623p Sp Attack, 214p H Stock1, 22k Attack, Lv1, Faint... */
+    /*Never resurrect token/phase names displayName rejected: 623p Sp Attack, 214p H Stock1, 22k Attack, Lv1, Faint...*/
     const usable = canon(/^[A-Z][a-z]{0,2}( [A-Z][a-z]{0,2})*$/.test(pretty) && pretty.length <= 5
       || /\d/.test(pretty) || /\b(Sp|Spa\d*|Spd|Nga|Ngd|Ngs|Turnend|Stock|Attack|Faint|Tama|Idle)\b/i.test(pretty) ? '' : pretty);
     if (/^(DI|DR|CR|DRv|DP|JP|PP)$/.test(usable)) return usable;
-    if (usable) return locMoveName(usable, r);
-    /* EN name missing for this row (pre-move_name_en index or join miss)
-       and the capture name is token-like (Arjun SPA_236P_L): show the JP
-       official name rather than nothing. */
+    if (usable) return locMoveName(usable, r, forceEn);
+    /*EN name missing + token-like capture name: show JP official name (not in EN AI pack).*/
+    if (forceEn) return '';
     const jpName = canon(rec && rec.nameJp);
     return jpName && !tokenLike(jpName) ? jpName : '';
   }
-  /* Generic follow-up names （追撃 etc.) are meaningless standalone:
-     prefix the origin move from the preceding action segment
-     (Arjun 236P > 6P: 大義の巨腕 > 追撃）. DB followup_parent is empty
-     for these rows, so origin comes from the capture itself. */
+  /*Generic follow-up names （追撃 etc.): prefix origin from preceding segment (DB followup_parent empty for these).*/
   function isGenericFollowup(name) { return /^(OD )?(追撃|派生|追加攻撃|Follow-?up)$/i.test(String(name || '').trim()); }
-  function withFollowupOrigin(r, side, frame, name) {
-    if (!isGenericFollowup(name) || frame == null) return name;
+  function withFollowupOrigin(r, side, frame, name, forceEn) {
+    const label = forceEn ? String(name || '').replace(/^(OD )?(追撃|派生|追加攻撃)$/, '$1Follow-up') : name;
+    if (!isGenericFollowup(name) || frame == null) return label;
     const segs = mergedActionSegments(r, side);
     let idx = segs.findIndex(g => frame >= g.frame && frame <= g.end);
     if (idx < 0) idx = segs.length - 1;
@@ -1590,18 +1586,14 @@
       const g = segs[i];
       if (g.round !== segs[idx].round || frame - g.end > 180) break;
       if (!/^(ATK_|SPA_)/.test(g.name) || /^(ATK_CTA|SPA_\d)/.test(g.name) && !/^SPA_\d/.test(g.name)) continue;
-      const origin = officialMoveName(r, side, r.rows[g.frame][side ? 'p2' : 'p1'].action_id, g.name)
+      const origin = officialMoveName(r, side, r.rows[g.frame][side ? 'p2' : 'p1'].action_id, g.name, forceEn)
         .replace(/^(弱|中|強) /, '').replace(/^[LMH] /, '');
-      if (origin && !isGenericFollowup(origin)) return origin + ' > ' + name;
+      if (origin && !isGenericFollowup(origin)) return origin + ' > ' + label;
     }
-    return name;
+    return label;
   }
-  /* Extension (follow-up input after a special): label is
-     "(origin official name >) extension input icons" — no
-     extension name, nobody knows those. Detection: single
-     directional-button token, segment is SPA_/generic follow-up/
-     DB followup_parent, preceded within 180f by a named special. */
-  function extensionInfo(r, side, frame) {
+  /*Extension: "(origin >) input icons", no extension name. Single-button token, SPA_/follow-up segment, named special within 180f before.*/
+  function extensionInfo(r, side, frame, forceEn) {
     if (frame == null || !r.rows[frame]) return null;
     const segs = mergedActionSegments(r, side);
     let idx = segs.findIndex(g => frame >= g.frame && frame <= g.end);
@@ -1609,8 +1601,8 @@
     const g = segs[idx]; if (!g || frame - g.end > 240) return null;
     const id = r.rows[g.frame][side ? 'p2' : 'p1'].action_id;
     const tok = moveToken(r, side, id, g.name, false, frame);
-    if (!tok || !/^([1-9](L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)|L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)$/i.test(tok.trim())) return null; /* bare button = stance extension (Joschool LK/MK/HK, Modern L/M/H) */
-    const official = officialMoveName(r, side, id, g.name);
+    if (!tok || !/^([1-9](L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)|L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)$/i.test(tok.trim())) return null; /*bare button = stance extension (Joschool LK/MK/HK, Modern L/M/H)*/
+    const official = officialMoveName(r, side, id, g.name, forceEn);
     const rec = frameRec(r, side, id) || frameRecByName(r, side, g.name);
     const parent = rec && rec.entry && rec.entry.followup_parent_move_name_jp;
     if (!isGenericFollowup(official) && !parent && !/^SPA_/.test(g.name) && !/_\d[LMHPK]$/.test(g.name) && !/^(L|M|H|LP|MP|HP|LK|MK|HK|P|K|ANY|ANYANY)$/i.test(tok.trim()) && !/[（(]\d段目[)）]|\(\d\)$/.test(official)) return null;
@@ -1618,7 +1610,7 @@
       const p = segs[i];
       if (p.round !== g.round || g.frame - p.end > 180) break;
       if (!/^(ATK_|SPA_)/.test(p.name) || p.name === g.name) continue;
-      const origin = officialMoveName(r, side, r.rows[p.frame][side ? 'p2' : 'p1'].action_id, p.name)
+      const origin = officialMoveName(r, side, r.rows[p.frame][side ? 'p2' : 'p1'].action_id, p.name, forceEn)
         .replace(/^(弱|中|強) /, '').replace(/^[LMH] /, '');
       const baseOf = s => String(s).replace(/[（(]\d段目[)）]|\(\d\)$/g, '').trim();
       if (!origin || baseOf(origin) === baseOf(official) || isGenericFollowup(origin) || systemTokenForName(origin)
@@ -1627,12 +1619,14 @@
     }
     return null;
   }
-  function extensionHtml(r, side, frame) {
+  function extensionHtml(r, side, frame, popout) {
     const ext = extensionInfo(r, side, frame); if (!ext) return null;
-    return `<span class="dname">(${escapeHtml(ext.origin)} <span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>)</span> ${notationHtml(ext.token, r.players[side].commandType)}`;
+    const icons = notationHtml(ext.token, r.players[side].commandType);
+    /*Popout has no room for "(origin >) input": icons only, origin in title. Combo/detail keep full format.*/
+    if (popout) return `<span title="(${escapeHtml(ext.origin)} >) ${escapeHtml(ext.token)}">${icons}</span>`;
+    return `<span class="dname">(${escapeHtml(ext.origin)} <span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>)</span> ${icons}`;
   }
-  /* SA level from capture: name level, else super-gauge spend
-     (10000/20000/30000) scanning back to the SA start segment. */
+  /*SA level from capture: name level, else super-gauge spend (10000/20000/30000) scanning back to the SA start segment.*/
   function saLevelAt(r, side, frame, name) {
     const n = String(name || '');
     const m = n.match(/SA([123])(?![0-9])|SAA_?0?([123])(?:_|$)|Lv\s*([123])/i);
@@ -1647,6 +1641,22 @@
     }
     return null;
   }
+  function tokenForOfficialName(r, side, rec) {
+    if (!frameIndex?.byMoveName || !rec) return null;
+    const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic', base = String(rec.token || '').toUpperCase();
+    const motion = (base.match(/^(\[[1-9]\][1-9]|[0-9]+)/) || [])[1] || '', fam = /P/.test(base) ? 'P' : /K/.test(base) ? 'K' : '';
+    let best = null, bestScore = -1;
+    for (const mn of [rec.nameEn, rec.nameJp]) {
+      if (!mn) continue;
+      for (const md of [mode, mode === 'modern' ? 'classic' : 'modern']) for (const hit of frameIndex.byMoveName.get(`${slug}|${md}|${mn.toLowerCase()}`) || []) {
+        const t = String(hit.token).toUpperCase(), pre = mn.startsWith('OD') ? 'OD' : ({ '弱': 'L', '中': 'M', '強': 'H' }[mn[0]] || mn[0]);
+        const strOk = !/^(OD|[LMH])$/.test(pre) ? 0 : pre === 'OD' ? /(PP|KK|ANYANY|LH|LM|MH)$/.test(t) : new RegExp('(' + pre + '[PK]|' + pre + ')$').test(t) && !/(PP|KK|ANYANY|LPHP|MPHP|LKMK|MKHK)$/.test(t);
+        const score = (motion && t.startsWith(motion) ? 8 : 0) + (fam && t.includes(fam) ? 4 : 0) + (strOk ? 2 : 0) + (md === mode ? 1 : 0) + ((hit.startup || hit.hitStart != null) ? .5 : 0) - (/SP|AUTO/.test(t) ? .25 : 0);
+        if (score > bestScore) { bestScore = score; best = t; }
+      }
+    }
+    return best;
+  }
   function moveToken(r, side, actionId, name, raw, frame) {
     const n = name || actionName(r.actions, side, actionId);
     const rec = frameRec(r, side, actionId);
@@ -1659,16 +1669,20 @@
     if (/ATK_CTA_RUSH|ATK_CTA_DASH/.test(n)) return 'DR';
     if (/ATK_CTA/.test(n)) return 'DI';
     if (/^DPA/.test(n)) return 'DP';
-    /* Name-embedded normal beats a generic/mismatched index token
-       (ATK_2MPK_P index token "P", ATK_6HK index token "6KKK"). */
+    /*Name-embedded normal beats a generic/mismatched index token (ATK_2MPK_P index token "P", ATK_6HK index token "6KKK"), but a clean command-normal token from the action-ID join beats the motion name (Blanka ATK_5HP id644 = 6HP).*/
     let m = n.match(/^ATK_([1-9])(LP|MP|HP|LK|MK|HK)(?:[A-Z]*_|_|$)/);
-    if (m) return m[1] === '8' ? 'JUMP' + m[2] : m[1] + m[2];
+    if (m) return commandNormalToken(r, side, actionId) || (m[1] === '8' ? 'JUMP' + m[2] : m[1] + m[2]);
     m = n.match(/^ATK_8[1-9](LP|MP|HP|LK|MK|HK)(?:_|$)/); if (m) return 'JUMP' + m[1];
     m = n.match(/^ATK_(LP|MP|HP|LK|MK|HK)(?:_|$)/); if (m) return '5' + m[1];
     const sysTok = rec && (systemTokenForName(rec.nameEn) || systemTokenForName(rec.nameJp) || systemTokenForName(rec.name));
     if (sysTok) return sysTok;
+    if (rec) {
+      const off = String(rec.nameEn || rec.nameJp || ''), tok0 = String(rec.token || '').toUpperCase();
+      const pre = off.startsWith('OD') ? 'OD' : ({ '弱': 'L', '中': 'M', '強': 'H' }[off[0]] || off[0]); const needStr = /^(OD|[LMH])$/.test(pre) && (pre === 'OD' ? !/(PP|KK|ANYANY|LH|LM|MH)$/.test(tok0) : !new RegExp('(' + pre + '[PK]|' + pre + ')$').test(tok0) || /(PP|KK|ANYANY|LPHP|MPHP|LKMK|MKHK)$/.test(tok0));
+      if (!tok0 || /^(P|K|ANY|AUTO|[1-9])$/i.test(tok0) || needStr) { const exact = tokenForOfficialName(r, side, rec); if (exact) return exact; }
+    }
     if (rec && rec.token && !/^(P|K|ANY|AUTO|[1-9])$/i.test(rec.token)) return String(rec.token).toUpperCase();
-    /* Embedded motion+button: SPA_236K, SPA_214P_START_H, SPA_22P */
+    /*Embedded motion+button: SPA_236K, SPA_214P_START_H, SPA_22P*/
     m = n.match(/(?:^|_)(\d{2,6})(LP|MP|HP|LK|MK|HK|PP|KK|P|K)(?:_(L|M|H|EX|OD))?(?:_|$)/);
     if (m) {
       let btn = m[2]; const str = m[3] || (n.match(/_(L|M|H|EX|OD)(?:_|$)/) || [])[1];
@@ -1677,9 +1691,7 @@
     }
     m = n.match(/(?:ATK_)?([1-9])?_?(LP|MP|HP|LK|MK|HK)\b/);
     if (m) return (/JUMP|AIR|_J_/i.test(n) ? 'JUMP' : (m[1] || '5')) + m[2];
-    /* Throws: forward/neutral merge as THROW, back throw separate
-       (4THROW). Directional-specific throws (Zangief, named THR_*
-       specials) stay distinct. */
+    /*Throws: forward/neutral merge as THROW, back throw separate (4THROW). Directional-specific throws (Zangief, named THR_* specials) stay distinct.*/
     const th = n.match(/^(?:NGA|NGS)_([1-9])$|^NGS$/);
     if (th) {
       const z = /Zangief/i.test(r.players[side].name);
@@ -1704,32 +1716,29 @@
     [/BusterWolf/, 'SA1'], [/MexicanTyphoon/, '360P'], [/CondorWind/, '214P'], [/REVEDGE/, 'K'],
     [/8Wall9/, '9'], [/SPA_Lv\d/, '63214P'], [/SPA3_/, '623K']];
     const pn = r.players[side].name;
-    if (/Ed/.test(pn) && /SPA_SP5/.test(n)) return '5HP'; /* Psycho Knuckle hold phase */
+    if (/Ed/.test(pn) && /SPA_SP5/.test(n)) return '5HP'; /*Psycho Knuckle hold phase*/
     if (/Terry/.test(pn) && /SP1/.test(n)) return '623P';
     if (/Alex/.test(pn) && /SP1/.test(n)) return '63214P';
     if (/JP/.test(pn) && /SP2/.test(n)) return '214P';
     if (/Sagat/.test(pn) && /SPA_03/.test(n)) return '214K';
     if (/Manon/.test(pn) && /SPA_04/.test(n)) return '236P';
     for (const [re, tok] of FAM) if (re.test(n)) return tok;
-    /* Index entry under the action's own name (phase variants:
-       SPA_GOHADO_Half, SPA_ASURA_F, SPA_SONICBOOM …). */
+    /*Index entry under the action's own name (phase variants: SPA_GOHADO_Half, SPA_ASURA_F, SPA_SONICBOOM …).*/
     const byName = frameRecByName(r, side, n);
+    if (byName) { const exact = tokenForOfficialName(r, side, byName); if (exact && (!byName.token || /^(P|K|ANY|AUTO|[1-9])$/i.test(byName.token) || /^(OD|[LMH])\s/.test(byName.nameEn || byName.nameJp || ''))) return exact; }
     if (byName && byName.token && !/^(P|K|ANY|AUTO|[1-9])$/i.test(byName.token)) return String(byName.token).toUpperCase();
     if (rec && rec.token && !/^[1-9]$/.test(rec.token)) return String(rec.token).toUpperCase();
     const sa = n.match(/(?:SAA|CAA)_?0?([123])/); if (sa) return 'SA' + sa[1]; return null;
   }
   const DIR_ICON = { '1': 'key-dl', '2': 'key-d', '3': 'key-dr', '4': 'key-l', '5': 'key-nutral', '6': 'key-r', '7': 'key-ul', '8': 'key-u', '9': 'key-ur' };
   function replayLang() { try { const v = localStorage.getItem('lm_lang_pref_v1') || localStorage.getItem('i18nextLng'); if (v) return String(v).toLowerCase() === 'en' ? 'en' : 'jp'; } catch (e) { } return document.body.getAttribute('data-lang') === 'en' ? 'en' : 'jp'; }
-  /* Character display names: internal name stays English (keys, AI
-     export, comment labels); display surfaces localize in JP.
-     JP / A.K.I. are written the same in Japanese. */
+  /*Character display names: internal name stays English (keys, AI export, comment labels); display surfaces localize in JP. JP / A.K.I. are written the same in Japanese.*/
   const CHAR_NAME_JP = { 'Ryu': 'リュウ', 'Luke': 'ルーク', 'Jamie': 'ジェイミー', 'Chun-Li': '春麗', 'Guile': 'ガイル', 'Kimberly': 'キンバリー', 'Juri': 'ジュリ', 'Ken': 'ケン', 'Blanka': 'ブランカ', 'Dhalsim': 'ダルシム', 'E. Honda': 'エドモンド本田', 'Honda': '本田', 'Dee Jay': 'ディージェイ', 'Manon': 'マノン', 'Marisa': 'マリーザ', 'Zangief': 'ザンギエフ', 'Lily': 'リリー', 'Cammy': 'キャミィ', 'Rashid': 'ラシード', 'Ed': 'エド', 'Akuma': '豪鬼', 'M. Bison': 'ベガ', 'Terry': 'テリー', 'Mai': '舞', 'Elena': 'エレナ', 'Sagat': 'サガット', 'C. Viper': 'C.ヴァイパー', 'C.Viper': 'C.ヴァイパー', 'Alex': 'アレックス', 'Ingrid': 'イングリッド', 'Yasmine': 'ヤスミン', 'Yasmin': 'ヤスミン', 'Arjun': 'アルジュン', 'Random': 'ランダム' };
   function locChar(name) { const n = String(name || ''); return replayLang() === 'jp' ? (CHAR_NAME_JP[n] || n) : n; }
   function locCharU(name) { const n = String(name || ''); return replayLang() === 'jp' ? (CHAR_NAME_JP[n] || n) : n.toUpperCase(); }
   function parryIcon() { return btnIcon(replayLang() === 'en' ? 'PP' : 'JP', true); }
   function btnIcon(b, modern) {
-    /* Family P/K in Modern is any strength button, never SP:
-       623K renders motion + ANY, not 623SP. */
+    /*Family P/K in Modern is any strength button, never SP: 623K renders motion + ANY, not 623SP.*/
     if (modern && (b === 'P' || b === 'K')) return `<img src="${ICON}key-all.png" alt="ANY" title="ANY">`;
     const mm = {
       LP: 'modern_l', MP: 'modern_m', HP: 'modern_h', LK: 'modern_l', MK: 'modern_m', HK: 'modern_h',
@@ -1741,18 +1750,14 @@
     };
     const f = (modern ? mm[b] : cm[b]) || mm[b]; return f ? `<img src="${ICON}${f}.png" alt="${b}" title="${b}">` : escapeHtml(b);
   }
-  /* Canonical notation is 1P perspective (player on left, facing
-     right): hit label / bottom / combo rows always render that way
-     on either side. Only the readout pill passes facingRight=false
-     when facing left, mirroring directional icons to the screen. */
+  /*Canonical notation is 1P perspective (left, facing right) for hit label/bottom/combo rows on either side; only readout pill mirrors directional icons when facing left.*/
   function notationHtml(token, commandType, facingRight, jumpDir) {
     if (!token) return '';
     const modern = commandType === 1, mir = facingRight === false;
     let t = String(token).trim().replace(/^[1-9]THROW$/, 'THROW').replace(/^[46](LP\+LK|投げ)$/, 'THROW');
     if (mir && !/^(SA[123]|CA)$/.test(t)) {
       const MIR = { '1': '3', '2': '2', '3': '1', '4': '6', '5': '5', '6': '4', '7': '9', '8': '8', '9': '7' };
-      /* Mirror only the directional prefix (charge / motion / single
-         dir / 4THROW): SA3, HOLD3, 360 must not be digit-flipped. */
+      /*Mirror only the directional prefix (charge / motion / single dir / 4THROW): SA3, HOLD3, 360 must not be digit-flipped.*/
       t = t.replace(/^(JUMP|j\.)?(\[([1-9])\]([1-9])|([1-9]+))?/,
         (whole, jump, pre, cd, fd, digits) => {
           if (cd) return (jump || '') + '[' + MIR[cd] + ']' + MIR[fd];
@@ -1764,7 +1769,7 @@
     const sysT = systemTokenForName(t);
     if (sysT) return `<span class="notation-icons" title="${escapeHtml(t)}">${sysT === 'JP' ? parryIcon() : btnIcon(sysT, true)}</span>`;
     if (t === 'Drive Reversal' || t === 'DRv') return `<span class="notation-icons" title="Drive Reversal">${btnIcon('DRv', true)}</span>`;
-    if (t === 'Just Parry' || t === 'Perfect Parry' || t === 'JP' || t === 'PP') return `<span class="notation-icons" title="${replayLang() === 'en' ? 'Perfect Parry' : 'Just Parry'}">${parryIcon()}</span>`;
+    if (t === 'Just Parry' || t === 'Perfect Parry' || t === 'JP' || t === 'PP') return `<span class="notation-icons" title="${replayLang() === 'en' ? 'Perfect Parry' : 'ジャストパリィ'}">${parryIcon()}</span>`;
     if (/^(SA[123]|CA)$/.test(t)) return escapeHtml(t);
     let h = '', rest = t.replace(/投げ/g, 'THROW');
     const dir = d => `<img src="${ICON}${DIR_ICON[d]}.png" alt="${d}">`;
@@ -1812,7 +1817,7 @@
     const n = String(name || '');
     if (n in RAW_NAME_FALLBACK) return RAW_NAME_FALLBACK[n];
     if (/^act_\d+$/i.test(n) || /^\d/.test(n) || /(^|_)(Drd|Cl|St|Std|Wait|Crouch|Stand)(_|$)/i.test(n)) return ''; // raw action names e.g. 5360_Drd_Cl_St
-    if (/^NGD_[46]$/.test(n)) return 'Throw Escape'; // board rpDisplayName
+    if (/^NGE(_|$)/.test(n)) return 'Throw Escape'; /*NGD_* landed victim phase: hidden below*/
     if (/^NG[A-Z](_|$)/.test(n)) return ''; // NGE/NGF/NGS… raw throw-state codes, never title-case (Nge)
     if (/^(CAA|CA_)/.test(n)) return 'SA3'; // SA3 cinematic phases e.g. CAA_03
     const sa = n.match(/^(?:SAA|CAA)_?0?([123])/); if (sa) return 'SA' + sa[1];
@@ -1836,16 +1841,28 @@
     return /^[A-Z][a-z]{0,2}( [A-Z][a-z]{0,2})*$/.test(pretty) && pretty.length <= 5 ? '' : pretty;
   }
   function moveHtml(r, side, actionId, name, facingRight, frame) {
+    /*Popout: specials/command throws official localized name, normals/normal throws/system/extension icons only.*/
+    const ext = frame != null && extensionHtml(r, side, frame, true); if (ext) return ext;
     const tok = moveToken(r, side, actionId, name, false, frame);
+    if (tok && /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK)|[468]?THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123])$/i.test(tok.trim()))
+      return notationHtml(tok, r.players[side].commandType, facingRight);
+    let dnId = actionId, dnName = name;
+    if ((/SP_Attack/.test(name || '') || name === 'SPA_03') && frame != null) { /*attack/pillar phase inherits cast strength*/
+      const segs = mergedActionSegments(r, side), gi = segs.findIndex(g => frame >= g.frame && frame <= g.end), prev = segs[gi - 1];
+      if (prev && segs[gi].frame - prev.end <= 3 && (name !== 'SPA_03' || prev.name === name)) { dnId = r.rows[prev.frame][side ? 'p2' : 'p1'].action_id; dnName = prev.name; }
+    }
+    let dn = officialMoveName(r, side, dnId, dnName || actionName(r.actions, side, dnId)).replace(/\s*[（(](?:projectile|飛び道具)[)）]$/, ''); /*pill short form; detail keeps official*/
+    if (/Arjun/i.test(r.players[side].name) && /SP_Attack/.test(name || '')) dn = (/^OD /.test(dn) ? 'OD ' : '') + (replayLang() === 'jp' ? '過剰な正義' : 'Justice Beyond');
+    if (isGenericFollowup(dn) && tok) /*follow-up popout: input icons, origin in title*/
+      return `<span title="${escapeHtml(withFollowupOrigin(r, side, frame, dn))}">${notationHtml(tok, r.players[side].commandType, facingRight)}</span>`;
+    if (dn && !systemTokenForName(dn) && !/^(Throw|Back Throw|投げ|SA[123]|DI|DR|CR|DP|JP|PP|DRv)$/.test(dn.trim())
+      && !/^(Standing|Crouching|Jumping|Close|Far)\b.*\b(Punch|Kick)$/i.test(dn.trim()) && !/^(立ち|しゃがみ|ジャンプ|近|遠)/.test(dn.trim())
+      && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(dn.trim()))
+      return escapeHtml(withFollowupOrigin(r, side, frame, dn));
     if (tok) return notationHtml(tok, r.players[side].commandType, facingRight);
-    const dn = officialMoveName(r, side, actionId, name || actionName(r.actions, side, actionId));
     return /^([468]?THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123])$/.test(dn) ? notationHtml(dn, r.players[side].commandType, facingRight) : escapeHtml(dn);
   }
-  /* Board readoutFor exactly: named move segment first (rpDisplayName
-     non-null), else Hit = hidden, Guard, airborne jump direction,
-     else the input chips at that moment (last non-neutral input).
-     Raw state codes (NGE throw-escape state, BAS_*, DMG_*) are not
-     moves — they fall through to inputs, never title-cased text. */
+  /*Readout: named move first, else Hit hidden / Guard / jump dir / input chips. Raw state codes fall through to inputs.*/
   function readoutHtmlBoard(r, side, frame) {
     const k = side ? 'p2' : 'p1', p = r.rows[frame][k], name = actionName(r.actions, side, p.action_id);
     const segs = mergedActionSegments(r, side);
@@ -1853,15 +1870,12 @@
     const seg = gi >= 0 ? segs[gi] : null;
     if (seg && /^(NGA|NGF)/.test(name) && !(segs[gi - 1] && segs[gi - 1].name === 'NGS')) {
       if ((p.hitstun || 0) > 0) return '';
-    } else if (seg && isJustParrySeg(segs, gi)) return notationHtml('JP', 1);
+    } else if (seg && isJustParrySeg(segs, gi, r, side)) return notationHtml('JP', 1);
     else if (/^(SAA|CAA)/.test(name)) {
       const lv = saLevelAt(r, side, frame, name);
       if (lv) return 'SA' + lv + (lv === 3 && p.hp <= 0.25 * (p.vital_max || 10000) ? ' (CA)' : '');
     }
-    /* Board baked readout: no Throw Escape segment and no Throw segment
-       for an escaped/whiffed throw (R1 clock 62-60: NGD_4 2476-2554 and
-       NGA_4 2476-2569 both read as input chips, only the THROW ESCAPE
-       band shows, 75f). Landed throw keeps its Throw readout segment. */
+    /*Landed throw keeps its Throw readout segment. NGD_* is the victim phase of that landed throw, not a throw escape; escape is victim NGE / attacker NGF.*/
     const throwLanded = seg && /^(NGS|NGA)/.test(name) && r.sequences.some(x => x.side === side && x.isThrow && x.frame >= seg.frame - 2 && x.frame <= seg.end + 2);
     const isMove = /^(ATK_|SPA_|SAA|CAA|DPA)/.test(name) || throwLanded;
     if (isMove) { const h = moveHtml(r, side, p.action_id, name, p.facing_right, frame); if (h) return h; }
@@ -1890,15 +1904,101 @@
     if (sys) return notationHtml(sys, r.players[side].commandType, p.facing_right);
     return notationIcons(last.notation, side, r.players[side].commandType, p.facing_right);
   }
-  /* Board projLabel: Saihasho / Doll (· charged once moving) /
-     "<character> projectile", pill above the projectile marker. */
-  function projLabelBoard(r, pr) {
-    const owner = pr[0] === 1 ? 1 : 0, name = r.players[owner]?.name || '';
-    if (/Juri/i.test(name)) return replayLang() === 'jp' ? '歳破衝' : 'Saihasho';
-    if (/Blanka/i.test(name)) return Math.abs(pr[4] || 0) > 0.03 || Math.abs(pr[5] || 0) > 0.03 ? (replayLang() === 'jp' ? 'ブランカちゃん人形 · 帯電' : 'Doll · charged') : (replayLang() === 'jp' ? 'ブランカちゃん人形' : 'Doll');
-    return replayLang() === 'jp' ? '弾' : (name ? name + ' projectile' : 'Projectile');
+  /*Projectile popout labels.*/
+  function projSpawnMap(r) {
+    if (r._projSpawn) return r._projSpawn;
+    const map = new Map(), active = new Map(), segs = [0, 1].map(side => mergedActionSegments(r, side));
+    r.rows.forEach((row, f) => {
+      const seen = new Set();
+      /*Existing first: ring->shot before residual inherits.*/
+      const prs = [...(row.proj || [])].sort((a, b) => (active.has((b[0] === 1 ? 1 : 0) + '|' + b[6]) ? 1 : 0) - (active.has((a[0] === 1 ? 1 : 0) + '|' + a[6]) ? 1 : 0));
+      for (const pr of prs) {
+        const owner = pr[0] === 1 ? 1 : 0, key = owner + '|' + pr[6]; seen.add(key);
+        let seg = segs[owner].find(g => f >= g.frame && f <= g.end) || [...segs[owner]].reverse().find(g => g.frame <= f && f - g.end <= 180);
+        if (seg) for (let i = segs[owner].indexOf(seg); i > 0 && segs[owner][i - 1].name === seg.name && seg.frame - segs[owner][i - 1].end <= 3; i--) seg = segs[owner][i - 1]; /*phase -> cast start (strength)*/
+        const sn = seg?.name || '', ring = /^SPA_236K_(LP|MP|HP)$/.test(sn);
+        if (active.has(key)) {
+          const a = active.get(key);
+          /*Ring transforms into extension shot: identity becomes the extension, else shot/ring labels swap.*/
+          if (ring && a.lastId !== pr[1] && !a.ext) { a.ext = true; a.shot = f; a.actionId = pr[1]; a.segName = sn; a.segFrame = seg?.frame ?? f; }
+          a.lastId = pr[1]; a.x = pr[2]; a.y = pr[3]; a.end = f;
+        } else {
+          const act = [...active.values()].filter(a => a.owner === owner);
+          const ringOrig = ring && act.find(a => a.shot === f);
+          /*Residual ring keeps ring identity; sub-entity at a live entity's spot (pillar phases) inherits its identity.*/
+          const parent = !ringOrig && act.find(a => Math.abs(a.x - pr[2]) < 0.05 && Math.abs((a.y || 0) - (pr[3] || 0)) < 0.05);
+          const src = ringOrig ? [ringOrig.origActionId, ringOrig.origSegName, ringOrig.origSegFrame]
+            : parent ? [parent.actionId, parent.segName, parent.segFrame] : null;
+          active.set(key, {
+            owner, frame: f, end: f, x: pr[2], y: pr[3], actionId: src ? src[0] : pr[1], lastId: pr[1],
+            segName: src ? src[1] : sn, segFrame: src ? src[2] : (seg?.frame ?? f),
+            origActionId: pr[1], origSegName: sn, origSegFrame: seg?.frame ?? f,
+            ext: src ? false : /_(LP|MP|HP|LK|MK|HK|6P|4P|2P|8P|6K|4K|2K|8K)$/.test(sn) || /PsychoShoot/.test(sn)
+          });
+        }
+        map.set(f + '|' + key, active.get(key));
+      }
+      for (const key of [...active.keys()]) if (!seen.has(key)) active.delete(key);
+    });
+    r._projSpawn = map; return map;
   }
-  /* Board popupColors: vivid event band, dark text (band itself text-only). */
+
+
+  /*Doll charged.*/
+  function dollChargedSet(r, o) { r._dc ??= new Map(); if (r._dc.has(o)) return r._dc.get(o); const a = actionSegments(r, o).filter(g => /SPA_ROLLING|SPA_THUNDER|^SAA_/.test(g.name)), s = new Set(), m = new Map(); r.rows.forEach((row, f) => { const seen = new Set(); for (const p of row.proj || []) { if ((p[0] ? 1 : 0) !== o) continue; seen.add(p[6]); let t = m.get(p[6]); if (!t) { m.set(p[6], { p, c: 0 }); continue } if (!t.c && !p[4] && !p[5] && !t.p[4] && !t.p[5] && p[1] !== t.p[1] && a.some(g => g.frame <= f && g.end >= f)) t.c = 1; if (t.c) s.add(f + '|' + p[6]); t.p = p } for (const k of [...m.keys()]) if (!seen.has(k)) m.delete(k) }); r._dc.set(o, s); return s }
+  function projLabelsBoard(r, row, frame) {
+    const jp = replayLang() === 'jp', spawn = projSpawnMap(r);
+    const items = (row.proj || []).map(pr => {
+      const owner = pr[0] === 1 ? 1 : 0, name = r.players[owner]?.name || '', sp = spawn.get(frame + '|' + owner + '|' + pr[6]);
+      let base = '';
+      if (/Juri/i.test(name)) base = jp ? '歳破衝' : 'Saihasho';
+      else if (/Blanka/i.test(name)) base = dollChargedSet(r, owner).has(frame + '|' + pr[6])
+        ? (jp ? 'ブランカちゃん人形 · 帯電' : 'Doll · charged') : (jp ? 'ブランカちゃん人形' : 'Doll');
+      else {
+        const slug = charSlug(name), mode = r.players[owner].commandType === 1 ? 'modern' : 'classic';
+        const rec = frameIndex && (frameIndex.proj.get(`${slug}|${mode}|${sp?.actionId}`) || frameIndex.proj.get(`${slug}|${sp?.actionId}`)
+          || frameIndex.proj.get(`${slug}|${mode}|${pr[1]}`) || frameIndex.proj.get(`${slug}|${pr[1]}`));
+        const recName = rec && (jp ? (rec.nameJp || rec.nameEn || rec.name) : (rec.nameEn || (!/[぀-ヿ一-鿿]/.test(rec.name || '') ? rec.name : '')));
+        base = recName && !systemTokenForName(recName) && !normalTokenForName(recName)
+          && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(String(recName).trim())
+          ? locMoveName(String(recName).trim(), r) : '';
+        if (sp?.segName) {
+          const dn = officialMoveName(r, owner, r.rows[sp.segFrame][owner ? 'p2' : 'p1'].action_id, sp.segName);
+          const ok = dn && !systemTokenForName(dn) && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(dn.trim());
+          /*Cast seg carries true strength; same core (ignoring (projectile)/(飛び道具)) -> seg name wins.*/
+          const core = x => String(x).replace(/\s*[（(](?:projectile|飛び道具)[)）]$/, '').replace(/^(OD )?(弱|中|強) /, '').replace(/^(OD )?[LMH] /, '');
+          if (ok && (!base || core(dn) === core(base))) base = dn;
+        }
+        base = base.replace(/\s*[（(](?:projectile|飛び道具)[)）]$/, '');
+        if (/Arjun/i.test(name) && /神気|Divine Pillar/.test(base)) {
+          const s2 = mergedActionSegments(r, owner), g2 = s2.findIndex(g => frame >= g.frame && frame <= g.end);
+          if (g2 > 0 && /SP_Attack/.test(s2[g2].name)) base = (/^OD /.test(officialMoveName(r, owner, r.rows[s2[g2 - 1].frame][owner ? 'p2' : 'p1'].action_id, s2[g2 - 1].name)) ? 'OD ' : '') + (jp ? '過剰な正義' : 'Justice Beyond');
+        }
+        if (!base) base = jp ? '弾' : (name ? name + ' projectile' : 'Projectile');
+      }
+      /*Moving = displacement (spd stays set after stopping, e.g. DJ).*/
+      const bp = (r.rows[Math.max(sp?.frame ?? frame, frame - 4)]?.proj || []).find(q => (q[0] === 1 ? 1 : 0) === owner && q[6] === pr[6]);
+      return {
+        pr, owner, base, ext: !!sp?.ext, moving: !!bp && Math.abs(pr[2] - bp[2]) + Math.abs((pr[3] || 0) - (bp[3] || 0)) > 0.06,
+        spawn: sp?.frame, segFrame: sp?.segFrame, end: sp?.end ?? frame
+      };
+    });
+    /*One cast, several sub-entities: one pill per cast group (longest-lived).*/
+    const groups = [];
+    for (const x of items) {
+      const g = groups.find(g => g.some(y => y.owner === x.owner && y.base === x.base && y.ext === x.ext
+        && y.segFrame === x.segFrame && (y.spawn === x.spawn || Math.abs(y.pr[2] - x.pr[2]) < 0.15))); g ? g.push(x) : groups.push([x]);
+    }
+    for (const g of groups) if (g.length > 1) { const rep = g.reduce((a, b) => b.end > a.end ? b : a); for (const x of g) x.suppress = x !== rep; }
+    return items.map(x => {
+      if (x.suppress) return '';
+      const dup = items.filter(y => y.owner === x.owner && y.base === x.base && !y.suppress);
+      if (dup.length < 2) return x.base;
+      if (dup.some(y => y.ext !== x.ext)) return x.base + (x.ext ? (jp ? '（派生）' : ' (extension)') : (jp ? '（本体）' : ' (originator)'));
+      return x.base;
+    });
+  }
+  /*Event band colors.*/
   function popupColors(label) {
     if (/PUNISH COUNTER/i.test(label)) return ['#ff5a3c', '#141414'];
     if (/COUNTER HIT/i.test(label)) return ['#ffd21f', '#141414'];
@@ -1915,9 +2015,7 @@
     if (/SA2|SA3|SUPER ART/i.test(label)) return ['#c9a7ff', '#141414'];
     return ['#ffd21f', '#141414'];
   }
-  /* Input that actually landed a hit: latest attacker action segment at or
-     before the HP-drop frame with a token/name (projectile/cinematic phases
-     at the drop frame itself often carry neither — the missing-input bug). */
+  /*Landed-hit input: latest attacker segment at/before HP-drop frame with token/name.*/
   const FAMILY_NOTATION = [[/ROLLING_8|ROLLING.*VERTICAL/i, '[2]8MK'], [/ROLLING/, '[4]6MP'], [/TENSENRIN/, '623K'], [/FUHA/, '214K'], [/THUNDER/, '22P'], [/SPA_BOMB/, '214P']];
   function jumpDirAt(r, side, f) {
     const inputs = r.inputs[side] || []; let last = null;
@@ -1937,6 +2035,9 @@
       if (/^(DMG_|GRD_)/.test(x.name)) continue;
       const id = r.rows[x.frame][side ? 'p2' : 'p1'].action_id;
       const tok = moveToken(r, side, id, x.name, false, hitFrame);
+      /*Hit popout matches readout: special name, normal/extension icons.*/
+      if (extensionInfo(r, side, x.frame)) return extensionHtml(r, side, x.frame, true);
+      if (/^(SPA_|THR_)/.test(x.name)) { const h = moveHtml(r, side, id, x.name, undefined, x.frame); if (h && !h.includes('notation-icons')) return h; }
       if (tok) return notationHtml(tok, r.players[side].commandType, undefined, /^JUMP|^j\./i.test(tok) ? jumpDirAt(r, side, hitFrame) : undefined);
       const fam = FAMILY_NOTATION.find(([re]) => re.test(x.name));
       if (fam) return notationHtml(fam[1], r.players[side].commandType);
@@ -1958,8 +2059,7 @@
     if (dn && /^([1-9](LP|MP|HP|LK|MK|HK)|Throw|Back Throw)$/i.test(dn.trim())) return notationHtml(/^Back/i.test(dn) ? '4THROW' : /Throw/i.test(dn) ? 'THROW' : dn.trim().toUpperCase(), r.players[side].commandType);
     return dn ? escapeHtml(dn) : '';
   }
-  /* Board hit label data: cumulative damage/hits up to current frame,
-     notation of the last landed hit, (+last hit) when multi-hit. */
+  /*Board hit label data: cumulative damage/hits up to current frame, notation of the last landed hit, (+last hit) when multi-hit.*/
   function seqHitInfo(r, side, seq, frame) {
     const vic = side ? 'p1' : 'p2', atk = side ? 'p2' : 'p1'; let cum = 0, last = null, landed = 0;
     for (let f = Math.max(1, seq.frame); f <= Math.min(frame, seq.endFrame); f++) {
@@ -2034,9 +2134,9 @@
       const wl = s => r.score[0] === r.score[1] ? 'DRAW' : (s ? r.score[1] > r.score[0] : r.score[0] > r.score[1]) ? 'WIN' : 'LOSE';
       const body = sel ? `<div class="libwl"><div class="libwlrow"><span class="${wl(0).toLowerCase()}">${wl(0)}</span><span class="score">${r.score[0]}–${r.score[1]}</span><span class="${wl(1).toLowerCase()}">${wl(1)}</span></div><div class="libwincond${winsNeededFor(r) >= 4 ? ' many' : ''}" data-slots="${winsNeededFor(r)}">${winBadgesHtml(r)}</div></div><div class="meta"><div>${r.id} · ${date}</div><div>${r.battleType === 1 ? 'Ranked Match' : 'Online Match'}</div></div>`
         : `<div class="libcompactmeta"><div class="libscore"><span class="${wl(0).toLowerCase()}">${wl(0)}</span><span class="score">${r.score[0]}–${r.score[1]}</span><span class="${wl(1).toLowerCase()}">${wl(1)}</span></div><div class="libiddate">${[r.id, date].filter(Boolean).join(' · ')}</div></div>`;
-      return `<div class="card${sel ? ' sel' : ''}${isObsolete(r) ? ' has-obs' : ''}${r.annotations.filter(x => !x.deleted && !x.provisional && (!x.category || x.category === 'Suggested combo')).length ? ' has-cmt' : ''}" data-id="${r.id}" tabindex="0" role="button" aria-expanded="${sel}" title="${escapeHtml(locChar(a.name))} vs ${escapeHtml(locChar(b.name))} — ${r.id}">${r.isSample ? '<div class="sample-label">SAMPLE</div>' : ''}${isObsolete(r) ? '<div class="obsolete-label" title="Replay predates current frame data; captured values exact, derived labels may mismatch">OBSOLETE</div>' : ''}${head}${body}
+      return `<div class="card${sel ? ' sel' : ''}${isObsolete(r) ? ' has-obs' : ''}${r.annotations.filter(x => !x.deleted && !x.provisional && isCommentAnnotation(x)).length ? ' has-cmt' : ''}" data-id="${r.id}" tabindex="0" role="button" aria-expanded="${sel}" title="${escapeHtml(locChar(a.name))} vs ${escapeHtml(locChar(b.name))} — ${r.id}">${r.isSample ? '<div class="sample-label">SAMPLE</div>' : ''}${isObsolete(r) ? '<div class="obsolete-label" title="Replay predates current frame data; captured values exact, derived labels may mismatch">OBSOLETE</div>' : ''}${head}${body}
       <div class="foot"><button class="star${fav ? ' on' : ''}" data-fav="${r.id}" title="${fav ? 'Remove favorite' : 'Add favorite'}" aria-label="${fav ? 'Remove favorite' : 'Add favorite'}" aria-pressed="${fav}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg></button>
-      ${r.annotations.filter(x => !x.deleted && !x.provisional && (!x.category || x.category === 'Suggested combo')).length ? `<span class="comment-bubble" title="Comments" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>` : ''}
+      ${r.annotations.filter(x => !x.deleted && !x.provisional && isCommentAnnotation(x)).length ? `<span class="comment-bubble" title="Comments" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>` : ''}
       ${sel || r.isSample ? `<button class="trash" data-del="${r.id}" title="${r.isSample ? 'Remove sample replay' : 'Remove from library'}" aria-label="Remove from library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>` : ''}</div></div>`;
     }).join('');
     el.scrollTop = prevScroll;
@@ -2125,7 +2225,7 @@
     requestAnimationFrame(() => { if (replay() === r) renderFrame(); });
   }
 
-  /* ---------- scope / frame ---------- */
+  /*---------- scope / frame ----------*/
   function scopeRounds(r, scope = state.scope) {
     return scope === 'full' ? r.rounds : r.rounds.filter(rd => rd.n === scope);
   }
@@ -2171,7 +2271,7 @@
     const el = $('round-toggle');
     if (!r) { el.innerHTML = ''; return; }
     const bubble = n => n ? `<span class="comment-bubble" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>` : '';
-    const ann = rd => r.annotations.filter(a => !a.deleted && !a.provisional && (!a.category || a.category === 'Suggested combo') && (rd === 'full' || (a.round || 1) === rd)).length; const compact = r.rounds.length > 3;
+    const ann = rd => r.annotations.filter(a => !a.deleted && !a.provisional && isCommentAnnotation(a) && (rd === 'full' || (a.round || 1) === rd)).length; const compact = r.rounds.length > 3;
     el.classList.toggle('compact', compact);
     el.innerHTML = r.rounds.map(rd =>
       `<button data-scope="${rd.n}" class="${state.scope === rd.n ? 'active' : ''}${ann(rd.n) ? ' has-cmt' : ''}" ${ann(rd.n) ? 'title="Has comments/suggestions" aria-label="Round ' + rd.n + ', has comments/suggestions"' : ''}>${compact ? 'R' + rd.n : 'Round ' + rd.n}${bubble(ann(rd.n))}</button>`).join('') +
@@ -2180,28 +2280,21 @@
       b.onclick = () => setScope(b.dataset.scope === 'full' ? 'full' : Number(b.dataset.scope)));
   }
 
-  /* ---------- HUD / stage ---------- */
-  /* Portrait panels span exactly stage row top -> frame-meter shell bottom,
-     never into the player controls below. Measured, not estimated: the stage
-     height is clamped/splitter-driven, so a % + px guess spills. */
+  /*---------- HUD / stage ----------*/
+  /*Portrait panels span exactly stage row top -> frame-meter shell bottom, never into the player controls below. Measured, not estimated: the stage height is clamped/splitter-driven, so a % + px guess spills.*/
   function syncPortraitPanels() {
     const stage = $('stage-row'), fm = $('framemeter-shell'), center = $('center'), controls = $('controls');
     if (!stage || !fm) return;
-    /* Set now includes detail strip + player controls under the frame
-       meter, so portraits span stage top -> controls bottom. */
+    /*Set now includes detail strip + player controls under the frame meter, so portraits span stage top -> controls bottom.*/
     const top = stage.offsetTop;
     const bottomEl = controls || fm, bottom = bottomEl.offsetTop + bottomEl.offsetHeight;
-    /* Outer edges align with the timeline / bottom (combo) sections,
-       which span the full center content width (controls are set-width
-       now); inner edges stop 4px short of the set. */
+    /*Outer edges align with the timeline / bottom (combo) sections, which span the full center content width (controls are set-width now); inner edges stop 4px short of the set.*/
     const outerSec = $('timeline-section') || $('bottom-panels');
     const outerL = outerSec ? outerSec.offsetLeft : 2;
     const outerR = outerSec ? outerSec.offsetLeft + outerSec.offsetWidth
       : (center ? center.clientWidth - 2 : stage.offsetLeft + stage.offsetWidth);
     const gap = 4;
-    /* The set = P1 rail + player block + P2 rail, adjacent and centered.
-       Frame meter takes the set width so its edges align with the rails;
-       portraits fill from the outer sections to 4px short of the set. */
+    /*The set = P1 rail + player block + P2 rail, adjacent and centered. Frame meter takes the set width so its edges align with the rails; portraits fill from the outer sections to 4px short of the set.*/
     const rails = stage.querySelectorAll('.rail');
     let setL = stage.offsetLeft, setR = stage.offsetLeft + stage.offsetWidth;
     if (center && rails.length >= 2) {
@@ -2213,8 +2306,7 @@
       const detail = $('detail-strip'); if (detail) detail.style.width = setW;
       if (controls) controls.style.width = setW;
     }
-    /* Video view spans the whole set: input rails + player block width,
-       stage top -> detail-strip bottom (frame meter + detail space). */
+    /*Video view spans the whole set: input rails + player block width, stage top -> detail-strip bottom (frame meter + detail space).*/
     const vm = $('video-mock'), col = $('stage-col'), detailEl = $('detail-strip');
     if (vm && col && center && center.classList.contains('video-on')) {
       const cr2 = center.getBoundingClientRect(), colR = col.getBoundingClientRect();
@@ -2250,53 +2342,40 @@
   }
   addEventListener('resize', syncPortraitPanels);
   requestAnimationFrame(syncPortraitPanels);
-  /* Per-character portrait tuning, separately for P1 and P2:
-     each side is [scale, x%, y%, flip?], adjusted independently.
-     flip: optional 4th value, 1 = mirrored, 0 = not. Default when
-           omitted: P1 not flipped, P2 flipped. Set per character/side
-           when the art already faces the right way on that side.
-     scale: 1 = fills the side panel; >1 zooms in (crops more),
-            <1 shrinks (character bg shows around the image).
-     x / y: crop center of the splash art inside the panel.
-            Larger x shows more of the art's right side (character moves
-            left in the box); larger y shows more of the bottom
-            (character moves up). P2 art is flipped, but x is still in
-            displayed-panel terms (mirrored internally), so the
-            adjustment directions are the same on both sides.
-     Starting values are duplicated from the previous shared tuning. */
+  /*Portrait tune per char/side [scale,x%,y%,flip?]; flip 1=mirrored,0=not, default P1 no/P2 yes. Larger x=character left, larger y=up, both sides.*/
   const PORTRAIT_TUNE = {
-    aki: { p1: [1.5, 61, 55], p2: [1.5, 61, 55] },
-    alex: { p1: [1.5, 51, 51], p2: [1.5, 51, 51] },
-    arjun: { p1: [1.5, 53, 19], p2: [1.5, 53, 19] },
-    blanka: { p1: [1.5, 43, 10], p2: [1.5, 43, 10] },
-    cammy: { p1: [1.5, 50, 2], p2: [1.5, 50, 2] },
-    chunli: { p1: [1.5, 52, 47], p2: [1.5, 52, 47] },
-    cviper: { p1: [1.5, 50, 51], p2: [1.5, 50, 51] },
-    deejay: { p1: [1.5, 75, 25], p2: [1.5, 75, 25] },
-    dhalsim: { p1: [1.5, 47, 46], p2: [1.5, 47, 46] },
-    ed: { p1: [1.5, 53, 46], p2: [1.5, 53, 46] },
-    ehonda: { p1: [1.5, 53, 57], p2: [1.5, 53, 57] },
-    elena: { p1: [1.5, 56, 49], p2: [1.5, 56, 49] },
-    gouki_akuma: { p1: [1.5, 47, 38], p2: [1.5, 47, 38] },
-    guile: { p1: [1.5, 50, -5], p2: [1.5, 50, -5] },
-    ingrid: { p1: [1.5, 55, 50], p2: [1.5, 55, 50] },
-    jamie: { p1: [1.5, 46, 49], p2: [1.5, 46, 49] },
-    jp: { p1: [1.5, 48, 54], p2: [1.5, 48, 54] },
-    juri: { p1: [1.5, 29, 50], p2: [1.5, 29, 50] },
-    ken: { p1: [1.5, 58, 51], p2: [1.5, 58, 51] },
-    kimberly: { p1: [1.5, 47, 46], p2: [1.5, 47, 46] },
-    lily: { p1: [1.5, 43, 54], p2: [1.5, 43, 54] },
-    luke: { p1: [1.5, 47, 49], p2: [1.5, 47, 49] },
-    mai: { p1: [1.5, 47, 50], p2: [1.5, 47, 50] },
-    manon: { p1: [1.5, 57, 44], p2: [1.5, 57, 44] },
-    marisa: { p1: [1.5, 50, 45], p2: [1.5, 50, 45] },
-    rashid: { p1: [1.5, 52, 43], p2: [1.5, 52, 43] },
-    ryu: { p1: [1.5, 50, 28], p2: [1.5, 50, 28] },
-    sagat: { p1: [1.5, 51, 43], p2: [1.5, 51, 43] },
-    terry: { p1: [1.5, 55, 46], p2: [1.5, 55, 46] },
-    vega_mbison: { p1: [1.5, 49, 49], p2: [1.5, 49, 49] },
-    yasmine: { p1: [1.5, 48, 52], p2: [1.5, 48, 52] },
-    zangief: { p1: [1.5, 45, 46], p2: [1.5, 45, 46] }
+    aki: { p1: [1.5, 65, 71], p2: [1.5, 35, 71] },
+    alex: { p1: [1.5, 48, 51], p2: [1.5, 52, 51] },
+    arjun: { p1: [1.5, 57, 19, 1], p2: [1.5, 43, 19, 0] },
+    blanka: { p1: [1.5, 55, 50], p2: [1.5, 45, 50] },
+    cammy: { p1: [1.5, 49, 2, 1], p2: [1.5, 51, 2, 0] },
+    chunli: { p1: [1.5, 43, 45], p2: [1.5, 57, 45] },
+    cviper: { p1: [1.5, 55, 1, 1], p2: [1.5, 45, 1, 0] },
+    deejay: { p1: [1.5, 75, 25], p2: [1.5, 25, 25] },
+    dhalsim: { p1: [1.5, 50, 20], p2: [1.5, 50, 20] },
+    ed: { p1: [1.5, 56, 25], p2: [1.5, 44, 25] },
+    ehonda: { p1: [1.5, 49, 73], p2: [1.5, 51, 73] },
+    elena: { p1: [1.5, 81, 63], p2: [1.5, 19, 63] },
+    gouki_akuma: { p1: [1.5, 47, 38], p2: [1.5, 53, 38] },
+    guile: { p1: [1.5, 50, -5, 1], p2: [1.5, 50, -5, 0] },
+    ingrid: { p1: [1.5, 65, 50], p2: [1.5, 35, 50] },
+    jamie: { p1: [1.5, 35, 20], p2: [1.5, 65, 20] },
+    jp: { p1: [1.5, 48, 3], p2: [1.5, 52, 3] },
+    juri: { p1: [1.5, 27, 60], p2: [1.5, 63, 60] },
+    ken: { p1: [1.5, 52, 33], p2: [1.5, 48, 33] },
+    kimberly: { p1: [1.5, 20, 43], p2: [1.5, 80, 43] },
+    lily: { p1: [1.5, 55, 77], p2: [1.5, 45, 77] },
+    luke: { p1: [1.5, 24, 25], p2: [1.5, 76, 49] },
+    mai: { p1: [1.5, 40, 50, 1], p2: [1.5, 60, 50, 0] },
+    manon: { p1: [1.5, 50, 24, 1], p2: [1.5, 50, 76, 1] },
+    marisa: { p1: [1.5, 78, 45, 1], p2: [1.5, 22, 45, 0] },
+    rashid: { p1: [1.5, 66, 53, 1], p2: [1.5, 34, 53, 0] },
+    ryu: { p1: [1.5, 50, 23], p2: [1.5, 50, 23] },
+    sagat: { p1: [1.5, 45, 15, 1], p2: [1.5, 55, 15, 0] },
+    terry: { p1: [1.5, 67, 38], p2: [1.5, 33, 38] },
+    vega_mbison: { p1: [1.5, 56, 20, 1], p2: [1.5, 44, 20, 0] },
+    yasmine: { p1: [1.5, 48, 27], p2: [1.5, 52, 27] },
+    zangief: { p1: [1.5, 62, 23], p2: [1.5, 48, 23] }
   };
   function renderStatic(r) {
     $('hud-replay-id').textContent = r ? r.id : '';
@@ -2315,18 +2394,15 @@
         const flip = tune[3] != null ? !!tune[3] : side === 1;
         portrait.style.setProperty('--portrait-scale', tune[0]);
         portrait.style.setProperty('--portrait-flip', flip ? -1 : 1);
+        portrait.closest('.portrait-panel')?.style.setProperty('--portrait-flip', flip ? -1 : 1);
         portrait.style.objectPosition = `${flip ? 100 - tune[1] : tune[1]}% ${tune[2]}%`;
-        /* Y via element shift: cover in a tall panel fits art height exactly,
-           so object-position Y has no vertical overflow to move. Shift maps
-           y=0 to top-aligned, y=100 to bottom-aligned at scale>1, and still
-           moves the image at scale 1 (bg shows on the vacated side). */
+        /*Y via element shift (object-position Y has no overflow to move in tall panels): y=0 top, y=100 bottom.*/
         portrait.style.setProperty('--portrait-y-off', `${(50 - tune[2]) * Math.max(tune[0] - 1, 0.5) / tune[0]}%`);
         portrait.onerror = () => { portrait.style.visibility = 'hidden'; };
         portrait.onload = () => { portrait.style.visibility = ''; };
         if (p && slug) {
           portrait.src = `assets/images/characters/${slug}.png`;
-          /* Absolute URL: relative url() in a CSS variable resolves against
-             replay.css (assets/css/), not the page, so bg 404'd. */
+          /*Absolute URL: relative url() in a CSS variable resolves against replay.css (assets/css/), not the page, so bg 404'd.*/
           portrait.closest('.portrait-panel')?.style.setProperty('--portrait-bg', `url("${new URL(`assets/images/backgrounds/bg_${slug}.jpg`, document.baseURI).href}")`);
         }
         else {
@@ -2342,7 +2418,7 @@
     }
   }
 
-  /* Max style_timer of the install activation containing frame (drain scale). */
+  /*Max style_timer of the install activation containing frame (drain scale).*/
   function installMax(r, side, frame) {
     const k = side ? 'p2' : 'p1', round = r.rows[frame].round;
     if (!r._installMax) r._installMax = {};
@@ -2419,22 +2495,16 @@
       fig.style.left = px + 'px'; fig.style.bottom = (floorB + lift) + 'px';
       const sh = $(`shadow-${s}`); if (sh) { sh.style.left = px + 'px'; sh.style.bottom = (floorB - 6 * asc) + 'px'; sh.style.width = (figW * 1.28 - Math.min(4, Math.max(0, p.y)) * 9 * asc) + 'px'; sh.style.opacity = 1 - Math.min(4, Math.max(0, p.y)) * 0.16; }
       const ro = $(`readout-${s}`); ro.style.left = Math.max(84 * asc, Math.min(W - 84 * asc, px)) + 'px'; ro.style.bottom = Math.max(6, floorB + lift - 26 * asc) + 'px';
-      let hurt = false;
-      if (fmState(r, side, state.frame) === 'hitstun') {
-        let segStart = state.frame;
-        while (segStart > 0 && r.rows[segStart - 1].round === row.round && fmState(r, side, segStart - 1) === 'hitstun') segStart--;
-        if (state.frame < segStart + 15) hurt = true;
-        else for (let f = Math.max(1, state.frame - 14); f <= state.frame; f++)
-          if (r.rows[f][s].hp < r.rows[f - 1][s].hp) hurt = true;
-      }
-      fig.classList.toggle('hurt', hurt);
+      /*Red highlight for the whole hitstun (combo refreshes it naturally by keeping the victim in hitstun).*/
+      const fmSt = fmState(r, side, state.frame);
+      fig.classList.toggle('hurt', fmSt === 'hitstun');
+      fig.classList.toggle('guard', fmSt === 'blockstun'); /*subtle tint until blockstun ends*/
       // Readout pill is facing-relative (board readoutFor); hit label/bottom stay canonical 1P.
       const roHtml = readoutHtmlBoard(r, side, state.frame);
       $(`readout-${s}`).innerHTML = roHtml;
       $(`readout-${s}`).style.display = roHtml ? 'flex' : 'none';
     }
-    { // Overlap: fighters stay at true captured positions; behind fighter
-      // ghosted, readout labels stacked clear of each other.
+    { /*Overlap: true positions, ghost behind, pills clear.*/
       const f1 = $('fighter-p1'), f2 = $('fighter-p2'), W = $('stage').clientWidth || 800, H = $('stage').clientHeight || 260;
       const asc = Math.max(0.72, Math.min(1.15, H / 260)), figW = parseFloat(f1.style.width) || 60;
       const px1 = parseFloat(f1.style.left), px2 = parseFloat(f2.style.left);
@@ -2445,10 +2515,12 @@
       r1.style.left = Math.max(84 * asc, Math.min(W - 84 * asc, px1)) + 'px';
       r2.style.left = Math.max(84 * asc, Math.min(W - 84 * asc, px2)) + 'px';
       if (Math.abs(px1 - px2) < 150 * asc && r1.innerHTML && r2.innerHTML) {
-        const mid = (px1 + px2) / 2;
-        r1.style.left = Math.max(76 * asc, Math.min(W - 76 * asc, mid - 72 * asc)) + 'px';
-        r2.style.left = Math.max(76 * asc, Math.min(W - 76 * asc, mid + 72 * asc)) + 'px';
-        r2.style.bottom = (parseFloat(r2.style.bottom) + 27 * asc) + 'px';
+        /*Screen-order slots; separation by actual pill widths.*/
+        const mid = (px1 + px2) / 2, [rl, rr] = px1 <= px2 ? [r1, r2] : [r2, r1];
+        const sep = Math.min(144 * asc, ((rl.offsetWidth || 90) + (rr.offsetWidth || 90)) / 2 + 8 * asc);
+        rl.style.left = Math.max(76 * asc, Math.min(W - 76 * asc, mid - sep / 2)) + 'px';
+        rr.style.left = Math.max(76 * asc, Math.min(W - 76 * asc, mid + sep / 2)) + 'px';
+        if (sep >= 140 * asc) rr.style.bottom = (parseFloat(rr.style.bottom) + 27 * asc) + 'px';
       }
     }
     // Projectiles: [owner, action_id, x, y, spd_x, spd_y, slot], each with
@@ -2456,19 +2528,26 @@
     // "<character> projectile"), stacked clear of the fighter readouts.
     {
       const H = $('stage').clientHeight || 260, W = $('stage').clientWidth || 800, asc = Math.max(0.72, Math.min(1.15, H / 260));
-      $('projectiles').innerHTML = (row.proj || []).map(pr => {
+      const projLabels = projLabelsBoard(r, row, state.frame);
+      const placedPills = ['readout-p1', 'readout-p2'].map(id => $(id)).filter(el => el.innerHTML)
+        .map(el => ({ x: parseFloat(el.style.left) || 0, b: parseFloat(el.style.bottom) || 0, w: el.offsetWidth || 140 * asc }));
+      $('projectiles').innerHTML = (row.proj || []).map((pr, pi) => {
         const px = Math.max(58 * asc, Math.min(W - 58 * asc, (pr[2] + 7.65) / 15.3 * W));
-        const py = H * 0.12 + (Math.max(0, pr[3]) / 4.06) * H * 0.36;
+        /*Entity y=origin: use box center; fighter-scale to head, compress above.*/
+        const cy = pr.length >= 14 && ((pr[7] || 0) & 1) && [pr[12], pr[13]].every(v => v != null && Math.abs(v) < 10000) ? pr[3] + (pr[12] + pr[13]) / 2000 : pr[3];
+        const figH2 = Math.max(67, Math.min(134, H * 0.44)), yy = Math.max(0, cy);
+        const py = Math.min(H - 8, H * 0.12 + (yy <= 1.66 ? yy / 1.66 * figH2 : figH2 + (yy - 1.66) / 4.06 * H * 0.36));
         let pb = py + 16 * asc;
-        for (const id of ['readout-p1', 'readout-p2']) {
-          const el = $(id);
-          if (!el.innerHTML) continue;
-          const rl = parseFloat(el.style.left) || 0, rb = parseFloat(el.style.bottom) || 0;
-          if (Math.abs(rl - px) < 120 * asc && Math.abs(rb - pb) < 30 * asc) pb = Math.max(pb, rb + 30 * asc);
+        const label = projLabels[pi], pw = label ? label.length * 13 * asc + 28 * asc : 0;
+        /*Stack clear of readouts and placed proj pills, width-aware.*/
+        if (label) for (let guard = 0; guard < 8; guard++) {
+          const hit = placedPills.find(q => Math.abs(q.x - px) < (q.w + pw) / 2 && Math.abs(q.b - pb) < 30 * asc);
+          if (!hit) break; pb = hit.b + 30 * asc;
         }
+        if (label) placedPills.push({ x: px, b: pb, w: pw });
         const sideCls = pr[0] === 0 ? 'p1' : 'p2';
         return `<div class="${sideCls}" style="left:${(pr[2] + 7.65) / 15.3 * 100}%;bottom:${py}px"></div>` +
-          `<div class="readout projread" style="display:flex;left:${px}px;bottom:${pb}px;border-color:var(--${sideCls})">${escapeHtml(projLabelBoard(r, pr))}</div>`;
+          (label ? `<div class="readout projread" style="display:flex;left:${px}px;bottom:${pb}px;border-color:var(--${sideCls})">${escapeHtml(label)}</div>` : '');
       }).join('');
     }
     // Round-end center band: trigger … trigger+120f, persists while paused.
@@ -2488,10 +2567,7 @@
     const seqs = [0, 1].map(side => [...r.sequences].reverse().find(x => x.side === side && state.frame >= x.frame && state.frame <= (x.lastHitFrame ?? x.endFrame) + 20 && inScopeRound(x.round)));
     const latest = Math.max(...seqs.map(x => x ? (x.lastHitFrame ?? x.frame) : -1));
     for (const side of [0, 1]) {
-      /* Board popupEnd exactly: instant band 75f, cut earlier only by an
-         opponent KEY MOMENT or opponent landed hit (sequence start or any
-         hit) >10f after the event. Extra bands (Drive Parry/Rush/Wall
-         Splat/counter single) never cut. Install band: until install end. */
+      /*Board popupEnd: instant band 75f, cut earlier only by opponent KEY MOMENT or landed hit (sequence start/any hit) >10f after event; extra bands never cut; install band until install end.*/
       const evEnd = e => {
         if (e.until) return e.until + 1; let cut = e.frame + 75;
         for (const o of r.keyMoments) if (o.side !== side && o.frame > e.frame + 10 && o.frame < cut) cut = o.frame;
@@ -2513,16 +2589,14 @@
         const [bg, fg] = popupColors(e.label), n = parseInt(bg.slice(1), 16);
         el.style.background = `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},0.82)`;
         el.style.color = fg;
-        /* board length shrink: scaled by arena height, install exempt,
-           whiff tag not counted in label length */
+        /*board length shrink: scaled by arena height, install exempt, whiff tag not counted in label length*/
         const asc = Math.max(.72, Math.min(1.15, ($('stage').clientHeight || 260) / 260));
         el.style.fontSize = isInstall ? '' : label.length > 18 ? Math.max(11, 13 * asc) + 'px'
           : label.length > 14 ? Math.max(12.5, 15 * asc) + 'px' : '';
       };
       showBand($(`event-band-p${side + 1}`), ev, false);
       const s = side === 0 ? 'p1' : 'p2';
-      /* Board stacking: install band stacks below a newer instant band;
-         alone it takes the main slot. No separate INSTALL timer band. */
+      /*Board stacking: install band stacks below a newer instant band; alone it takes the main slot. No separate INSTALL timer band.*/
       showBand($(`install-band-p${side + 1}`), instEv, true);
       const seq = seqs[side], show = seq && ((seq.lastHitFrame ?? seq.frame) >= latest - 5);
       const hl = $(`hit-label-p${side + 1}`); hl.hidden = !show;
@@ -2572,7 +2646,7 @@
   function railNotation(r, side, row, hold) {
     const p = row[side ? 'p2' : 'p1'], btn = p.btn_raw || 0, modern = r.players[side].commandType === 1;
     const has = b => !!(btn & b);
-    if (modern) { /* Modern DI bit = HP slot (64), DR bit = HK slot (512) */
+    if (modern) { /*Modern DI bit = HP slot (64), DR bit = HK slot (512)*/
       if (has(64)) return 'DI';
       if (has(16) && has(128)) return 'THROW';
       if (has(512)) return 'DR';
@@ -2618,7 +2692,7 @@
     }
   }
 
-  /* ---------- frame meter (±60f) ---------- */
+  /*---------- frame meter (±60f) ----------*/
   function fmState(r, side, f) {
     const k = side ? 'p2' : 'p1', vic = side ? 'p1' : 'p2';
     const p = r.rows[f][k], name = actionName(r.actions, side, p.action_id);
@@ -2627,17 +2701,19 @@
     const isThrow = /^(NGS|NGA|THR)/.test(name);
     const isAtk = isThrow || /^(ATK|SPA|SAA|CAA|SA[123]_)/.test(name);
     if (isAtk) {
-      /* Connect frame is active by definition (projectile / cinematic /
-         throw-success HP drop, or blockstun start on the victim). */
+      /*Connect frame is active by definition (projectile / cinematic / throw-success HP drop, or blockstun start on the victim).*/
       if (f > 0 && r.rows[f].round === r.rows[f - 1].round &&
         (r.rows[f][vic].hp < r.rows[f - 1][vic].hp ||
           ((r.rows[f][vic].blockstun || 0) > 0 && (r.rows[f - 1][vic].blockstun || 0) === 0 &&
             !/^(DRD|GRD|DMG)/.test(actionName(r.actions, 1 - side, r.rows[f][vic].action_id)))))
         return 'active';
       if ((p.hitstop || 0) > 0 && f > 0 && r.rows[f - 1][vic].hp > r.rows[f][vic].hp) return 'active';
-      /* No-hitbox committed actions are recovery throughout (board):
-         Drive Rush, SA cinematic/install, landings, teleports/runs. */
+      /*No-hitbox committed actions are recovery throughout (board): Drive Rush, SA cinematic/install, landings, teleports/runs.*/
       if (/ATK_CTA_RUSH|ATK_CTA_DASH/.test(name)) return 'recovery';
+      if (p.action_id === 1221 && charSlug(r.players[side].name) === 'ken') { /*Jinrai SA3 2f startup; 1222/1223 cinematic blue*/
+        let s0 = f; while (s0 && r.rows[s0 - 1][k].action_id === 1221 && r.rows[s0 - 1].round === r.rows[f].round) s0--;
+        return r.rows.slice(s0, f).some(x => !x[k].hitstop) ? 'recovery' : 'startup';
+      }
       if (/^(SAA|CAA|SA[123]_)/.test(name)) return 'recovery';
       if (/_(LAND|LANDING|END)$/.test(name) && !/^ATK_[1-9]/.test(name)) return 'recovery';
       let start = f; while (start > 0 && r.rows[start - 1][k].action_id === p.action_id && r.rows[start - 1].round === r.rows[f].round) start--;
@@ -2650,8 +2726,7 @@
         const su = rec2.startup || (rec2.hitStart + 1);
         if (off + 1 < su) return 'startup';
         if (rec2.active) return off + 1 < su + rec2.active ? 'active' : 'recovery';
-        /* No active text: active at least through last connect/block
-           inside this segment (retrospective), else a short window. */
+        /*No active text: active at least through last connect/block inside this segment (retrospective), else a short window.*/
         let end = f; while (end + 1 < r.rows.length && r.rows[end + 1][k].action_id === p.action_id && r.rows[end + 1].round === r.rows[f].round) end++;
         let lastConn = -1, oo = 0;
         for (let i = start; i <= end; i++) {
@@ -2662,9 +2737,7 @@
         const actEnd = Math.max(su + 2, lastConn + 1);
         return off + 1 < actEnd ? 'active' : 'recovery';
       }
-      /* Attack with no frame data: infer startup from the earliest
-         connect/block offset of this action in this replay
-         (capture-derived); pre-connect frames are startup. */
+      /*Attack with no frame data: infer startup from the earliest connect/block offset of this action in this replay (capture-derived); pre-connect frames are startup.*/
       if (!/^(SAA|CAA|NGA)/.test(name)) {
         if (!r._fmInfer) r._fmInfer = new Map();
         const ik = side + '|' + p.action_id;
@@ -2697,7 +2770,7 @@
     if ((p.blockstun || 0) > 0 || /^(DRD|GRD)/.test(name)) return 'blockstun';
     return 'neutral';
   }
-  const FM_COLORS = { startup: '#17a075', active: '#ae165e', recovery: '#0d6898', hitstun: '#f3a311', parry: '#7b2fb5', neutral: '#8a8f98' }; /* neutral gray identical in light/dark (takebe 2026-12-16); pre-match well below stays theme-specific */
+  const FM_COLORS = { startup: '#01b696', active: '#cd2b67', recovery: '#016fb9', hitstun: '#f7e733', blockstun: '#f7e733', parry: '#5a1e6c', neutral: '#8a8f98' }; /*neutral gray identical in light/dark (takebe 2026-12-16); pre-match well below stays theme-specific*/
   function renderFrameMeter(r) {
     for (const side of [0, 1]) {
       const canvas = $(`fm-p${side + 1}`);
@@ -2712,19 +2785,16 @@
       const cell = w / 121, states = [];
       for (let k = -60; k <= 60; k++) {
         const f = state.frame + k, x = (k + 60) * cell;
-        /* Board: FM segments exist only fightStart..round end;
-           intro / between-round frames are blank well, not states. */
+        /*Board: FM segments exist only fightStart..round end; intro / between-round frames are blank well, not states.*/
         if (f < 0 || f >= r.rows.length || !r.rounds.some(rd => f >= rd.fightStart && f <= rd.end)) { states.push(null); continue; }
         const st = fmState(r, side, f); states.push(st);
-        if (st === 'blockstun' || st === 'down') {
-          const cols = st === 'blockstun' ? ['#f3a311', '#8a5f08'] : ['#f8fafc', '#cfd4db'];
+        if (st === 'down') {
+          const cols = ['#f8fafc', '#cfd4db'];
           for (let y = 0, i = 0; y < 18; y += 2, i++) { ctx.fillStyle = cols[i % 2]; ctx.fillRect(x, y, cell, Math.min(2, 18 - y)); }
         }
         else { ctx.fillStyle = FM_COLORS[st] || '#8a8f98'; ctx.fillRect(x, 0, cell, 18); }
       }
-      /* board edges: 1px black cell lines, 2px black segment boundaries;
-         combo-details treatment: 2px top/bottom frame + segment-end
-         frame counts (white bold, black outline) when the run fits. */
+      /*board edges: 1px black cell lines, 2px black segment boundaries; combo-details treatment: 2px top/bottom frame + segment-end frame counts (white bold, black outline) when the run fits.*/
       ctx.fillStyle = '#000';
       for (let i = 1; i <= 120; i++)ctx.fillRect(i * cell, 0, 1, 18);
       for (let i = 1; i < 121; i++)if (states[i] && states[i - 1] && states[i] !== states[i - 1])
@@ -2751,7 +2821,7 @@
     }
     const lane = $('fm-comment-lane');
     if (lane) {
-      const fmComments = $('layer-comments').checked ? r.annotations.filter(a => !a.deleted && !a.provisional && !a.category && Math.abs(a.frame - state.frame) <= 60 && inScopeRound(a.round || 1))
+      const fmComments = $('layer-comments').checked ? r.annotations.filter(a => !a.deleted && !a.provisional && isTimelineAnnotation(a) && Math.abs(a.frame - state.frame) <= 60 && inScopeRound(a.round || 1))
         .map(a => `<button class="comment-marker${state.selComment === a.id ? ' sel' : ''}" style="left:${(a.frame - state.frame + 60.5) / 121 * 100}%;background:${authorColor(a.author)};--cmt:${authorColor(a.author)}" data-comment="${escapeHtml(a.id)}" title="${escapeHtml(authorName(a.author))} · ${clockAt(r, a.frame).toFixed(1)} — ${escapeHtml(a.text || '')}" aria-label="Comment by ${escapeHtml(authorName(a.author))}">${escapeHtml(authorName(a.author)[0].toUpperCase())}</button>`).join('') : '';
       lane.innerHTML = fmComments;
       lane.querySelectorAll('[data-comment]').forEach(el => {
@@ -2786,7 +2856,7 @@
     canvas.addEventListener('pointerup', fmUp); canvas.addEventListener('pointercancel', fmUp);
   }
 
-  /* ---------- timeline ---------- */
+  /*---------- timeline ----------*/
   // x mapping: equal segment per round in scope; post-end tail compressed
   // (bend at trigger, tail half its frame-proportional share) like the board.
   function timelineMap(r, width) {
@@ -2838,8 +2908,8 @@
     // geometry scales from the board's 150px design height; fonts and
     // the 44px scale margin stay true CSS px at every size.
     const canvas = $('timeline');
-    const cssW = canvas.clientWidth || 800, cssH = canvas.clientHeight || 144;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const cssW = state._exportPng ? 1176 : canvas.clientWidth || 800, cssH = state._exportPng ? 225 : canvas.clientHeight || 144;
+    const dpr = state._exportPng ? 1 : Math.min(3, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(cssW * dpr)) canvas.width = Math.round(cssW * dpr);
     if (canvas.height !== Math.round(cssH * dpr)) canvas.height = Math.round(cssH * dpr);
     const ctx = canvas.getContext('2d');
@@ -2948,14 +3018,14 @@
       line(x(m.frame), plotTop, x(m.frame), plotBottom, momentLineColor(m), isLightTheme() ? 1.6 : 1);
       ctx.restore();
     }
-    if ($('layer-comments').checked) for (const a of r.annotations.filter(a => !a.deleted && !a.provisional && !a.category && inScopeRound(a.round || 1))) {
+    if ($('layer-comments').checked) for (const a of r.annotations.filter(a => !a.deleted && !a.provisional && isTimelineAnnotation(a) && inScopeRound(a.round || 1))) {
       ctx.save(); ctx.globalAlpha = 0.55;
       line(x(a.frame), plotTop, x(a.frame), plotBottom, authorColor(a.author), 1, [4, 4]);
       ctx.restore();
     }
     // data lines: P1 solid #2fb9ec 2px, P2 dashed #f07d1e 1.6px (board)
     for (const lane of lanes) for (const side of [1, 0]) {
-      ctx.strokeStyle = side === 0 ? '#2fb9ec' : '#f07d1e'; /* fixed bar colors both themes; only background lightens */
+      ctx.strokeStyle = side === 0 ? '#2fb9ec' : '#f07d1e'; /*fixed bar colors both themes; only background lightens*/
       ctx.setLineDash(side === 0 ? [] : [6, 4]);
       ctx.lineWidth = side === 0 ? 2 : 1.6;
       for (const rd of rds) {
@@ -3026,14 +3096,14 @@
       frame: o.frame, w: 22,
       html: top => `<button class="occ-marker${i === state.occ.index ? ' cur' : ''}" style="left:${toCss(o.frame, 22)}px;top:${top}px;background:${o.side === 0 ? 'var(--p1)' : 'var(--p2)'}" data-frame="${o.frame}" data-occ-i="${i}" title="${escapeHtml(replayLang() === 'jp' && typeof I18N_JP !== 'undefined' && I18N_JP[state.occ.label] ? I18N_JP[state.occ.label] : state.occ.label)} · P${o.side + 1} · ${i + 1}/${state.occ.frames.length} · ${clockAt(r, o.frame).toFixed(1)}${o.note ? ' — ' + escapeHtml(locNote(o.note, r)) : ''}" aria-label="${replayLang() === 'jp' ? '該当箇所' : 'Occurrence'} ${i + 1} / ${state.occ.frames.length}"><span>${i + 1}</span></button>`
     }));
-    if ($('layer-comments').checked) for (const a of r.annotations.filter(a => !a.deleted && !a.provisional && !a.category && inScopeRound(a.round || 1)))
+    if ($('layer-comments').checked) for (const a of r.annotations.filter(a => !a.deleted && !a.provisional && isTimelineAnnotation(a) && inScopeRound(a.round || 1)))
       items.push({
         frame: a.frame, w: 22,
         html: top => `<button class="comment-marker${state.selComment === a.id ? ' sel' : ''}" style="left:${toCss(a.frame, 22)}px;top:${top}px;background:${authorColor(a.author)}" data-comment="${escapeHtml(a.id)}" title="${escapeHtml(authorName(a.author))} · ${clockAt(r, a.frame).toFixed(1)} — ${escapeHtml(a.text || '')}" aria-label="Comment by ${escapeHtml(authorName(a.author))}">${escapeHtml(authorName(a.author)[0].toUpperCase())}</button>`
       });
     items.sort((a, b) => cxOf(a.frame, a.w) - cxOf(b.frame, b.w));
     lane.innerHTML = items.map(it => it.html(packTop(it.frame, it.w))).join('');
-    const lanePad = $('layer-comments').checked && r.annotations.some(a => !a.deleted && !a.provisional && !a.category && inScopeRound(a.round || 1)) ? 21 : 19;
+    const lanePad = $('layer-comments').checked && r.annotations.some(a => !a.deleted && !a.provisional && isTimelineAnnotation(a) && inScopeRound(a.round || 1)) ? 21 : 19;
     lane.style.height = (packRows.length ? (packRows.length - 1) * 17 + lanePad : 8) + 'px';
     lane.querySelectorAll('[data-frame]').forEach(el => {
       el.onclick = () => {
@@ -3081,9 +3151,7 @@
     canvas.addEventListener('pointerup', () => dragging = false);
   }
 
-  /* Display-time localization for occurrence notes / key-moment details.
-     Source strings stay English (AI export uses them). Normal-move and
-     normal-throw notation text is stripped (icons show it in panels). */
+  /*Display-time localization for occurrence notes / key-moment details. Source strings stay English (AI export uses them). Normal-move and normal-throw notation text is stripped (icons show it in panels).*/
   function locNote(txt, r) {
     let t = String(txt || '');
     t = t.replace(/\b[1-9](LP|MP|HP|LK|MK|HK)\b/g, '').replace(/\b[468]?THROW\b/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([—·:,)])/g, ' $1').trim();
@@ -3095,7 +3163,7 @@
       [/frame-trapped in the (\d+)f gap:/gi, '$1fの隙間で暴れ潰し:'], [/too slow in the (\d+)f gap:/gi, '$1fの隙間で遅い:'],
       [/does not take the (\d+)f gap before/gi, '$1fの隙間を使わなかった:'], [/punishes a whiff/gi, '空振りに確定反撃'],
       [/chip damage/gi, '削りダメージ'], [/jump-in/gi, '飛び込み'], [/anti-airs it/gi, '対空した'], [/not anti-aired/gi, '対空できなかった'],
-      [/just parries the Drive Impact/gi, 'ドライブインパクトをジャストパリィ'], [/parries the Drive Impact/gi, 'ドライブインパクトをパリィ'],
+      [/(?:just|perfect) parries the Drive Impact/gi, 'ドライブインパクトをジャストパリィ'], [/parries the Drive Impact/gi, 'ドライブインパクトをパリィ'],
       [/counters the Drive Impact/gi, 'ドライブインパクトにカウンター'], [/blocks the overhead/gi, '中段をガード'],
       [/Drive Reversal connects/gi, 'ドライブリバーサルがヒット'], [/Drive Reversal whiffs/gi, 'ドライブリバーサルが空振り'],
       [/Drive Impact punish counter/gi, 'ドライブインパクトでパニッシュカウンター'], [/Drive Impact is blocked/gi, 'ドライブインパクトをガードされた'],
@@ -3106,15 +3174,15 @@
       [/invincible reversal connects/gi, '無敵技がヒット'], [/invincible reversal is blocked/gi, '無敵技をガードされた'], [/invincible reversal whiffs/gi, '無敵技が空振り'],
       [/is stunned/gi, 'スタンした'], [/stun combo/gi, 'スタンコンボ'], [/cross-up/gi, 'めくり'], [/max combo/gi, '最大コンボ'],
       [/cancel Drive Rush/gi, 'キャンセルドライブラッシュ'], [/Drive Rush/gi, 'ドライブラッシュ'], [/Drive Parry/gi, 'ドライブパリィ'],
-      [/Just Parry \(strike\)/gi, 'ジャストパリィ（打撃）'], [/Just Parry \(projectile\)/gi, 'ジャストパリィ（弾）'],
+      [/(?:Just|Perfect) Parry \(strike\)/gi, 'ジャストパリィ（打撃）'], [/(?:Just|Perfect) Parry \(projectile\)/gi, 'ジャストパリィ（弾）'],
       [/escapes (.+?)'s throw/gi, '$1の投げを抜けた'], [/burnout/gi, 'バーンアウト'], [/install starts/gi, '自己強化開始'],
       [/armors through (\d+) hits?/gi, 'アーマーで$1ヒット耐えた'], [/combos/gi, 'コンボ'], [/combo/gi, 'コンボ'], [/connects/gi, 'ヒット'], [/whiffs/gi, '空振り'], [/lands/gi, 'ヒット'], [/hits/gi, 'ヒット'], [/damage/gi, 'ダメージ'], [/\bdmg\b/gi, 'ダメージ'],
       [/wins the match/gi, 'が試合に勝利'], [/takes Round (\d+)/gi, 'がラウンド$1を取った'], [/first attack of Round (\d+)/gi, 'ラウンド$1のファーストアタック'],
       [/First hit/gi, '最初のヒット'], [/burns out — Drive empty/gi, 'バーンアウト — ドライブが空'], [/stock spent/gi, 'ストック消費'], [/stocks spent/gi, 'ストック消費'],
-      [/Just-parry succeeds/gi, 'ジャストパリィ成功'],
+      [/(?:Just|Perfect)-parry succeeds/gi, 'ジャストパリィ成功'],
       [/crest charges/gi, '紋章チャージ'], [/bayani charges/gi, 'バヤニチャージ'], [/focus charges/gi, '気合溜めチャージ'],
       [/flame charges/gi, '炎チャージ'], [/wind charges/gi, '風チャージ'], [/medals gained/gi, 'メダル獲得'],
-      [/spirit charges/gi, '肩入れチャージ'], [/can conversion/gi, '缶変換'],
+      [/spirit charges/gi, '肩屋入りチャージ'], [/can conversion/gi, '缶変換'],
       [/Drive Reversal/gi, 'ドライブリバーサル'], [/Drive Impact/gi, 'ドライブインパクト']
     ];
     for (const [re, jp] of subs) t = t.replace(re, jp);
@@ -3138,12 +3206,7 @@
       h.style.fontSize = (head.length > 20 ? 17 : head.length > 15 ? 20 : head.length > 11 ? 23 : 26) + 'px';
       $('detail-desc').innerHTML = desc;
     };
-    /* Headline split (takebe 2026-12-16): actor name in character
-       color, event in its semantic (capsule/tag) color, ordinary
-       text neutral. Semantic colors avoid the character colors
-       (P1 blue / P2 orange): First Attack cyan -> teal, Punish
-       Counter / Drive Impact orange-red -> rose, Time Over blue
-       -> violet. Pale colors darken in light mode. */
+    /*Detail headline colors.*/
     const neutralCol = () => isLightTheme() ? '#333333' : '#e8e8e8';
     const evCol = label => {
       const L = String(label || '');
@@ -3187,7 +3250,7 @@
       }
     }
     const row = r.rows[state.frame];
-    const cmt = $('layer-comments').checked && state.selComment ? r.annotations.find(a => String(a.id) === String(state.selComment) && !a.deleted && !a.category && Math.abs(a.frame - state.frame) < 3) : null;
+    const cmt = $('layer-comments').checked && state.selComment ? r.annotations.find(a => String(a.id) === String(state.selComment) && !a.deleted && isTimelineAnnotation(a) && Math.abs(a.frame - state.frame) < 3) : null;
     if (cmt) {
       const cmtLab = replayLang() === 'jp' ? 'コメント' : 'COMMENT';
       const head = authorName(cmt.author).toUpperCase() + ' ' + cmtLab;
@@ -3215,9 +3278,7 @@
     const mv = side => {
       const p = row[side ? 'p2' : 'p1']; const t = moveToken(r, side, p.action_id);
       const icons = t ? notationHtml(t, r.players[side].commandType, p.facing_right) : '';
-      /* Normals + normal throws: icons only. Specials / command
-         throws / SA: official name only (JP in JP mode), no icons.
-         SA with no official name falls through to the SA1/2/3 label. */
+      /*Normals + normal throws: icons only. Specials / command throws / SA: official name only (JP in JP mode), no icons. SA with no official name falls through to the SA1/2/3 label.*/
       const ext = extensionHtml(r, side, state.frame); if (ext) return ext;
       if (t && /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK)|[468]?THROW)$/i.test(t.trim())) return icons;
       if (t && /^(DI|DR|CR|DP|JP|PP|DRv|SA[123])$/i.test(t.trim())) return icons; // system moves: icons, never raw Cta Rush text
@@ -3233,8 +3294,7 @@
       return icons || (sysDn ? notationHtml(sysDn, r.players[side].commandType, p.facing_right) : null);
     };
     const jpD = replayLang() === 'jp';
-    /* Attacker clause only for an actual attacking action: movement
-       (forward step / dash) during hitstun is not "connecting". */
+    /*Attacker clause only for an actual attacking action: movement (forward step / dash) during hitstun is not "connecting".*/
     const atkMv = side => {
       const raw = actionName(r.actions, side, row[side ? 'p2' : 'p1'].action_id);
       if (/^(BAS_|DEM_|DMG_|GRD_|DOWN|RISE)/.test(raw)) return null;
@@ -3270,56 +3330,46 @@
       acts.length ? acts.map(x => `${nm(x[0])} — ${x[1]}`).join(' · ') + '。' : (jpD ? '両者とも自由に動ける状態。' : 'Both players are free to act.'));
   }
 
-  /* ---------- bottom panels + analysis ---------- */
-  function openerName(r, side, frame, fallback) {
-    const ext = extensionInfo(r, side, frame);
+  /*---------- bottom panels + analysis ----------*/
+  function openerName(r, side, frame, fallback, forceEn) {
+    const ext = extensionInfo(r, side, frame, forceEn);
     if (ext) return `(${ext.origin} >) ${ext.token}`;
     const segs = actionSegments(r, side).filter(x => x.frame <= frame && x.end >= frame - 240 && x.round === (r.rows[frame].round ?? 0) + 1);
     for (const x of [...segs].reverse()) {
       if (/^(BAS_|DEM_|NGD|NGF|DOWN|RISE|DMG_|GRD_)/.test(x.name)) continue;
       if (/^NG[AS]/.test(x.name)) return /NGA_4|NGS_4/.test(x.name) ? 'Back Throw' : 'Throw';
       const dn = displayName(x.name);
-      /* Official name via officialMoveName (token-like/raw names
-         rejected, token-variant join) — raw rec.name here leaked
-         notation text like 22P as a move name. */
-      const official = officialMoveName(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name);
+      /*Official name via officialMoveName (token-like/raw names rejected, token-variant join) — raw rec.name here leaked notation text like 22P as a move name.*/
+      const official = officialMoveName(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, forceEn);
       const saOff = official && official.match(/^(SA[123]|CA)(\s|$)/);
       if (saOff) return saOff[1] === 'CA' ? 'SA3' : saOff[1];
       if (official && !/^(SA[123]|DI|DR|CR|DRv|DP|JP|PP)$/.test(official)
         && !/^([0-9[\]j.]+[A-Z+]*|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(official.trim()))
-        return withFollowupOrigin(r, side, x.frame, official);
-      if (dn && !/^(SA[123]|DI|DR|CR|DRv|DP|JP|PP)$/.test(dn) && !systemTokenForName(dn)) return withFollowupOrigin(r, side, x.frame, locMoveName(dn, r));
+        return withFollowupOrigin(r, side, x.frame, official, forceEn);
+      if (dn && !/^(SA[123]|DI|DR|CR|DRv|DP|JP|PP)$/.test(dn) && !systemTokenForName(dn)) return withFollowupOrigin(r, side, x.frame, locMoveName(dn, r, forceEn), forceEn);
       const tok = moveToken(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, false, frame);
       if (tok) return tok;
       if (dn) return dn;
     }
-    return locMoveName(displayName(fallback || ''), r)
-      || (/^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z]|SP_)/.test(String(fallback || '')) ? 'Move' : fallback) || 'Move';
+    return locMoveName(displayName(fallback || ''), r, forceEn)
+      || (/^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z]|SP_)/.test(String(fallback || '')) || (forceEn && /[぀-ヿ一-鿿]/.test(String(fallback || ''))) ? 'Move' : fallback) || 'Move';
   }
   function bottomMoveHtml(r, side, frame, fallback) {
     const ext = extensionHtml(r, side, frame); if (ext) return ext;
+    /*Bottom/combo: icons only; name in title. Exact lookup keeps H/OD.*/
     const name = openerName(r, side, frame, fallback);
-    const icons = hitMoveHtml(r, side, frame, fallback);
-    if (systemTokenForName(name) || /^(SA[123]|CA)(\s|$)/.test(name.trim()) || normalTokenForName(name)) return icons;
-    /* Normals + normal throws: button icons only, no name/notation text.
-       Specials/command throws keep official names. */
-    if (/^(Throw|Back Throw|投げ)$/.test(name.trim())) return icons;
-    const tok0 = moveToken(r, side, r.rows[Math.max(0, Math.min(frame, r.rows.length - 1))][side ? 'p2' : 'p1'].action_id, fallback, false, frame);
-    if (tok0 && /^([1-9](LP|MP|HP|LK|MK|HK|L|M|H)|[468]?THROW)$/i.test(tok0.trim())) return icons;
-    /* Command normals (Alex 4MK Oblique Stomp) are normals: icons
-       only, consistent with settled rule — frame table naming them
-       does not make them specials. Detect via the opener segment's
-       token, since name alone (official name) carries no notation. */
-    const segN = actionSegments(r, side).filter(x => x.frame <= frame && x.end >= frame - 240 && x.round === (r.rows[Math.max(0, Math.min(frame, r.rows.length - 1))].round ?? 0) + 1);
-    for (const x of [...segN].reverse()) {
+    const exact = tokenForOfficialName(r, side, { nameEn: name, nameJp: name });
+    if (exact) return `<span title="${escapeHtml(name)}">${notationHtml(exact, r.players[side].commandType)}</span>`;
+    const segs = actionSegments(r, side).filter(x => x.frame <= frame && x.end >= frame - 240 && x.round === (r.rows[Math.max(0, Math.min(frame, r.rows.length - 1))].round ?? 0) + 1);
+    for (const x of [...segs].reverse()) {
       if (/^(BAS_|DEM_|NGD|NGF|DOWN|RISE|DMG_|GRD_)/.test(x.name)) continue;
-      const tk = moveToken(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, false, frame);
-      if (tk && /^((JUMP|j\.)?[1-9]?(LP|MP|HP|LK|MK|HK)|[1-9][LMH]|[468]?THROW)$/i.test(tk.trim())) return icons;
-      break;
+      const tok = moveToken(r, side, r.rows[x.frame][side ? 'p2' : 'p1'].action_id, x.name, false, frame);
+      if (tok) return `<span title="${escapeHtml(name)}">${notationHtml(tok, r.players[side].commandType, undefined, /^JUMP|^j\./i.test(tok) ? jumpDirAt(r, side, frame) : undefined)}</span>`;
     }
-    if (/^(Standing|Crouching|Jumping|Close|Far)\b.*\b(Punch|Kick)$/i.test(name.trim()) || /^(立ち|しゃがみ|ジャンプ|近|遠)/.test(name.trim())) return icons;
-    if (/^(j\.|[1-9](LP|MP|HP|LK|MK|HK|L|M|H|P|K)|[0-9]{2,}[LMHPK]+|[0-9]?ANY(ANY)*|[1-9]?(AUTO)?SP(HOLD[23]?)?|[LMH]?HOLD[23]?|[LMH](P|K)?|THROW|DI|DR|CR|DP|JP|PP|DRv|SA[123]|(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z])_.*)$/i.test(name.trim())) return icons;
-    return `${icons} <span class="dname">${escapeHtml(name)}</span>`;
+    const ftok = fallback && moveToken(r, side, -1, fallback, false, frame);
+    if (ftok) return notationHtml(ftok, r.players[side].commandType);
+    const icons = hitMoveHtml(r, side, frame, fallback);
+    return icons.includes('notation-icons') ? icons : `<span class="dname">${escapeHtml(name)}</span>`;
   }
   function updateBottomCurrent() {
     for (const el of document.querySelectorAll('[data-ranges]')) {
@@ -3335,18 +3385,8 @@
       icon: `<button class="cmticon" data-bottom-cmt="${escapeHtml(label)}" data-bottom-label="${escapeHtml(displayLabel || label)}" title="${escapeHtml(authorName(a.author))}: ${escapeHtml(a.text || '')}" aria-label="Show comment on ${escapeHtml(displayLabel || label)}" style="background:${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>`
     };
   }
-  /* Whiff reason from hitbox bounds (schema v2/v3 captures only):
-     closest active-frame approach of attack front to opponent
-     hurtbox front, facing-relative. Short = x gap remained;
-     y-miss = x overlapped but heights did not; invuln/down =
-     opponent hurt bounds absent on every active frame. */
-  /* Whiff-punish exclusion (option A, 2026-12-15): a hit landing
-     between pulses of a still-active long/multi-pulse move (e.g.
-     Electric Thunder) is a reversal through it, not a recovery
-     punish. Excluded when the victim's last active attack box is
-     within 4f of the punish hit AND the active span is long
-     (>=20f) or multi-pulse (>=3 separate active runs). Captures
-     without hitbox bounds never exclude. */
+  /*Whiff reason from hitbox bounds (schema v2/v3 only).*/
+  /*Whiff-punish exclusion: hit between pulses of still-active multi-pulse move is reversal, not punish.*/
   function stillActiveMultiPulse(r, victimSide, a, hitFrame) {
     const vic = victimSide ? 'p2' : 'p1';
     let first = -1, last = -1, pulses = 0, wasActive = false;
@@ -3357,10 +3397,7 @@
       wasActive = active;
     }
     if (last < 0) {
-      /* No hitbox bounds (older captures, SAMPLE): fall back to the
-         victim still being in a looping action phase at the hit
-         (e.g. SPA_THUNDER_Loop) well into the attempt. Recovery
-         punishes land in end/recovery phases, not Loop. */
+      /*No hitbox bounds (older captures, SAMPLE): fall back to the victim still being in a looping action phase at the hit (e.g. SPA_THUNDER_Loop) well into the attempt. Recovery punishes land in end/recovery phases, not Loop.*/
       const prev = r.rows[Math.max(a.frame, hitFrame - 1)][vic];
       return hitFrame - a.frame >= 25 && /Loop/i.test(actionName(r.actions, victimSide, prev.action_id));
     }
@@ -3396,10 +3433,7 @@
     a._whiffReason = out;
     return out;
   }
-  /* Entity/projectile whiff reason: entities spawned by this attempt
-     (owner match, first seen during the attempt), tracked by
-     slot+action until they vanish (cap 300f). Same closest-approach
-     geometry as player boxes. No entity bounds in capture = null. */
+  /*Entity/projectile whiff reason: entities spawned by this attempt (owner match, first seen during attempt), tracked by slot+action until vanish (cap 300f); same closest-approach geometry as player boxes; no entity bounds = null.*/
   function entityWhiffReason(r, side, a) {
     const vic = side ? 'p1' : 'p2';
     const last = Math.min(r.rows.length - 1, a.end + 300);
@@ -3451,7 +3485,7 @@
       let body = '';
       if (tab === 'usage') {
         const atts = r.attempts.filter(a => a.side === side && inScopeRound(a.round));
-        const groups = new Map(); for (const a of atts) { const key = openerName(r, side, a.seqFrame ?? a.frame, a.name); /* THROW fwd/neutral merged, 4THROW back */if (!groups.has(key)) groups.set(key, []); groups.get(key).push(a); }
+        const groups = new Map(); for (const a of atts) { const key = openerName(r, side, a.seqFrame ?? a.frame, a.name); /*THROW fwd/neutral merged, 4THROW back*/if (!groups.has(key)) groups.set(key, []); groups.get(key).push(a); }
         const rows = [...groups.entries()].map(([name, list]) => ({ name, list, uses: list.length, hit: list.filter(a => a.outcome === 'hit').length, block: list.filter(a => a.outcome === 'block').length, whiff: list.filter(a => a.outcome === 'whiff').length, short: list.filter(a => a.inputMethod === 'short').length, usual: list.filter(a => a.inputMethod === 'usual').length, unknown: list.filter(a => a.inputMethod === 'unknown').length, dmg: list.reduce((x, a) => x + a.damage, 0) })).sort((a, b) => b.uses - a.uses || b.dmg / b.uses - a.dmg / a.uses || b.dmg - a.dmg || a.list[0].frame - b.list[0].frame).slice(0, 10);
         body = (rows.length ? `<div class="ucolhead"><span></span><span>Move</span><span>Uses</span><span>Dmg/use</span></div>` : '') + rows.map(g => {
           const key = `u${side}:${g.name}`, open = state.expanded[key];
@@ -3480,13 +3514,12 @@
         body = rows.map(g => {
           const key = `d${side}:${g.name}`, open = state.expanded[key];
           const pcN = g.list.filter(s => s.punishCounter).length, ctrN = g.list.filter(s => s.counter).length;
-          /* Board exact: viaDR/saLabel derived per sequence in
-             deriveSequences; notation fallback for cancel-rush combos. */
+          /*Board exact: viaDR/saLabel derived per sequence in deriveSequences; notation fallback for cancel-rush combos.*/
           const viaDR = g.list.filter(s => s.viaDR || (s.combo && /(^|[\s>])(CR|DR)([\s>]|$)/.test(comboNotation(r, side, s)))).length;
-          const saTags = [...new Set(g.list.map(s => s.saLabel).filter(Boolean))].flatMap(x => g.name.trim() === x.slice(0, 3) ? (x.includes('(CA)') ? ['CA'] : []) : [x]); /* starter already shows SA1/2/3: no duplicate tag */
+          const saTags = [...new Set(g.list.map(s => s.saLabel).filter(Boolean))].flatMap(x => g.name.trim() === x.slice(0, 3) ? (x.includes('(CA)') ? ['CA'] : []) : [x]); /*starter already shows SA1/2/3: no duplicate tag*/
           const big = g.list.reduce((a, b) => b.damage > a.damage ? b : a);
           const cmt = bottomCmtIcon(r, `dmg:p${side + 1}:dealt:${g.name}`, `${g.name} · ${r.players[side].name} dealt`);
-          return `<div class="seq-row dealt${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(x => `${x.frame}-${x.endFrame}`).join(',')}">${cmt.icon}<span class="starter"><span class="dchev">▸</span>${viaDR ? `<span class="dvia" title="Converted with Drive Rush">${notationHtml('DR', 1)}<span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>${viaDR < g.list.length ? '×' + viaDR : ''}</span>` : ''}${bottomMoveHtml(r, side, big.frame, g.name)} ${g.list.length > 1 ? `<span class="dim">×${g.list.length}</span>` : ''}${pcN ? `<span class="tag pc" title="Punish Counter">PC${pcN === g.list.length ? '' : ' ×' + pcN}</span>` : ''}${ctrN ? `<span class="tag c">${(replayLang() === 'jp' ? 'カウンター' : 'Counter') + (ctrN === g.list.length ? '' : ' ×' + ctrN)}</span>` : ''}${saTags.map(x => `<span class="tag sa">${x}</span>`).join('')}</span><span class="dmg">${g.dmg.toLocaleString()}</span><span class="share">${total ? Math.round(g.dmg / total * 100) : 0}%</span><span class="seq-bar"><i style="width:${rows[0] ? Math.max(2, g.dmg / rows[0].dmg * 100) : 0}%"></i></span>${open ? `<span class="instance">${g.list.map(s => { const cost = seqCost(r, side, s); const last = (s.hitList || [])[(s.hitList || []).length - 1]; const notation = s.combo ? comboNotationHtml(r, side, s) : bottomMoveHtml(r, side, s.frame, g.name); const costTxt = cost.drive ? 'D ' + cost.drive.toFixed(1) : ''; /* SA cost never shown here: notation/starter already carries SA1/2/3 */ return `<button class="dinst" data-frame="${s.frame}" data-ranges="${s.frame}-${s.endFrame}"><span class="dtime">${state.scope === 'full' ? 'R' + s.round + ' ' : ''}${clockAt(r, s.frame).toFixed(1)}</span>${s.punishCounter ? '<span class="tag pc">PC</span>' : s.counter ? '<span class="tag c">' + (replayLang() === 'jp' ? 'カウンター' : 'Counter') + '</span>' : ''}<span class="dnotation">${notation}</span>${costTxt ? `<span class="dcost">${costTxt}</span>` : ''}<span class="dhits">${s.hits} ${replayLang() === 'jp' ? 'ヒット' : 'hit' + (s.hits === 1 ? '' : 's')}</span><span class="didmg">${s.damage.toLocaleString()}</span></button>`; }).join('')}</span>` : ''}</div>`;
+          return `<div class="seq-row dealt${open ? ' open' : ''}${cmt.cls}"${cmt.style} data-expand="${escapeHtml(key)}" data-ranges="${g.list.map(x => `${x.frame}-${x.endFrame}`).join(',')}">${cmt.icon}<span class="starter"><span class="dchev">▸</span>${viaDR ? `<span class="dvia" title="Converted with Drive Rush">${notationHtml('DR', 1)}<span class="notation-icons sep-icon"><img src="${ICON}arrow_single.png" alt=">"></span>${viaDR < g.list.length ? '×' + viaDR : ''}</span>` : ''}${bottomMoveHtml(r, side, big.frame, g.name)} ${g.list.length > 1 ? `<span class="dim">×${g.list.length}</span>` : ''}${pcN ? `<span class="tag pc" title="Punish Counter">PC${pcN === g.list.length ? '' : ' ×' + pcN}</span>` : ''}${ctrN ? `<span class="tag c">${(replayLang() === 'jp' ? 'カウンター' : 'Counter') + (ctrN === g.list.length ? '' : ' ×' + ctrN)}</span>` : ''}${saTags.map(x => `<span class="tag sa">${x}</span>`).join('')}</span><span class="dmg">${g.dmg.toLocaleString()}</span><span class="share">${total ? Math.round(g.dmg / total * 100) : 0}%</span><span class="seq-bar"><i style="width:${rows[0] ? Math.max(2, g.dmg / rows[0].dmg * 100) : 0}%"></i></span>${open ? `<span class="instance">${g.list.map(s => { const cost = seqCost(r, side, s); const last = (s.hitList || [])[(s.hitList || []).length - 1]; const notation = s.combo ? comboNotationHtml(r, side, s) : bottomMoveHtml(r, side, s.frame, g.name); const costTxt = cost.drive ? 'D ' + cost.drive.toFixed(1) : ''; /*SA cost never shown here: notation/starter already carries SA1/2/3*/ return `<button class="dinst" data-frame="${s.frame}" data-ranges="${s.frame}-${s.endFrame}"><span class="dtime">${state.scope === 'full' ? 'R' + s.round + ' ' : ''}${clockAt(r, s.frame).toFixed(1)}</span>${s.punishCounter ? '<span class="tag pc">PC</span>' : s.counter ? '<span class="tag c">' + (replayLang() === 'jp' ? 'カウンター' : 'Counter') + '</span>' : ''}<span class="dnotation">${notation}</span>${costTxt ? `<span class="dcost">${costTxt}</span>` : ''}<span class="dhits">${s.hits} ${replayLang() === 'jp' ? 'ヒット' : 'hit' + (s.hits === 1 ? '' : 's')}</span><span class="didmg">${s.damage.toLocaleString()}</span></button>`; }).join('')}</span>` : ''}</div>`;
         }).join('') || `<div class="cempty">${replayLang() === 'jp' ? 'この範囲に与ダメージがありません' : 'No damage dealt in this scope'}</div>`;
       } else {
         const combos = seqs.filter(s => s.combo), total = combos.reduce((a, s) => a + s.damage, 0);
@@ -3555,8 +3588,7 @@
   }
 
 
-  /* Lab Monster combo list: localStorage sf6_combo_table_v3:<slug> = {combos:[row]},
-     row fields command/buttons/control_mode/combo_notes/... (combos.js defaultCombo). */
+  /*Lab Monster combo list: localStorage sf6_combo_table_v3:<slug> = {combos:[row]}, row fields command/buttons/control_mode/combo_notes/... (combos.js defaultCombo).*/
   function comboListKey(side, r) { return 'sf6_combo_table_v3:' + charSlug(r.players[side].name); }
   function readComboList(side, r) {
     const slug = charSlug(r.players[side].name);
@@ -3570,7 +3602,7 @@
     }
     return [];
   }
-  const normCommand = c => String(c || '').toUpperCase().replace(/\s+/g, '');
+  const normCommand = c => String(c || '').toUpperCase().replace(/\s+/g, '').replace(/>>|>|▶|-/g, '>');
   function comboRegistered(r, side, notation) {
     const mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
     return readComboList(side, r).some(c => normCommand(c.command) === normCommand(notation)
@@ -3598,23 +3630,21 @@
     const tokFor = x => {
       const id = r.rows[x.frame][side ? 'p2' : 'p1'].action_id;
       let tok = moveToken(r, side, id, x.name, true) || displayName(x.name);
-      /* SA segments: index token can be a bare direction ("5" for
-         Ingrid SAA_01) — never notation. Bottom/combo SA display is
-         the SA1/2/3 label; consecutive same-SA hits collapse below
-         regardless of gap, and the Dealt cost label is suppressed
-         when notation already shows SA. */
+      /*SA token may be bare direction: use SA1/2/3 label.*/
       if (/^(SAA|CAA)/.test(x.name) && (!tok || /^(SA[123]|P|K|ANY|AUTO|[1-9])$/i.test(tok))) {
         const lv = saLevelAt(r, side, x.frame, x.name);
         tok = lv ? 'SA' + lv : null;
       }
       if (/^[1-9]$/.test(tok || '')) return null; // bare direction is never notation
       if (tok) tok = systemTokenForName(tok) || normalTokenForName(tok) || tok.replace(/^(SA[123]|CA)(\s.*)?$/, (w, g) => g === 'CA' ? 'SA3' : g);
+      if (/^(LP|MP|HP|LK|MK|HK)$/.test(tok || '')) tok = '5' + tok; /*index bare-button token (Juri FUHAJIN_L = LK)*/
       if (/ATK_CTA_RUSH|ATK_CTA_DASH/.test(x.name) && parts.length) tok = 'CR';
       if (/FUHA.*STORE|STORE.*FUHA/i.test(x.name)) return null;
       return tok;
     };
-    // Hit-drop based: one part per landed hit (segment active at/just
-    // before the drop), consecutive duplicates collapsed, cap 8 parts.
+    /*Extension/target/auto-combo steps take '-' (follow-up input in succession), not '>' cancel.*/
+    const extStep = (x, tok) => /_TC\d*(?:_|$)|Second|Third|Fourth|TUIKA|AUTO.*COMBO/i.test(x.name)
+      || (/^SPA_/.test(x.name) && /^[1-9]?(LP|MP|HP|LK|MK|HK|L|M|H|P|K|ANY)$/i.test(tok));
     for (const hf of hits) {
       let x = [...segs].reverse().find(g => g.frame <= hf && g.end >= hf - 45);
       if (!x) x = segs.find(g => g.frame > hf && g.frame <= hf + 5);
@@ -3623,7 +3653,7 @@
       if (parts.length && parts[parts.length - 1].tok === tok && (hf - parts[parts.length - 1].hf < 30 || /^SA[123]$/.test(tok))) continue;
       const vic = r.rows[Math.min(r.rows.length - 1, hf)][side ? 'p1' : 'p2'];
       const gap = prev ? hf - prev.hf : 0;
-      const sep = !parts.length ? '' : (gap > 45 || (vic.y > 0.2 && gap > 25)) ? ' >> ' : ' > ';
+      const sep = !parts.length ? '' : extStep(x, tok) ? ' - ' : (gap > 45 || (vic.y > 0.2 && gap > 25)) ? ' >> ' : ' > ';
       parts.push({ tok, hf, sep }); prev = { hf };
       if (parts.length >= 8) break;
     }
@@ -3631,22 +3661,14 @@
       for (const x of segs) {
         const tok = tokFor(x); if (!tok) continue;
         if (parts.length && parts[parts.length - 1].tok === tok) continue;
-        parts.push({ tok, hf: x.frame, sep: parts.length ? ' > ' : '' });
+        parts.push({ tok, hf: x.frame, sep: !parts.length ? '' : extStep(x, tok) ? ' - ' : ' > ' });
         if (parts.length >= 8) break;
       }
     }
     return parts.length ? parts.map(p => p.sep + p.tok).join('') : (systemTokenForName(displayName(s.starter)) || displayName(s.starter) || '');
   }
-  function comboNotationHtml(r, side, s) { return comboNotation(r, side, s).split(/( >> | > )/).map(t => />>|>/.test(t) ? `<span class="notation-icons sep-icon"><img src="${ICON}${t.trim() === '>>' ? 'arrow_double' : 'arrow_single'}.png" alt="${t.trim()}" title="${t.trim() === '>>' ? 'juggle / wait' : 'cancel'}"></span>` : notationHtml(t, r.players[side].commandType) || escapeHtml(locMoveName(t.trim(), r))).join(' '); }
-  /* Drive/SA spent around a sequence. Each Drive drop is attributed
-     to exactly one sequence (chronological claim over the
-     [frame-60, endFrame] window) so overlapping windows cannot
-     double-count a spend. Drive Parry activation/drain before the
-     sequence starts is neutral holding cost, not sequence cost;
-     a parry activation mid-combo (at/after the sequence start with
-     the combo counter running, e.g. parry-cancel into Drive Rush
-     inside the combo) is part of that sequence's spend.
-     Memoized per replay+side. */
+  function comboNotationHtml(r, side, s) { return comboNotation(r, side, s).split(/( >> | > | - )/).map(t => t.trim() === '-' ? `<span class="notation-icons sep-icon ext-sep"><img src="${ICON}arrow_3.png" alt="-" title="extension / target / auto combo"></span>` : />>|>/.test(t) ? `<span class="notation-icons sep-icon"><img src="${ICON}${t.trim() === '>>' ? 'arrow_double' : 'arrow_single'}.png" alt="${t.trim()}" title="${t.trim() === '>>' ? 'juggle / wait' : 'cancel'}"></span>` : notationHtml(t, r.players[side].commandType) || escapeHtml(locMoveName(t.trim(), r))).join(' '); }
+  /*Drive/SA per sequence: each drop claimed once; neutral parry excluded, mid-combo parry included.*/
   const seqCostCache = new WeakMap();
   function seqCostsOf(r, side) {
     let bySide = seqCostCache.get(r);
@@ -3729,24 +3751,16 @@
       whiteConv = 0, whiteMax = 0, whiteCashed = 0, driveDmg = 0, burnoutDmg = 0, gaugeWaste = 0, saWaste = 0;
     const chipFrames = [];
     for (const rd of roundsIn) {
-      /* Burnout latch: drive hitting 0 latches burnout until the
-         gauge refills to full (60000), per round. Damage taken
-         while latched counts, even after drive starts recovering. */
+      /*Burnout latch: drive hitting 0 latches burnout until the gauge refills to full (60000), per round. Damage taken while latched counts, even after drive starts recovering.*/
       let burnout = false, whiteEpisode = 0;
-      /* The fight-start frame itself is time spent at max gauge
-         (both players start full); the frame loop below starts at
-         fightStart+1, so count that first frame explicitly. */
+      /*The fight-start frame itself is time spent at max gauge (both players start full); the frame loop below starts at fightStart+1, so count that first frame explicitly.*/
       if (r.rows[rd.fightStart][k].drive >= 60000) gaugeWaste += 1 / 60;
       if (r.rows[rd.fightStart][k].super >= 30000) saWaste += 1 / 60;
       for (let f = rd.fightStart + 1; f <= rd.trigger; f++) {
         const me = r.rows[f][k], opp = r.rows[f][v], pme = r.rows[f - 1][k], popp = r.rows[f - 1][v];
         const seg = segAtFrame(allSegs, f), oppSeg = segAtFrame(oppSegs, f);
         const d = pme.drive - me.drive;
-        /* Own-action spend only, including Drive Parry
-           activation/drain (a real spend decision; excluding it
-           undercounted proof totals by the parry activations).
-           Drive lost while in hit/blockstun or being combo'd is
-           drive damage taken, not spend. */
+        /*Own-action spend incl. Drive Parry activation/drain; Drive lost in stun is damage taken, not spend.*/
         if (f < rd.trigger && d > 0 && !(me.hitstun > 0) && !(me.blockstun > 0) &&
           !((opp.combo_cnt || 0) > 0 && (me.combo_cnt || 0) === 0)) driveUsed += d;
         if (me.drive <= 0) burnout = true;
@@ -3761,9 +3775,7 @@
         if (w1 > w0) { whiteMax += w1 - w0; whiteEpisode += w1 - w0; }
         if (Math.abs(opp.x) >= 7.6) cornerTime += w;
         const drop = popp.hp - opp.hp;
-        /* Chip is real HP damage on block. A parried hit grows the
-           white pool instead (heal_new holds) — that part is white
-           damage, not chip. */
+        /*Chip is real HP damage on block. A parried hit grows the white pool instead (heal_new holds) — that part is white damage, not chip.*/
         if (drop > 0 && (opp.blockstun || 0) > 0 && !(opp.hitstun > 0)) {
           const healDrop = Math.max(0, (popp.heal_new ?? popp.hp) - (opp.heal_new ?? opp.hp));
           const real = Math.min(drop, healDrop);
@@ -3771,24 +3783,12 @@
         }
         if ((opp.hitstun || 0) > 0 && (me.hitstun || 0) === 0)
           carry += Math.abs(opp.x - popp.x);
-        /* Drive damage inflicted: opponent drive lost while in
-           hit/blockstun, excluding their own parry/rush spends in
-           that window. Drive Reversal (ATK_CTA_4) is NOT excluded:
-           it is only usable out of blockstun, so its cost — proof:
-           the reversal that drained Juri's last 0.168 bars into
-           burnout — is drive the attacker forced out. */
+        /*Drive damage inflicted definition.*/
         const dd = popp.drive - opp.drive;
         if (dd > 0 && ((opp.blockstun || 0) > 0 || (opp.hitstun || 0) > 0) &&
           !(oppSeg && /^(ATK_CTA_RUSH|ATK_CTA_DASH|DPA_)/.test(oppSeg.name)))
           driveDmg += dd / 10000;
-        /* White conversion: a hit landing while a white pool is up
-           converts the pool episode that was created (proof: 500
-           created by Drive Reversal, hit before full regen).
-           whiteConv = created size of converted episodes;
-           whiteCashed = pool actually remaining at the converting
-           hit (proof: 248 of the 500, the rest had regenerated);
-           whiteMax = every pool created, converted, expired or
-           unconverted. The row % is cashed / created. */
+        /*White conversion: hit while pool up converts episode; % = cashed/created.*/
         if (drop > 0 && w0 > 0 && whiteEpisode > 0) {
           whiteConv += whiteEpisode;
           whiteCashed += Math.min(w0, whiteEpisode); whiteEpisode = 0;
@@ -3796,9 +3796,7 @@
         if (w1 === 0) whiteEpisode = 0;
       }
     }
-    /* Overdrive: a ~2-bar single drop attributed to the special
-       active at (or starting just after) the drop, claimed once.
-       1-bar drops are not OD (Viper Hi Jump, DI, parry rush). */
+    /*Overdrive: a ~2-bar single drop attributed to the special active at (or starting just after) the drop, claimed once. 1-bar drops are not OD (Viper Hi Jump, DI, parry rush).*/
     for (const rd of roundsIn) for (let f = rd.fightStart + 1; f <= rd.trigger; f++) {
       const d = r.rows[f - 1][k].drive - r.rows[f][k].drive;
       if (d < 15000 || (r.rows[f][k].hitstun > 0) || (r.rows[f][k].blockstun > 0)) continue;
@@ -3826,8 +3824,7 @@
     const oppStuns = oppSegs.filter(s => inSc(s.round) && /STUN/.test(s.name));
     const driveSeqs = seqs.map(s => ({ s, cost: seqCost(r, side, s).drive })).filter(x => x.cost > 0);
     const driveEff = driveSeqs.length ? Math.round(driveSeqs.reduce((a, x) => a + x.s.damage, 0) / driveSeqs.reduce((a, x) => a + x.cost, 0)) : '—';
-    /* Anti-air: numerator only inside an opponent forward-jump
-       episode, once per episode (never > denominator). */
+    /*Anti-air: numerator only inside an opponent forward-jump episode, once per episode (never > denominator).*/
     const jumps = jumpEpisodesOf(r, 1 - side).filter(g => inSc(g.round));
     const aaOcc = jumps.map(ep => {
       const seq = seqs.find(q => q.round === ep.round && q.frame >= ep.frame && q.frame <= ep.end &&
@@ -3858,12 +3855,12 @@
       let kind = null;
       const hpDrop = (() => { for (let f = a.frame; f <= Math.min(r.rows.length - 1, a.end + 10); f++)if (r.rows[f - 1][k].hp > r.rows[f][k].hp) return true; return false; })();
       const wall = allSegs.some(x => /WALL_HIT|WALL_BND/.test(x.name) && x.frame >= a.frame && x.frame <= a.end + 30);
-      if (!hpDrop && !wall && ownMerged.some((g, i) => isJustParrySeg(ownMerged, i) && g.frame >= a.frame - 5 && g.frame <= a.end)) kind = 'just';
+      if (!hpDrop && !wall && ownMerged.some((g, i) => isJustParrySeg(ownMerged, i, r, side) && g.frame >= a.frame - 5 && g.frame <= a.end)) kind = 'just';
       else if (!hpDrop && !wall && ownMerged.some(g => /^DPA_[HML]$/.test(g.name) && g.frame >= a.frame - 5 && g.frame <= a.end)) kind = 'parried';
       else if (ownMerged.some(g => g.name === 'ATK_CTA' && g.frame >= a.frame && g.frame <= a.end &&
         (allSegs.some(x => x.name === 'ATK_CTA_2' && x.frame >= g.frame && x.frame <= g.end + 40) ||
           r.sequences.some(q => q.side === side && q.round === a.round && q.frame >= g.frame && q.frame <= g.end + 60)))) kind = 'counter';
-      if (kind === 'just') { diJust++; diJustFrames.push({ frame: a.frame, note: nm + ' just parries the Drive Impact' }); }
+      if (kind === 'just') { diJust++; diJustFrames.push({ frame: a.frame, note: nm + ' perfect parries the Drive Impact' }); }
       else if (kind === 'parried') { diParried++; diParriedFrames.push({ frame: a.frame, note: nm + ' parries the Drive Impact' }); }
       else if (kind === 'counter') { diCounter++; diCounterFrames.push({ frame: a.frame, note: nm + ' counters the Drive Impact' }); }
     }
@@ -3879,12 +3876,7 @@
         if (rec && rec.hitEnd != null) return q.frame > a.frame + rec.hitEnd;
         return q.frame >= a.end - 2;
       })()));
-    /* Missed punish best-guess: opponent blocked attempt, on-block
-       <= -5 close / wider range the more minus it is; name-based
-       frame fallback when the action-ID join has no on-block. Missed = nothing
-       attempted; slow/wrong = own attempt in the window that did
-       not land (blocked/whiffed, or counterhit for trying). No
-       frame data = not counted, never guessed. */
+    /*Missed/slow punish best-guess criteria.*/
     const punishCands = oppAtts.filter(a => a.outcome === 'block' && inSc(a.round)).filter(a => {
       let rec = frameRec(r, 1 - side, r.rows[a.frame][v].action_id);
       const obOf = rc => { const m = rc && rc.entry ? String(rc.entry.on_block ?? rc.entry.block_adv ?? rc.entry.mmdk_on_block_adv ?? '').match(/[+-]?\d+/) : null; return m ? Number(m[0]) : NaN; };
@@ -3903,10 +3895,7 @@
     });
     const missedPunishList = punishCands.filter(a => !a._punishTry);
     const slowPunishList = punishCands.filter(a => a._punishTry);
-    /* Blockstring gaps v1: between two of my blockstun episodes in
-       the same round, an actionable window of 5-60f where the
-       opponent's next attempt starts. Taken = I started an attempt
-       inside the window; missed = I stayed blocking/idle. */
+    /*Blockstring gaps v1: between two of my blockstun episodes in the same round, an actionable window of 5-60f where the opponent's next attempt starts. Taken = I started an attempt inside the window; missed = I stayed blocking/idle.*/
     const gapList = [];
     for (const rd of roundsIn) {
       const eps = []; let cur = null;
@@ -3939,10 +3928,7 @@
     const drSegsAll = mergedSegs.filter(g => inSc(g.round) && g.name === 'ATK_CTA_4')
       .filter((g, i, list) => i === 0 || g.frame - list[i - 1].frame > 90);
     const drHitSegs = drSegsAll.filter(g => seqs.some(q => q.round === g.round && q.frame >= g.frame && q.frame <= g.end + 90));
-    /* SA conversion: a spend converts when a sequence overlaps the
-       spend window (combo started before the spend, SA inside it)
-       or an install starts; each sequence claimed once, KO suffix
-       only on the spend whose sequence KO'd. */
+    /*SA conversion: a spend converts when a sequence overlaps the spend window (combo started before the spend, SA inside it) or an install starts; each sequence claimed once, KO suffix only on the spend whose sequence KO'd.*/
     const saSpends = r.keyMoments.filter(m => /^SA[123]$/.test(m.tag) && m.side === side && inSc(m.round));
     const saClaimed = new Set(), saMatch = new Map();
     for (const m of saSpends) {
@@ -3954,9 +3940,7 @@
     const saHitSpends = saSpends.filter(m => saMatch.has(m));
     const saKO = saSpends.some(m => saMatch.get(m)?.ko);
     const justSegs = justParrySegsOf(r, side).filter(g => inSc(g.round));
-    /* Just Parry projectile: an opponent projectile that is moving,
-       near the parrier, at the parry frame — not any active doll /
-       stationary entity elsewhere on screen. */
+    /*PP projectile: moving opponent projectile near parrier at parry frame.*/
     const justProj = justSegs.filter(s => {
       for (let f = Math.max(0, s.frame - 6); f <= Math.min(r.rows.length - 1, s.frame + 6); f++) {
         const me = r.rows[f][k];
@@ -3986,7 +3970,7 @@
       aa, aaOpp: jumps.length, cornerSec: (() => { let n = 0; for (const rd of roundsIn) for (let f = rd.fightStart + 1; f <= rd.trigger; f++)if (Math.abs(r.rows[f][k].x) >= 7.6) n += clockWeight(r, f); return n; })(), oppCornerSec: cornerTime, carry, cornerDmg, chip, chipFrames, driveUsed: driveUsed / 10000,
       parry: parrySegs.length, parryFrames: parrySegs.map(x => x.frame), justParry: justSegs.length,
       reversal: drSegsAll.length, reversalHit: drHitSegs.length, reversalFrames: drSegsAll.map(g => ({ frame: g.frame, note: nm + ' Drive Reversal ' + (drHitSegs.includes(g) ? 'connects' : 'whiffs') })), invReversal,
-      throwEscape: count(/^NGD_[467]$/), throwEscapeFrames: frames(/^NGD_[467]$/), odBars: odSpend / 10000, driveEff, oppCornerEp, diFrames: di.map(a => a.frame),
+      throwEscape: count(/^NGE(_|$)/), throwEscapeFrames: frames(/^NGE(_|$)/), odBars: odSpend / 10000, driveEff, oppCornerEp, diFrames: di.map(a => a.frame),
       crossupSeqs: seqs.filter(x => { const a0 = r.rows[x.frame][k], v0 = r.rows[x.frame][v]; return a0.y > 0.2 && Math.sign(a0.x - v0.x) !== Math.sign((r.rows[Math.max(0, x.frame - 20)][k].x) - (r.rows[Math.max(0, x.frame - 20)][v].x)); }),
       get crossups() { return this.crossupSeqs.length; },
       whiteConv, whiteMax, whiteCashed, driveDmg, burnoutDmg, gaugeWaste, saWaste,
@@ -4037,19 +4021,15 @@
       const out = []; for (const g of segs) {
         if (!re.test(g.name)) continue;
         const p = out[out.length - 1];
-        /* Phase dedupe only: merge contiguous/overlapping phases, or
-           phases within gap with no intervening differently-named
-           segment. Two distinct attempts separated by another move
-           are never merged just for being close. */
+        /*Phase dedupe only: merge contiguous/overlapping phases, or phases within gap with no intervening differently-named segment. Two distinct attempts separated by another move are never merged just for being close.*/
         const intervening = p && segs.some(x => x.frame > p.end && x.frame < g.frame &&
           rpDisplayName(x.name) && rpDisplayName(x.name) !== rpDisplayName(g.name) &&
-          !['Drive Rush', 'Drive Parry', 'Just Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(rpDisplayName(x.name)));
+          !['Drive Rush', 'Drive Parry', 'Perfect Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(rpDisplayName(x.name)));
         if (p && p.round === g.round && ((g.frame <= p.end + 2 && g.name === p.name) || (!intervening && g.frame - p.frame <= gap))) { p.end = Math.max(p.end, g.end); p.b = p.end; continue; }
         out.push({ ...g, a: g.frame, b: g.end, id: r.rows[g.frame][k].action_id, display: rpDisplayName(g.name) });
       } return out;
     };
-    /* board damage rows: each sequence counted once however many
-       attempt windows overlap (no per-window seqDmgIn summing) */
+    /*board damage rows: each sequence counted once however many attempt windows overlap (no per-window seqDmgIn summing)*/
     const uniqDmg = pred => st.seqs.filter(pred).reduce((x, q) => x + q.damage, 0);
     const allSegsSide = mergedActionSegments(r, side).map(s => ({
       ...s, a: s.frame, b: s.end,
@@ -4062,7 +4042,7 @@
     const belongsHere = (g, f) => {
       const at = segAt(f), gname = g.display ?? rpDisplayName(g.name);
       return !(at && at.a > g.frame && at.display && at.display !== gname &&
-        !['Drive Rush', 'Drive Parry', 'Just Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(at.display));
+        !['Drive Rush', 'Drive Parry', 'Perfect Parry', 'Throw Escape', 'SA', 'Fuha store'].includes(at.display));
     };
     const outcomeOf = (g, win = 150) => {
       const gname = g.display ?? rpDisplayName(g.name);
@@ -4100,7 +4080,7 @@
       const dmg = uniqDmg(q => triggered.some(g => q.frame >= g.frame - 30 && q.frame <= g.end + 150));
       return { triggered, dmg };
     };
-    /* board motion patterns (verified vs Lab Monster Names + captures) */
+    /*board motion patterns (verified vs Lab Monster Names + captures)*/
     const PROJ_PAT = {
       'Terry': /^SPA_SP0_/, 'Dhalsim': /^SPA_YOGA(FIRE|ARCH|BLAST|FRAME|COMET)/,
       'Sagat': /^SPA_TigerShot/, 'Ken': /^SPA_HADO(\(\d+\))?$/, 'Akuma': /^SPA_(GOHADO|ZANKU)/,
@@ -4288,9 +4268,7 @@
           for (const e of events) {
             const rd = r.rows[e.s.frame].round; if (rd !== curRound) { curRound = rd; stock = 0; }
             if (e.d > 0) { if (stock < 3) { stock++; effective++; effStores.push(e.s); } }
-            /* Stock-gated: a release segment with no stock is the
-               ungated follow-through phase of the previous release,
-               not a new release (proof R1: third segment at stock 0). */
+            /*Stock-gated: a release segment with no stock is the ungated follow-through phase of the previous release, not a new release (proof R1: third segment at stock 0).*/
             else if (stock > 0) { stock--; releases.push(e.s); }
           }
           const fuhaHits = st.seqs.flatMap(q => (q.hitList || []).filter(h => /Fuha release/.test(h.name)));
@@ -4525,10 +4503,7 @@
       }
     }
 
-    /* Occurrence objects {frame,note} for board-registered labels
-       only; every other row is aggregate/inert (occ=null) even
-       though frames were computed for its value. Notes use the
-       board reg() phrases. */
+    /*Occurrence objects {frame,note} for board-registered labels only; every other row is aggregate/inert (occ=null) even though frames were computed for its value. Notes use the board reg() phrases.*/
     const REG_NOTES = {
       'Projectiles thrown': 'projectile', 'Teleports': 'teleports',
       'Ground teleports': 'ground teleport', 'Air teleports': 'air teleport',
@@ -4636,10 +4611,10 @@
         row('Avg corner damage', s => s.oppCornerEp ? Math.round(s.cornerDmg / s.oppCornerEp) : '—', null, s => s.oppCornerEp ? s.cornerDmg / s.oppCornerEp : 0)]],
       ['defense', 'DEFENSE', [
         row('Drive Parry', s => s.parry, (s, side) => s.parryFrames.map(f => ({ frame: f, note: `${nmS(side)} Drive Parry` })), s => s.parry),
-        row('Just Parry (strike)', s => s.justStrike, (s, side) => s.justStrikeFrames.map(f => ({ frame: f, note: `${nmS(side)} Just Parry (strike)` })), s => s.justStrike),
-        row('Just Parry (projectile)', s => s.justProj, (s, side) => s.justProjFrames.map(f => ({ frame: f, note: `${nmS(side)} Just Parry (projectile)` })), s => s.justProj),
+        row('Perfect Parry (strike)', s => s.justStrike, (s, side) => s.justStrikeFrames.map(f => ({ frame: f, note: `${nmS(side)} Perfect Parry (strike)` })), s => s.justStrike),
+        row('Perfect Parry (projectile)', s => s.justProj, (s, side) => s.justProjFrames.map(f => ({ frame: f, note: `${nmS(side)} Perfect Parry (projectile)` })), s => s.justProj),
         row('DI parried', s => s.diParried, s => s.diParriedFrames, s => s.diParried),
-        row('DI just parried', s => s.diJust, s => s.diJustFrames, s => s.diJust),
+        row('DI perfect parried', s => s.diJust, s => s.diJustFrames, s => s.diJust),
         row('DI counter', s => s.diCounter, s => s.diCounterFrames, s => s.diCounter),
         row('Gaps missed', s => s.gapsMissed, s => s.gapFrames.filter(g => /does not take/.test(g.note)), (s, i) => S[1 - i].gapsMissed),
         row('Gaps slow', s => s.gapsSlow, s => s.gapFrames.filter(g => !/does not take/.test(g.note)), (s, i) => S[1 - i].gapsSlow),
@@ -4664,8 +4639,7 @@
     ];
     const ANA_NOTES = {};
     const num = v => typeof v === 'number' ? v : parseFloat(String(v)) || 0;
-    /* board anaCmt: comment icon + author ring at every level,
-       namespaced keys, plain-label fallback for legacy comments */
+    /*board anaCmt: comment icon + author ring at every level, namespaced keys, plain-label fallback for legacy comments*/
     const anaCmt = (key, label) => {
       const a = r.annotations.find(x => !x.deleted && !x.provisional && (x.category === key || x.category === label || (x.category || '').endsWith(':' + label) || (label === 'Cornered time' && /:(Time cornered|Cornered time)$/.test(x.category || ''))));
       if (!a) return { cls: '', style: '', icon: '' }; const c = authorColor(a.author);
@@ -4712,10 +4686,7 @@
       const specCmt = anaCmt(`p${side + 1}:SPECIFICS`, `${r.players[side].name.toUpperCase()} · SPECIFICS`);
       html += `<div class="ana-cat noagg${specCmt.cls}"${specCmt.style}>${specCmt.icon}<button class="spec-btn" data-cat="${id}"><span class="agname p${side + 1}">${escapeHtml(locCharU(r.players[side].name))} · ${replayLang() === 'jp' ? '固有' : 'SPECIFICS'}</span><span class="arrow">${open ? '▾' : '▸'}</span></button>${open ? `<div class="cat-body">${specs.map(([h, rows]) => `<div class="spec-head">${h}</div>${rows.map(([label, val, occ, registered]) => {
         const cmt = anaCmt(`p${side + 1}:${h}:${label}`, label);
-        /* Strict board behavior: a registered label with at least
-           one full-match occurrence stays selectable even when it
-           is empty in the current round scope. Aggregate rows are
-           inert: no jumpable class, role, tabindex, or handler. */
+        /*Strict board behavior: a registered label with at least one full-match occurrence stays selectable even when it is empty in the current round scope. Aggregate rows are inert: no jumpable class, role, tabindex, or handler.*/
         const jumpable = !!registered && (fullCount.get(h + '\u0000' + label) || 0) >= 1;
         const key = side + ':' + label;
         if (jumpable) specOccByKey.set(key, occ || []);
@@ -4861,8 +4832,8 @@
     // A faint unblurred pass on top keeps density peaks (twin corners)
     // readable; x is clamped inset so corner dots are not clipped away.
     const canvas = $('heatmap'), ctx = canvas.getContext('2d');
-    const cssW = canvas.clientWidth || 320, cssH = canvas.clientHeight || cssW * 3.7 / 16;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = state._exportPng ? 960 : canvas.clientWidth || 320, cssH = state._exportPng ? 270 : canvas.clientHeight || cssW * 3.7 / 16;
+    const dpr = state._exportPng ? 1 : Math.min(2, window.devicePixelRatio || 1);
     const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const sx = W / 320, sy = H / 90, w = 320, h = 90;
@@ -4885,7 +4856,7 @@
     ctx.beginPath(); ctx.moveTo(0, H - 8.5 * sy); ctx.lineTo(W, H - 8.5 * sy); ctx.stroke();
   }
 
-  /* ---------- transport ---------- */
+  /*---------- transport ----------*/
   let lastTick = null, frameAcc = 0;
   function loop(ts) {
     if (state.playing && replay()) {
@@ -4914,27 +4885,60 @@
     renderFrame();
     if (on) requestAnimationFrame(loop);
   }
-  /* While VIDEO is on, transport drives the video, not the replay:
-     timeline link is killed (no seek/playhead sync — it would not match). */
+  /*VIDEO on: transport drives video, not replay; timeline link killed (no seek/playhead sync).*/
   const videoOn = () => $('center').classList.contains('video-on');
-  let ytTime = 0, ytPlaying = false;
+  /*vidKind: youtube|vimeo|twitch (Embed API) | twitch-clip|bilibili (iframe only) | null (local/direct mp4).*/
+  let vidKind = null, embTime = 0, embPlaying = false;
+  let twitchPlayer = null, twitchIsVod = false, vidLoadSeq = 0;
+  const ytCmd = (func, args = []) => $('video-frame').contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  /*Vimeo via raw postMessage (no player.js): {method,value?} to player.vimeo.com, events {event,data:{seconds,...}}; needs api=1.*/
+  const vimeoCmd = (method, value) => $('video-frame').contentWindow?.postMessage(JSON.stringify(value === undefined ? { method } : { method, value }), 'https://player.vimeo.com');
+  const vimeoSubscribe = () => { for (const ev of ['play', 'pause', 'ended', 'timeupdate', 'seeked']) vimeoCmd('addEventListener', ev); };
+  const vidSetSpeed = rate => {
+    $('video-el').playbackRate = rate;
+    if (vidKind === 'youtube') ytCmd('setPlaybackRate', [rate]);
+    else if (vidKind === 'vimeo') vimeoCmd('setPlaybackRate', Math.max(0.5, Math.min(2, rate))); // Vimeo floor is 0.5x
+    else if (vidKind === 'twitch') { try { twitchPlayer?.setPlaybackRate?.(rate); } catch { } } // undocumented; no-op if absent
+  };
   addEventListener('message', e => {
     try {
       const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-      if (d?.event === 'infoDelivery' && d.info?.currentTime != null) { ytTime = d.info.currentTime; window.__ytTime = ytTime; }
-      if (d?.event === 'onStateChange') ytPlaying = d.info === 1;
+      if (!d || typeof d !== 'object') return;
+      if (/(^|\.)youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) {
+        if (d.event === 'infoDelivery' && d.info?.currentTime != null) { embTime = d.info.currentTime; window.__ytTime = embTime; }
+        if (d.event === 'onStateChange') embPlaying = d.info === 1;
+      } else if (e.origin === 'https://player.vimeo.com') {
+        if (d.event === 'ready') { vimeoSubscribe(); vidSetSpeed(state.speed); vimeoCmd('getCurrentTime'); }
+        else if (d.event === 'play') embPlaying = true;
+        else if (d.event === 'pause' || d.event === 'ended') embPlaying = false;
+        if (d.data?.seconds != null) embTime = d.data.seconds;
+        if (d.method === 'getCurrentTime' && typeof d.value === 'number') embTime = d.value;
+      }
     } catch { }
   });
-  const ytCmd = (func, args = []) => $('video-frame').contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  /*If 'ready' raced past us, subscribing on iframe load still lands once the player is up; duplicate subscriptions only repeat idempotent events.*/
+  $('video-frame').addEventListener('load', () => { if (vidKind === 'vimeo') { vimeoSubscribe(); vimeoCmd('getCurrentTime'); } });
   const vidSeek = dt => {
     const ve = $('video-el'), fr = $('video-frame');
-    if (!fr.hidden) { ytCmd('pauseVideo'); ytTime = Math.max(0, ytTime + dt); ytCmd('seekTo', [ytTime, true]); }
-    else if (ve.src) { ve.pause(); ve.currentTime = Math.max(0, ve.currentTime + dt); }
+    if (vidKind === 'twitch' && twitchPlayer) {
+      if (!twitchIsVod) return; // live: seek unsupported
+      try { twitchPlayer.pause(); embTime = Math.max(0, (twitchPlayer.getCurrentTime?.() || embTime) + dt); twitchPlayer.seek(embTime); embPlaying = false; } catch { }
+    } else if (!fr.hidden && (vidKind === 'youtube' || vidKind === 'vimeo')) {
+      embTime = Math.max(0, embTime + dt); embPlaying = false;
+      if (vidKind === 'youtube') { ytCmd('pauseVideo'); ytCmd('seekTo', [embTime, true]); }
+      else { vimeoCmd('pause'); vimeoCmd('setCurrentTime', embTime); }
+    } else if (ve.src && !ve.hidden) { ve.pause(); ve.currentTime = Math.max(0, ve.currentTime + dt); }
+    /*twitch-clip / bilibili iframes expose no transport API: no-op.*/
   };
   const vidPlayToggle = () => {
     const ve = $('video-el'), fr = $('video-frame');
-    if (!fr.hidden) { ytCmd(ytPlaying ? 'pauseVideo' : 'playVideo'); ytPlaying = !ytPlaying; }
-    else if (ve.src) { ve.paused ? ve.play().catch(() => { }) : ve.pause(); }
+    if (vidKind === 'twitch' && twitchPlayer) {
+      try { const paused = twitchPlayer.isPaused ? twitchPlayer.isPaused() : !embPlaying; paused ? twitchPlayer.play() : twitchPlayer.pause(); embPlaying = paused; } catch { }
+    } else if (!fr.hidden && (vidKind === 'youtube' || vidKind === 'vimeo')) {
+      if (vidKind === 'youtube') ytCmd(embPlaying ? 'pauseVideo' : 'playVideo');
+      else vimeoCmd(embPlaying ? 'pause' : 'play');
+      embPlaying = !embPlaying;
+    } else if (ve.src && !ve.hidden) { ve.paused ? ve.play().catch(() => { }) : ve.pause(); }
   };
   $('ctl-play').onclick = () => videoOn() ? vidPlayToggle() : setPlaying(!state.playing);
   $('ctl-step-back').onclick = () => videoOn() ? vidSeek(-1 / 60) : setFrame(state.frame - 1, { pause: true });
@@ -4943,7 +4947,7 @@
   $('ctl-fwd5').onclick = () => videoOn() ? vidSeek(5) : seekClock(-5);
   $('ctl-speed').onchange = e => {
     state.speed = Number(e.target.value);
-    if (videoOn()) { $('video-el').playbackRate = state.speed; ytCmd('setPlaybackRate', [state.speed]); }
+    if (videoOn()) vidSetSpeed(state.speed);
   };
   function jumpMoment(dir) {
     if (stepOccurrence(dir)) return;
@@ -4956,13 +4960,13 @@
   }
   $('ctl-prev-moment').onclick = () => videoOn() ? vidSeek(-10) : jumpMoment(-1);
   $('ctl-next-moment').onclick = () => jumpMoment(1); addEventListener('keydown', e => {
-    if (e.target.matches('input,select,textarea,button,[role=button],[tabindex]')) return;
+    if (e.target.matches('input,select,textarea,button,[role=button],[tabindex],[contenteditable="true"]') || e.target.closest('[contenteditable="true"],#frameMeterOverlay:not(.hidden),#helpmodal:not(.hidden),#welcomeOverlay:not(.hidden),#updateOverlay:not(.hidden)')) return;
     if (e.code === 'Space') { e.preventDefault(); videoOn() ? vidPlayToggle() : setPlaying(!state.playing); }
     else if (e.key === 'ArrowLeft') videoOn() ? vidSeek(e.shiftKey ? -1 : -1 / 60) : setFrame(state.frame - (e.shiftKey ? 60 : 1), { pause: true });
     else if (e.key === 'ArrowRight') videoOn() ? vidSeek(e.shiftKey ? 1 : 1 / 60) : setFrame(state.frame + (e.shiftKey ? 60 : 1), { pause: true });
   });
 
-  /* ---------- splitters / reset ---------- */
+  /*---------- splitters / reset ----------*/
   for (const sp of document.querySelectorAll('.splitter')) {
     sp.addEventListener('pointerdown', e => {
       sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId);
@@ -5003,14 +5007,14 @@
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     });
   }
-  /* comments basics: right-click timeline/stage/rows, popover editor, markers */
+  /*comments basics: right-click timeline/stage/rows, popover editor, markers*/
   function openComment(x, y, ctx) {
     const r = replay(); if (!r) return;
     let existing = ctx.id ? r.annotations.find(a => String(a.id) === String(ctx.id) && !a.deleted) : null;
     if (!existing && ctx.category) existing = r.annotations.find(a => !a.deleted && (a.category === ctx.category || (ctx.legacy && a.category === ctx.legacy)));
     const isNew = !existing;
     state.commentEdit = { ...ctx, ...(existing || {}), id: existing ? existing.id : (ctx.id || ('c' + Date.now())), isNew };
-    if (isNew && !ctx.category) { /* provisional bubble */
+    if (isNew && !ctx.category) { /*provisional bubble*/
       r.annotations.push({
         id: state.commentEdit.id, frame: ctx.frame, round: ctx.round, category: null,
         text: '', author: ctx.author || 'You', provisional: true, updated_at: new Date().toISOString()
@@ -5054,9 +5058,9 @@
     delete a.deleted;
     const i = r.annotations.findIndex(x => x.id === a.id); if (i >= 0) r.annotations[i] = a; else r.annotations.push(a);
     $('layer-comments').checked = true;
-    state.selComment = a.category ? null : a.id; state.selMoment = null;
+    state.selComment = isTimelineAnnotation(a) ? a.id : null; state.selMoment = null;
     persistReplay(r); $('comment-pop').hidden = true; state.commentEdit = null;
-    if (!a.category) setFrame(a.frame); else renderAll();
+    if (isTimelineAnnotation(a)) setFrame(a.frame); else renderAll();
     renderLibrary(); toast('Comment saved');
   };
   $('comment-delete').onclick = () => {
@@ -5112,14 +5116,14 @@
   $('stage-col').addEventListener('contextmenu', e => { e.preventDefault(); const r = replay(); if (!r) return; setFrame(state.frame, { pause: true }); showCtxMenu(e.clientX, e.clientY, [['Add comment', () => openComment(e.clientX, e.clientY, { frame: state.frame, round: r.rows[state.frame].round + 1 })]]); });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('frameMeterOverlay').classList.contains('hidden')) return; /* modal handler closes it */
+    if (!$('frameMeterOverlay').classList.contains('hidden')) return; /*modal handler closes it*/
     if (!$('comment-pop').hidden) { cancelComment(); return; }
     if (!$('ctx-menu').hidden) { $('ctx-menu').hidden = true; return; }
     if (!$('lib-menu').hidden) { $('lib-menu').hidden = true; return; }
-    if (!$('review-drawer').hidden) return; /* review handler closes it */
+    if (!$('review-drawer').hidden) return; /*review handler closes it*/
     if (state.occ) { state.occ = null; updateOccChip(); if (replay()) renderAll(); }
   });
-  /* ---------- misc ---------- */
+  /*---------- misc ----------*/
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5168,9 +5172,7 @@
     return msg;
   }
 
-  /* JP i18n: exact-label dictionary for static + rendered UI text.
-     EN is source; JP replaces whole text nodes / placeholders only,
-     never user content (comments, review, notation, names). */
+  /*JP i18n: exact-label dictionary for static + rendered UI text. EN is source; JP replaces whole text nodes / placeholders only, never user content (comments, review, notation, names).*/
   const I18N_JP = {
     'Dark': 'DARK', 'Light': 'LIGHT', 'DARK': 'DARK', 'LIGHT': 'LIGHT', 'COMBO LIST': 'COMBO LIST', 'FRAME DATA': 'FRAME DATA', 'COMBO TREE': 'COMBO TREE', 'REPLAY': 'REPLAY',
     'SAVED REPLAYS': '保存リプレイ', 'Load file': 'ファイル読込', 'Load folder': 'フォルダ読込', 'ADVANCED SEARCH': '詳細検索', 'T · Timeout': 'T · タイムアウト', 'D · Draw': 'D · 引き分け',
@@ -5190,26 +5192,26 @@
     'Chip damage': '削りダメージ', 'Cross-ups': 'めくり', 'Stuns': 'スタン', 'Average combo damage': '平均コンボダメージ',
     'Comment': 'コメント', 'Comments': 'コメント', 'Add comment': 'コメント追加', 'Highlight': 'ハイライト',
     'Classic': 'クラシック', 'Modern': 'モダン', 'Random': 'ランダム', 'Both': '両方', 'Counter': 'カウンター', 'Punish Counter': 'パニッシュカウンター',
-    /* character names (JP) */
+    /*character names (JP)*/
     'Ryu': 'リュウ', 'Luke': 'ルーク', 'Jamie': 'ジェイミー', 'Chun-Li': '春麗', 'Guile': 'ガイル', 'Kimberly': 'キンバリー', 'Juri': 'ジュリ', 'Ken': 'ケン',
     'Blanka': 'ブランカ', 'Dhalsim': 'ダルシム', 'E. Honda': 'エドモンド本田', 'Honda': '本田', 'Dee Jay': 'ディージェイ', 'Manon': 'マノン', 'Marisa': 'マリーザ',
     'Zangief': 'ザンギエフ', 'Lily': 'リリー', 'Cammy': 'キャミィ', 'Rashid': 'ラシード', 'Ed': 'エド', 'Akuma': '豪鬼', 'M. Bison': 'ベガ', 'Terry': 'テリー',
     'Mai': '舞', 'Elena': 'エレナ', 'Sagat': 'サガット', 'C. Viper': 'C.ヴァイパー', 'C.Viper': 'C.ヴァイパー', 'Alex': 'アレックス', 'Ingrid': 'イングリッド',
     'Yasmine': 'ヤスミン', 'Yasmin': 'ヤスミン', 'Arjun': 'アルジュン',
-    /* analysis categories + universal stat rows */
+    /*analysis categories + universal stat rows*/
     'PC / C inflicted': 'PC / C 発生', 'Whiffs punished': '空振り確反', 'Avg PC damage': '平均PCダメージ', 'Cancel Drive Rush': 'キャンセルラッシュ',
     'DI hit / attempts': 'DIヒット / 試行', 'DI punish counter': 'DIパニッシュカウンター', 'DI blocked': 'DIガード', 'DI wall splat': 'DI壁ドン',
     'DI combo damage': 'DIコンボダメージ', 'Overdrive (bars spent)': 'OD（消費本数）', 'Throws landed': '投げ成功',
     'Max combo damage': '最大コンボダメージ', 'White damage (converted)': '白ダメージ（変換）', 'Stun combo damage': 'スタンコンボダメージ',
     'Carry distance': '運び距離', 'Corner damage': '壁ダメージ', 'Avg corner damage': '平均壁ダメージ', 'SA damage': 'SAダメージ',
     'SA conversion': 'SA変換率', 'Time cornered': '壁に追い詰められた時間',
-    'Just Parry (strike)': 'ジャストパリィ（打撃）', 'Just Parry (projectile)': 'ジャストパリィ（弾）',
-    'DI parried': 'DIパリィ', 'DI just parried': 'DIジャストパリィ', 'DI counter': 'DIカウンター', 'Overheads blocked': '中段ガード', 'Whiffs': '空振り', 'Missed punishes': '確定反撃ミス', 'Slow punishes': '確定反撃が遅い', 'Gaps missed': '割り込みミス', 'Gaps slow': '割り込みが遅い', 'Gaps taken': '割り込み成功', 'HELP': 'ヘルプ', 'INFO': '情報', 'Cornered time': '端に追い詰められた時間', 'Timeline': 'タイムライン', 'Replay page guide': 'リプレイページガイド', 'Match Analysis': 'マッチ分析', 'Comments & suggestions': 'コメントと提案', 'Panels': 'パネル', 'Punish': '確定反撃', 'Pressure': '攻め', 'Drive Impact': 'ドライブインパクト', 'Damage': 'ダメージ', 'Corner': '画面端', 'Air defense': '対空', 'Parry': 'パリィ', 'Blockstring': '連携', 'Escape': '脱出',
+    'Perfect Parry (strike)': 'ジャストパリィ（打撃）', 'Perfect Parry (projectile)': 'ジャストパリィ（弾）',
+    'DI parried': 'DIパリィ', 'DI perfect parried': 'DIジャストパリィ', 'DI counter': 'DIカウンター', 'Overheads blocked': '中段ガード', 'Whiffs': '空振り', 'Missed punishes': '確定反撃ミス', 'Slow punishes': '確定反撃が遅い', 'Gaps missed': '割り込みミス', 'Gaps slow': '割り込みが遅い', 'Gaps taken': '割り込み成功', 'HELP': 'ヘルプ', 'INFO': '情報', 'Cornered time': '端に追い詰められた時間', 'Timeline': 'タイムライン', 'Replay page guide': 'リプレイページガイド', 'Match Analysis': 'マッチ分析', 'Comments & suggestions': 'コメントと提案', 'Panels': 'パネル', 'Punish': '確定反撃', 'Pressure': '攻め', 'Drive Impact': 'ドライブインパクト', 'Damage': 'ダメージ', 'Corner': '画面端', 'Air defense': '対空', 'Parry': 'パリィ', 'Blockstring': '連携', 'Escape': '脱出',
     'Invincible reversal': '無敵技リバーサル', 'Corner escapes / episodes': '壁脱出 / エピソード', 'Corner side switches': '壁入れ替え',
     'Burnout damage taken': 'バーンアウト被ダメージ',
     'Drive bars used': 'ドライブ使用本数', 'Drive efficiency (dmg/bar)': 'ドライブ効率（ダメ/本）', 'Drive damage inflicted': '与ドライブダメージ',
     'Drive at max waste': 'ドライブ最大無駄時間', 'SA at max waste': 'SA 最大無駄時間',
-    /* character specifics heads + rows */
+    /*character specifics heads + rows*/
     'PROJECTILE': '弾', 'Projectiles thrown': '弾発射', 'Projectile hits': '弾ヒット', 'Projectile blocked': '弾ガード', 'Punished throwing': '発射狩られ',
     'TELEPORT': 'テレポート', 'Teleports': 'テレポート回数', 'Ground teleports': '地上テレポート', 'Air teleports': '空中テレポート',
     'Teleport conversions': 'テレポート変換', 'Teleport conversion damage': 'テレポート変換ダメージ', 'Punished teleporting': 'テレポート狩られ', 'Teleport side switches': 'テレポート入れ替え',
@@ -5232,7 +5234,7 @@
     'Flame charges': '焔チャージ', 'Wind charges': '風チャージ', 'Charges': 'チャージ',
     'Stock spends': 'ストック消費', 'Powered uses': '強化使用',
     'SA1 INSTALL': 'SA1自己強化', 'SA2 INSTALL': 'SA2自己強化', 'SA2 INSTALL (FSE)': 'SA2自己強化（風水エンジン）',
-    'SUMO SPIRIT': '肩入れ', 'Spirit charges': '肩入れチャージ', 'Powered Harite': '強化張り手', 'Powered specials': '強化必殺技', 'Powered damage': '強化ダメージ',
+    'SUMO SPIRIT': '肩屋入り', 'Spirit charges': '肩屋入りチャージ', 'Powered Harite': '強化張り手', 'Powered specials': '強化必殺技', 'Powered damage': '強化ダメージ',
     'SUMO STEP': '相撲ステップ', 'Sumo Step uses': '相撲ステップ使用', 'Sumo Step damage': '相撲ステップダメージ', 'Sumo Step conversions': '相撲ステップ変換',
     'POISON': '毒', 'Poison applications': '毒付与', 'Poison uptime': '毒継続時間', 'Poison DOT damage': '毒DOTダメージ', 'Damage while poisoned': '毒中ダメージ',
     'BOMB': '爆弾', 'Bombs planted': '爆弾設置', 'Bomb uptime': '爆弾継続時間', 'Bomb damage': '爆弾ダメージ', 'Bomb combos': '爆弾コンボ',
@@ -5246,7 +5248,7 @@
     'Install activations': '自己強化発動', 'Install duration': '自己強化時間', 'Install damage': '自己強化中ダメージ',
     'Install Drive damage': '自己強化中・ドライブダメージ', 'Install unused at round end': 'ラウンド終了時残り自己強化',
     'Efficiency (damage/sec)': '効率（ダメ/秒）', 'Efficiency (Drive/sec)': '効率（ドライブ/秒）', 'Drive saved': '節約ドライブ',
-    /* library / filter / modal / misc UI */
+    /*library / filter / modal / misc UI*/
     'P1 Character': 'P1キャラクター', 'P2 Character': 'P2キャラクター', 'P1 Rank': 'P1ランク', 'P2 Rank': 'P2ランク',
     'P1 Control': 'P1操作タイプ', 'P2 Control': 'P2操作タイプ', 'P1 Player': 'P1プレイヤー', 'P2 Player': 'P2プレイヤー',
     'Replay ID': 'リプレイID', 'MR (either)': 'MR（どちらか）', 'LP (either)': 'LP（どちらか）', 'Ranked': 'ランクマッチ', 'Online': 'オンライン',
@@ -5258,7 +5260,7 @@
     'D Gauge Delta': 'Dゲージ差分', 'D Gauge Efficiency': 'Dゲージ効率', 'SA Gauge Gain': 'SAゲージ増加',
     'Drop replay JSON files': 'リプレイJSONをドロップ', 'Load': '読込', 'File': 'ファイル', 'OFF': 'OFF', 'ON': 'ON',
     'First Attack': 'ファーストアタック', 'Counter Hit': 'カウンターヒット', 'Drive Impact': 'ドライブインパクト',
-    'Just Parry': 'ジャストパリィ', 'Wall Splat': '壁ドン', 'Guard': 'ガード', 'Hit': 'ヒット',
+    'Wall Splat': '壁ドン', 'Guard': 'ガード', 'Hit': 'ヒット',
     'Key moments': 'キーモーメント', 'Mesh': '網掛け', 'No occurrences': '発生なし', 'Occurrences': '発生箇所',
     'Note on this stat…': 'このスタッツへのメモ…', 'Note for this moment…': 'この場面へのメモ…',
     'RYU': 'リュウ', 'LUKE': 'ルーク', 'JAMIE': 'ジェイミー', 'CHUN-LI': '春麗', 'GUILE': 'ガイル', 'KIMBERLY': 'キンバリー', 'JURI': 'ジュリ', 'KEN': 'ケン',
@@ -5307,14 +5309,14 @@
     'View suggested combo': '提案コンボを見る', 'Suggest a combo': 'コンボを提案', 'Add to combo list': 'コンボリストへ追加', 'Suggest combo': 'コンボを提案',
     'Character A–Z': 'キャラクター名順', 'Score (P1–P2)': 'スコア (P1–P2)', 'Win condition (any round)': '勝利条件（いずれかのラウンド）',
     'Within a group: OR · Across groups: AND': 'グループ内: OR · グループ間: AND', 'Combo': 'コンボ', 'Next': '次へ', 'Prev': '前へ', 'Help': 'ヘルプ',
-    'Choose a video file, or paste a YouTube / Vimeo / Twitch / mp4 URL below.': '動画ファイルを選ぶか、下に YouTube / Vimeo / Twitch / mp4 のURLを貼ってください。',
+    'Choose a video file, or paste a YouTube / Vimeo / Twitch / Bilibili / mp4 URL below.': '動画ファイルを選ぶか、下に YouTube / Vimeo / Twitch / Bilibili / mp4 のURLを貼ってください。',
     'Files stay on this machine — nothing is uploaded.': 'ファイルはこのデバイスに留まり、アップロードされません。',
     'Control buttons can control the video, but the timelineis not synced.': '操作ボタンで動画を操作できますが、 タイムラインは連動していません。',
     'Player name…': 'プレイヤー名…', 'Replay ID…': 'リプレイID…', 'Min': '最小', 'Max': '最大',
     'Write the review in markdown. Cite moments as [R2 66.2] to link them to the replay.': 'レビューを書いてください。[R2 66.2] のように書くと該当箇所にジャンプできます。',
     'Unfavorite': 'お気に入り解除', 'Delete': '削除', 'Import a replay to begin': 'リプレイを読み込んでください',
     'Clear review?': 'レビューを削除しますか？', 'Video could not be loaded': '動画を読み込めませんでした',
-    'Use a local file, a direct mp4 URL, or a YouTube / Vimeo / Twitch link.': 'ローカルファイル、mp4の直接URL、または YouTube / Vimeo / Twitch のリンクを使ってください。',
+    'Use a local file, a direct mp4 URL, or a YouTube / Vimeo / Twitch / Bilibili link.': 'ローカルファイル、mp4の直接URL、または YouTube / Vimeo / Twitch / Bilibili のリンクを使ってください。',
     'Combo Details': 'コンボ詳細', 'Counter': 'カウンター', 'Punish Counter': 'パニッシュカウンター', 'Classic': 'クラシック', 'Modern': 'モダン',
     'Drink level': '酒レベル', 'cancel': 'キャンセル', 'juggle / wait': '追撃 / 待機',
     'SORT': '並び替え', 'INSTALL': '自己強化', 'No video loaded': '動画未読込', 'clock frozen': '時間停止', 'burnout': 'バーンアウト', 'install': '自己強化',
@@ -5327,9 +5329,9 @@
     'Master': 'マスター', 'High Master': 'ハイマスター', 'Grand Master': 'グランドマスター', 'Ultimate Master': 'アルティメットマスター', 'LEGEND': 'レジェンド',
     'V · Victory (normal KO)': 'V · 通常KO', 'C · Chip finish': 'C · 削りKO', 'T · Time Up': 'T · タイムアップ', 'D · Draw': 'D · 引き分け',
     'OD · Overdrive finish': 'OD · オーバードライブKO', 'SA · Super Art finish': 'SA · SA KO', 'CA · Critical Art finish': 'CA · CA KO', 'P · Perfect': 'P · パーフェクト',
-    'Throw Escape': '投げ抜け', 'Reversal': 'リバーサル', 'Perfect Parry': 'ジャストパリィ', 'Fuha stock': '風破ストック', 'Dolls': 'ブランカちゃん人形', 'Spray cans': 'スプレー缶', 'Medals': 'メダル', 'Focus': '気合', 'Wind': '風', 'Flame': '焔', 'Crests': '紋章', 'Sumo Spirit': '肩入れ'
+    'Throw Escape': '投げ抜け', 'Reversal': 'リバーサル', 'Perfect Parry': 'ジャストパリィ', 'Fuha stock': '風破ストック', 'Dolls': 'ブランカちゃん人形', 'Spray cans': 'スプレー缶', 'Medals': 'メダル', 'Focus': '気合', 'Wind': '風', 'Flame': '焔', 'Crests': '紋章', 'Sumo Spirit': '肩屋入り'
   };
-  const I18N_EN = Object.fromEntries(Object.entries(I18N_JP).map(([en, jp]) => [jp, en]));
+  const I18N_EN = Object.fromEntries(Object.entries(I18N_JP).map(([en, jp]) => [jp, en])); I18N_EN.REPLAY = 'REPLAY'; /*reverse map: 'Replay'->'REPLAY' would otherwise win*/
   function applyI18n() {
     const emptyText = $('stage-empty-text');
     if (emptyText) emptyText.innerHTML = replayLang() === 'jp'
@@ -5342,7 +5344,7 @@
     const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(n => {
       const t = n.nodeValue.trim(); if (dict[t]) n.nodeValue = n.nodeValue.replace(t, dict[t]);
-      /* specifics value units: 1.2 bars / 0.12 bars/s */
+      /*specifics value units: 1.2 bars / 0.12 bars/s*/
       else if (replayLang() === 'jp') n.nodeValue = n.nodeValue.replace(/([\d.]+) bars\/s\b/g, '$1 本/秒').replace(/([\d.]+) bars\b/g, '$1 本');
       else n.nodeValue = n.nodeValue.replace(/([\d.]+) 本\/秒/g, '$1 bars/s').replace(/([\d.]+) 本/g, '$1 bars');
     });
@@ -5371,9 +5373,7 @@
   renderLibrary();
   renderAll();
 
-  /* Default sample: anonymized Juri vs Blanka proof match (names xxxxxx,
-     no short_id/Buckler link). Data is gzip+base64 in a separate script,
-     loaded lazily only until the user removes the sample. */
+  /*Default sample: anonymized Juri vs Blanka proof match (names xxxxxx, no short_id/Buckler link). Data is gzip+base64 in a separate script, loaded lazily only until the user removes the sample.*/
   let sampleLoading = false;
   async function loadSampleReplay() {
     if (state.sampleTrashed || sampleLoading || [...state.library.values()].some(r => r.isSample)) return;
@@ -5421,54 +5421,44 @@
   loadSampleReplay();
   autoScanRememberedFolder();
 
-  /* Replay ID click-to-copy */
+  /*Replay ID click-to-copy*/
   $('hud-replay-id').onclick = async () => {
     const id = $('hud-replay-id').textContent; if (!id) return;
-    try { await navigator.clipboard.writeText(id); toast(`${id} copied`); } catch { /* clipboard unavailable */ }
+    try { await navigator.clipboard.writeText(id); toast(`${id} copied`); } catch { /*clipboard unavailable*/ }
   };
 
 
-  /* Suggested-combo modal = the combo detail modal itself:
-     index.html #frameMeterOverlay markup copied verbatim, styled by
-     combo_view.css (now loaded on this page, same as combo page),
-     plus the combo page bottom input section (Table2/3/4/5) copied
-     verbatim as the modal footer. Token layout/icons/keymap below are
-     copied from backcombos.js (getUiButtonLayoutData /
-     applyUiButtonLayout / decorateTokenTables / handleTokenClick /
-     hotkeyToCommandText / DEFAULT_KEYMAP), adapted only for target
-     element (comboDetailsCommandEdit) and control mode (replay player).
-     Stored as annotation category 'Suggested combo' (same slot AI uses). */
+  /*Suggest modal copies combo-detail modal + bottom input section verbatim; stored as 'Suggested combo' annotation.*/
   let suggestCtx = null;
   const cdEl = () => $('comboDetailsCommandEdit');
   const cdNotation = () => (cdEl().textContent || '').trim();
   function suggestionFor(r, side, s) { return r.annotations.find(a => !a.deleted && a.category === 'Suggested combo' && a.frame === s.frame && a.side === side); }
-  /* Auto Input + Overwrite: same toggles/prefs as combo page
-     (sf6_combo_ui_prefs_v1 autoInputEnabled/autoInputOverwriteManual).
-     Combo page calc lives in combos.js (not loaded here), so this
-     computes from the same combo_calc_index entries replay already
-     loads: scaled damage (counter/punish first-hit x1.2, 10% step
-     after 2nd hit, initial/combo/immediate/multiplier rules, SA min
-     scaling), Drive/SA required, last-move frame advantage.
-     Manual fields are tracked per open; auto fills empty/auto fields,
-     Overwrite also replaces manual ones. Beta, like combo page. */
+  /*Auto Input/Overwrite share combo-page prefs; calc from combo_calc_index (scaled damage, Drive/SA, advantage), manual fields tracked.*/
   const cdAuto = { enabled: true, overwrite: false, manual: new Set() };
   function cdAutoLoadPrefs() {
-    try { const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
-      cdAuto.enabled = p.autoInputEnabled !== false; cdAuto.overwrite = p.autoInputOverwriteManual === true; } catch (e) { }
+    try {
+      const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
+      cdAuto.enabled = p.autoInputEnabled !== false; cdAuto.overwrite = p.autoInputOverwriteManual === true;
+    } catch (e) { }
   }
   function cdAutoSavePrefs() {
-    try { const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
+    try {
+      const p = JSON.parse(localStorage.getItem('sf6_combo_ui_prefs_v1') || '{}');
       p.autoInputEnabled = cdAuto.enabled; p.autoInputOverwriteManual = cdAuto.overwrite;
-      localStorage.setItem('sf6_combo_ui_prefs_v1', JSON.stringify(p)); } catch (e) { }
+      localStorage.setItem('sf6_combo_ui_prefs_v1', JSON.stringify(p));
+    } catch (e) { }
   }
   function cdAutoUi() {
     const jp = replayLang() === 'jp';
-    const set = (id, on) => { const e = $(id); if (!e) return;
-      e.classList.toggle('active', !!on); e.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    const set = (id, on) => {
+      const e = $(id); if (!e) return;
+      e.classList.toggle('active', !!on); e.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
     set('comboDetailsToggleAutoInputOn', cdAuto.enabled); set('comboDetailsToggleAutoInputOff', !cdAuto.enabled);
     set('comboDetailsToggleAutoInputOverwriteOn', cdAuto.overwrite); set('comboDetailsToggleAutoInputOverwriteOff', !cdAuto.overwrite);
     ['comboDetailsToggleAutoInputOverwriteOn', 'comboDetailsToggleAutoInputOverwriteOff'].forEach(id => {
-      const e = $(id); if (e) { e.disabled = !cdAuto.enabled; e.classList.toggle('is-disabled', !cdAuto.enabled); } });
+      const e = $(id); if (e) { e.disabled = !cdAuto.enabled; e.classList.toggle('is-disabled', !cdAuto.enabled); }
+    });
     const l1 = $('comboDetailsToggleAutoInputLabel'), l2 = $('comboDetailsToggleAutoInputOverwriteLabel');
     if (l1) l1.textContent = jp ? '自動入力' : 'Auto Input';
     if (l2) l2.textContent = jp ? '上書き' : 'Overwrite';
@@ -5565,11 +5555,7 @@
       if (String(el.value) !== String(value)) el.value = value;
     });
   }
-  /* Frame meter copied from combo details modal design: one
-     .frame-meter-block per frame (combo_view.css, loaded here),
-     startup/active/recovery classes, segment-end frame count on
-     the last block of each segment. Data is index startup/active/
-     recovery per token (combo page timeline builder not loaded). */
+  /*Frame meter copied from combo details modal design.*/
   function cdMeterHtml(toks) {
     const seg = (n, cls, tok) => {
       if (!n) return '';
@@ -5592,15 +5578,15 @@
     const orig = $('cd-original-meter');
     if (orig && !orig.innerHTML) {
       const r = replay();
-      const ot = comboNotation(r, suggestCtx.side, suggestCtx.seq).split(/\s*(?:>>|>|›)\s*/).filter(Boolean);
+      const ot = comboNotation(r, suggestCtx.side, suggestCtx.seq).split(/\s*(?:>>|>|›|-)\s*/).filter(Boolean);
       orig.innerHTML = cdMeterHtml(ot);
     }
   }
   function cdPreview() {
     cdAutoCalc(); cdRenderMeter();
     if (!suggestCtx) return; const r = replay(); const v = cdNotation();
-    $('comboDetailsButtonsIcons').innerHTML = v ? v.split(/( >> | > | › )/).map(t => {
-      if (/>>|>|›/.test(t)) return `<span class="notation-icons sep-icon"><img src="${ICON}${t.includes('>>') ? 'arrow_double' : 'arrow_single'}.png" alt="${t.includes('>>') ? '>>' : '>'}"></span>`;
+    $('comboDetailsButtonsIcons').innerHTML = v ? v.split(/( >> | > | - | › )/).map(t => {
+      if (/>>|>|›|-/.test(t)) return `<span class="notation-icons sep-icon${t.includes('-') ? ' ext-sep' : ''}"><img src="${ICON}${t.includes('>>') ? 'arrow_double' : t.includes('-') ? 'arrow_3' : 'arrow_single'}.png" alt="${t.trim()}"></span>`;
       const fam = FAMILY_NOTATION.find(([re]) => re.test(t)) || (/rolling/i.test(t) ? [null, '[4]6MP'] : null);
       const named = /saihasho/i.test(t) ? '236K' : /tensenrin/i.test(t) ? '623K' : /drive rush/i.test(t) ? 'DR' : /drive impact/i.test(t) ? 'DI' : /throw/i.test(t) ? 'THROW' : fam ? fam[1] : null;
       return notationHtml(named || t.trim(), r.players[suggestCtx.side].commandType) || escapeHtml(t);
@@ -5637,16 +5623,12 @@
       cdEl().textContent = b.dataset.cdPick; cdPreview(); cdEl().focus();
     });
   }
-  /* All combo data fields: layout table copied from combo detail modal
-     (combos.js renderComboDetailsAllFields, non-docked) — same sections,
-     field order, labels (XLSX_FIELD_LABELS) and editor types. Values
-     prefill from saved suggestion fields, else replay-derived defaults
-     (control mode / counter type / damage / Drive+SA cost). */
+  /*All combo data fields: layout copied from combo detail modal.*/
   const CD_FIELD_LABELS = {
     control_mode: ['操作方法', 'Controls'], distance: ['距離', 'Distance'], position: ['位置', 'Position'],
     counter_type: ['カウンター', 'Counter'], bo_state: ['BO/スタン', 'BO/Stun'], drive_req: ['最小Dゲージ', 'Min D Gauge'],
     sa_req: ['最小SAゲージ', 'Min SA Gauge'], vs_character: ['対応キャラ', 'Opp Character'], special_condition: ['特殊条件', 'Special Conditions'],
-    damage_jp: ['ジャスパ後', 'After Just Parry'], damage_bo_guard: ['BOガード時', 'BO Block'], damage_normal: ['通常', 'Normal'],
+    damage_jp: ['ジャスパ後', 'After Perfect Parry'], damage_bo_guard: ['BOガード時', 'BO Block'], damage_normal: ['通常', 'Normal'],
     damage_counter: ['C時', 'C'], damage_punish: ['PC時', 'PC'], damage_normal_ca: ['通常(CA)', 'Normal (CA)'],
     damage_counter_ca: ['C(CA)', 'C (CA)'], damage_punish_ca: ['PC(CA)', 'PC (CA)'],
     damage_poison_normal: ['通常(毒)', 'Normal (Poison)'], damage_poison_counter: ['C(毒)', 'C (Poison)'], damage_poison_punish: ['PC(毒)', 'PC (Poison)'],
@@ -5694,8 +5676,7 @@
   }
   function cdDamageOf(fields) {
     const f = fields || cdReadFields();
-    for (const k of ['damage_normal', 'damage_counter', 'damage_punish', 'damage_normal_ca', 'damage_counter_ca', 'damage_punish_ca', 'damage_jp'])
-      { const n = parseInt(f[k], 10); if (Number.isFinite(n) && n > 0) return n; }
+    for (const k of ['damage_normal', 'damage_counter', 'damage_punish', 'damage_normal_ca', 'damage_counter_ca', 'damage_punish_ca', 'damage_jp']) { const n = parseInt(f[k], 10); if (Number.isFinite(n) && n > 0) return n; }
     return NaN;
   }
   function cdRenderAllFields(sug) {
@@ -5736,7 +5717,7 @@
       el.addEventListener('input', ev => { if (ev.isTrusted) cdAuto.manual.add(el.dataset.field); cdPreview(); cdRenderSame(); }));
   }
 
-  /* ---- Bottom input section: copied from combo page (backcombos.js) ---- */
+  /*---- Bottom input section: copied from combo page (backcombos.js) ----*/
   const CD_DEFAULT_KEYMAP = { '4(タメ)': 'q', '2(タメ)': 'w', '360': 'e', LP: 'y', MP: 'u', HP: 'i', P: 'o', ' 投げ ': 't', '-': '-', LK: 'h', MK: 'j', HK: 'k', K: 'l', ' Any ': 'a', ' DP ': 'P', ' DI ': 'I', ' DR ': 'R', ' CR ': 'C', ' Jump ': 'J', ' Hold ': 'H', ' or ': 'O', ' > ': '>', ' >> ': '<', ' [] ': 'D', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9' };
   const cdBuildModernMap = m => { const o = { ...m }; if (m.LK) o.SP = m.LK; if (m.MK) o.Auto = m.MK;['P', 'K', 'HK', 'LK', 'MK', 'L', 'M', 'H'].forEach(k => delete o[k]); return o; };
   function cdKeymap() {
@@ -5846,7 +5827,7 @@
         if (isDesc) setDescCell(cell, directionalTokens.has(value) ? '' : value); else setKeyCell(cell, value);
       });
     });
-    /* Table5 quick-input shortcuts, same layout as combo page */
+    /*Table5 quick-input shortcuts, same layout as combo page*/
     const tokenLayout = [['236', '41236', '236236'], ['214', '63214', '214214'], ['623', 'Any or DI or DP or 投げ', '4(タメ)646']];
     Array.from($('Table5').querySelectorAll('tr')).forEach((row, rIdx) => {
       Array.from(row.querySelectorAll('td')).forEach((cell, cIdx) => {
@@ -5854,7 +5835,8 @@
         const p = cell.querySelector('p') || cell;
         if (cIdx > 2 || rIdx > 2) { cell.style.display = 'none'; return; }
         cell.style.display = '';
-        if (token) { cell.dataset.token = token; cell.style.cursor = 'pointer';
+        if (token) {
+          cell.dataset.token = token; cell.style.cursor = 'pointer';
           const ct = suggestCtx ? replay().players[suggestCtx.side].commandType : 0;
           p.innerHTML = token === 'Any or DI or DP or 投げ'
             ? notationHtml('ANY', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('DI', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('DP', ct) + '<span class="cd-shortcut-or">or</span>' + notationHtml('THROW', ct)
@@ -5975,9 +5957,9 @@
     cdRenderSame(); toast('Suggested combo added to Lab Monster list');
   };
   $('cd-cancel').onclick = closeSuggestModal;
-  cdRenderInputSection(); /* key icons present from load, not only after first open */
+  cdRenderInputSection(); /*key icons present from load, not only after first open*/
   $('frameMeterOverlay').addEventListener('pointerdown', e => { if (e.target.classList.contains('modal-backdrop')) closeSuggestModal(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('frameMeterOverlay').classList.contains('hidden')) closeSuggestModal(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('frameMeterOverlay').classList.contains('hidden') && $('helpmodal').classList.contains('hidden')) closeSuggestModal(); });
   $('cd-save').onclick = () => {
     const r = replay(); if (!r || !suggestCtx) return;
     const notation = cdNotation();
@@ -6000,7 +5982,7 @@
     persistReplay(r); closeSuggestModal(); renderBottom(r); renderRoundToggle(r); renderLibrary(); toast('Suggestion deleted');
   };
 
-  /* HELP / INFO (section helps; INFO = about/version/privacy) */
+  /*HELP / INFO (section helps; INFO = about/version/privacy)*/
   const HELP_SECTIONS = {
     library: ['Library', 'A library for replay files. Search or ADVANCED SEARCH can find specific matches.'],
     stage: ['Replay View', 'Area that displays the match, inputs, frame meter, state, and navigation. It can also play a recording of an actual video you have.'],
@@ -6017,7 +5999,7 @@
     analysis: ['マッチ分析', '試合の各種スタッツを数値で見られます。各種スタッツをクリックするとその場面がタイムラインに表示されます。'],
     panels: ['パネル', '各プレイヤーの与ダメ、使用した技、空振り、コンボを表示します。'],
     comments: ['コメント機能', 'ほぼ全ての項目を右クリックすることでメモを残せます。'],
-    ai: ['AI分析', 'AIアシスタント用の分析ファイルを書き出し、結果を取り込むことができます。']
+    ai: ['AI分析', 'AI分析用ファイルを書き出し、結果を取り込むことができます。']
   };
   const HELP_ORDER = ['library', 'stage', 'timeline', 'analysis', 'panels', 'comments', 'ai'];
   let helpIndex = 0;
@@ -6057,57 +6039,100 @@
   $('help-next').onclick = () => { helpIndex += 1; renderHelpSlide(); };
   $('help-full').onclick = () => { location.href = 'index.html?view=help'; };
   document.addEventListener('click', e => { const b = e.target.closest('[data-help-open]'); if (b) openHelp(b.dataset.helpOpen); });
-  /* Header HELP / INFO open the actual existing pages (index.html help/info
-     views), not this modal. Section ? buttons open this modal. */
+  /*Header HELP / INFO open the actual existing pages (index.html help/info views), not this modal. Section ? buttons open this modal.*/
   $('appHelpBtn').onclick = () => { location.href = 'index.html?view=help'; };
   $('appInfoBtn').onclick = () => { location.href = 'index.html?view=info'; };
   $('help-close2').onclick = closeHelp;
   $('helpmodal').querySelector('.modal-backdrop').addEventListener('click', closeHelp);
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpmodal').classList.contains('hidden')) closeHelp(); });
 
-  /* Mock video view: file/URL, no transport sync yet. When on, it takes
-     the input-rail + frame-meter + detail-strip space (see .video-on). */
+  /*Video view: file/URL in replay view; transport drives YouTube/Vimeo/Twitch VOD+live/local, clips+Bilibili iframe-only. Takes rail+meter+detail space (.video-on).*/
   $('video-toggle').onclick = () => {
     const v = $('video-mock'); v.hidden = !v.hidden;
     $('video-toggle').classList.toggle('on', !v.hidden);
     $('center').classList.toggle('video-on', !v.hidden);
-    if (v.hidden) { $('video-el').pause(); const fr = $('video-frame'); if (fr.src) { fr.dataset.src = fr.src; fr.removeAttribute('src'); } v.removeAttribute('style'); $('stage-col').appendChild(v); }
+    if (v.hidden) { $('video-el').pause(); try { twitchPlayer?.pause(); } catch { } embPlaying = false; const fr = $('video-frame'); if (fr.src) { fr.dataset.src = fr.src; fr.removeAttribute('src'); } v.removeAttribute('style'); $('stage-col').appendChild(v); }
     else { const fr = $('video-frame'); if (!fr.hidden && fr.dataset.src && !fr.src) fr.src = fr.dataset.src; syncPortraitPanels(); requestAnimationFrame(syncPortraitPanels); setTimeout(syncPortraitPanels, 60); }
   };
-  const embedUrl = u => {
+  /*Parse pasted video URL to embed descriptor, or null for direct media/local file. Twitch VOD/live return API options; clips+Bilibili iframe-only.*/
+  const embedInfo = u => {
     try {
       const x = new URL(u), host = x.hostname.replace(/^www\.|^m\./, '');
+      const hms = t => !t ? 0 : /^\d+$/.test(t) ? +t : (t.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/) || []).slice(1).reduce((a, v, i) => a + (+v || 0) * [3600, 60, 1][i], 0);
       if (host === 'youtu.be' || host === 'youtube.com' || host === 'youtube-nocookie.com') {
         const id = host === 'youtu.be' ? x.pathname.slice(1) : (x.searchParams.get('v') || x.pathname.match(/\/(?:shorts|live|embed)\/([\w-]+)/)?.[1]);
-        if (!id) return null; const t = x.searchParams.get('t') || x.searchParams.get('start');
-        const sec = t ? (/^\d+$/.test(t) ? +t : (t.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/) || []).slice(1).reduce((a, v, i) => a + (+v || 0) * [3600, 60, 1][i], 0)) : 0;
-        return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1${sec ? '&start=' + sec : ''}`;
+        if (!id) return null;
+        const start = hms(x.searchParams.get('t') || x.searchParams.get('start'));
+        return { kind: 'youtube', start, url: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1${start ? '&start=' + start : ''}` };
       }
-      if (host === 'vimeo.com') {
-        const id = x.pathname.match(/\/(\d+)/)?.[1];
-        return id ? `https://player.vimeo.com/video/${id}?autoplay=1` : null;
+      if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+        const m = x.pathname.match(/\/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/i); if (!m) return null;
+        const hash = x.searchParams.get('h') || m[2], start = hms(new URLSearchParams(x.hash.slice(1)).get('t'));
+        return { kind: 'vimeo', start, url: `https://player.vimeo.com/video/${m[1]}?autoplay=1&api=1&player_id=video-frame${hash ? '&h=' + hash : ''}${start ? '#t=' + start + 's' : ''}` };
       }
       if (host === 'twitch.tv' || host === 'clips.twitch.tv') {
         const parent = location.hostname || 'localhost';
-        const vid = x.pathname.match(/\/videos\/(\d+)/)?.[1], clip = host.startsWith('clips.') ? x.pathname.slice(1) : x.pathname.match(/\/clip\/([\w-]+)/)?.[1];
-        if (vid) return `https://player.twitch.tv/?video=${vid}&parent=${parent}&autoplay=true`;
-        if (clip) return `https://clips.twitch.tv/embed?clip=${clip}&parent=${parent}&autoplay=true`;
+        const vid = x.pathname.match(/\/videos\/(\d+)/)?.[1], clip = host.startsWith('clips.') ? x.pathname.split('/').filter(Boolean)[0] : x.pathname.match(/\/clip\/([\w-]+)/)?.[1];
+        if (clip) return { kind: 'twitch-clip', url: `https://clips.twitch.tv/embed?clip=${clip}&parent=${parent}&autoplay=true` };
+        if (vid) { const t = x.searchParams.get('t'); return { kind: 'twitch', video: vid, start: hms(t), ...(t && /^[\dhms]+$/.test(t) ? { time: t } : {}) }; }
         const ch = x.pathname.split('/').filter(Boolean)[0];
-        return ch ? `https://player.twitch.tv/?channel=${ch}&parent=${parent}&autoplay=true` : null;
+        if (!ch || /^(videos|clip|directory|settings|subscriptions|inventory|drops|wallet|search|login|signup)$/.test(ch)) return null;
+        return { kind: 'twitch', channel: ch };
+      }
+      if (host === 'bilibili.com' || host.endsWith('.bilibili.com')) {
+        if (host === 'player.bilibili.com') return { kind: 'bilibili', url: u };
+        const bv = x.pathname.match(/\/video\/(BV[\w]+)/)?.[1], av = x.pathname.match(/\/video\/av(\d+)/)?.[1];
+        if (!bv && !av) return null;
+        const p = Math.max(1, parseInt(x.searchParams.get('p')) || 1), start = Math.max(0, parseInt(x.searchParams.get('t')) || 0);
+        return { kind: 'bilibili', start, url: `https://player.bilibili.com/player.html?${bv ? 'bvid=' + bv : 'aid=' + av}&p=${p}&page=${p}&autoplay=1&danmaku=0&high_quality=1&as_wide=1${start ? '&t=' + start : ''}` };
       }
     } catch { } return null;
   };
+  /*Twitch interactive embed script, loaded lazily on first Twitch URL.*/
+  let twitchScript = null;
+  const loadTwitchApi = () => twitchScript ||= new Promise((resolve, reject) => {
+    if (window.Twitch?.Player) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://player.twitch.tv/js/embed/v1.js';
+    s.onload = () => window.Twitch?.Player ? resolve() : reject(new Error('Twitch API unavailable'));
+    s.onerror = () => { twitchScript = null; reject(new Error('Twitch API failed to load')); };
+    document.head.appendChild(s);
+  });
   const setVideoSrc = src => {
-    const ve = $('video-el'), fr = $('video-frame'), emb = embedUrl(src);
+    const ve = $('video-el'), fr = $('video-frame'), tw = $('video-twitch'), emb = embedInfo(src), seq = ++vidLoadSeq;
     $('video-empty').hidden = true;
-    if (emb) { ve.pause(); ve.removeAttribute('src'); ve.hidden = true; fr.hidden = false; fr.src = emb; }
-    else { fr.hidden = true; fr.removeAttribute('src'); ve.hidden = false; ve.src = src; ve.play().catch(() => { }); }
+    ve.pause(); ve.removeAttribute('src'); ve.hidden = true;
+    fr.hidden = true; fr.removeAttribute('src'); delete fr.dataset.src;
+    tw.hidden = true; tw.replaceChildren();
+    twitchPlayer = null; twitchIsVod = false; embPlaying = false; embTime = emb?.start || 0; vidKind = emb?.kind || null;
+    if (!emb) { ve.hidden = false; ve.src = src; ve.playbackRate = state.speed; ve.play().catch(() => { }); return; }
+    if (emb.kind !== 'twitch') { fr.hidden = false; fr.src = emb.url; return; }
+    /*Twitch VOD/live via the interactive Embed API (clips have none).*/
+    tw.hidden = false; twitchIsVod = !!emb.video;
+    loadTwitchApi().then(() => {
+      if (seq !== vidLoadSeq) return;
+      twitchPlayer = new window.Twitch.Player('video-twitch', {
+        width: '100%', height: '100%', autoplay: !$('video-mock').hidden,
+        parent: [location.hostname || 'localhost'],
+        ...(emb.video ? { video: emb.video, ...(emb.time ? { time: emb.time } : {}) } : { channel: emb.channel }),
+      });
+      twitchPlayer.addEventListener(window.Twitch.Player.READY, () => vidSetSpeed(state.speed));
+      twitchPlayer.addEventListener(window.Twitch.Player.PLAY, () => { embPlaying = true; });
+      twitchPlayer.addEventListener(window.Twitch.Player.PAUSE, () => { embPlaying = false; });
+      twitchPlayer.addEventListener(window.Twitch.Player.ENDED, () => { embPlaying = false; });
+    }).catch(() => {
+      if (seq !== vidLoadSeq) return;
+      /*API script blocked/offline: plain iframe still plays (no transport).*/
+      tw.hidden = true; tw.replaceChildren(); fr.hidden = false;
+      const parent = location.hostname || 'localhost';
+      fr.src = `https://player.twitch.tv/?${emb.video ? 'video=v' + emb.video : 'channel=' + emb.channel}&parent=${parent}&autoplay=true${emb.time ? '&time=' + emb.time : ''}`;
+    });
   };
   $('video-el').addEventListener('loadedmetadata', () => { $('video-empty').hidden = true; });
   $('video-el').addEventListener('error', () => {
     const em = $('video-empty');
     em.hidden = false; em.querySelector('b').textContent = replayLang() === 'jp' ? '動画を読み込めませんでした' : 'Video could not be loaded';
-    em.querySelector('span').textContent = replayLang() === 'jp' ? 'ローカルファイル、mp4の直接URL、または YouTube / Vimeo / Twitch のリンクを使ってください。' : 'Use a local file, a direct mp4 URL, or a YouTube / Vimeo / Twitch link.';
+    em.querySelector('span').textContent = replayLang() === 'jp' ? 'ローカルファイル、mp4の直接URL、または YouTube / Vimeo / Twitch / Bilibili のリンクを使ってください。' : 'Use a local file, a direct mp4 URL, or a YouTube / Vimeo / Twitch / Bilibili link.';
   }, true);
   const videoKey = () => 'lm-video:' + (replay()?.id || replay()?.replay_id || 'sample');
   $('video-load').onclick = () => {
@@ -6121,8 +6146,7 @@
     const r = replay(); if (r) { r.video = 'file:' + f.name; persistReplay(r); }
     setVideoSrc(URL.createObjectURL(f));
   });
-  /* Local video file: same File System Access handle persistence as the
-     replay folder (handle in IndexedDB, permission re-grant on open). */
+  /*Local video file: same File System Access handle persistence as the replay folder (handle in IndexedDB, permission re-grant on open).*/
   document.querySelector('.video-file').addEventListener('click', async e => {
     if (!window.showOpenFilePicker) return; // fallback: plain file input
     e.preventDefault();
@@ -6156,7 +6180,7 @@
     if ($('video-url').value.trim() !== saved) { $('video-url').value = saved; setVideoSrc(saved); }
   });
 
-  /* ---------- Review drawer + AI export/load (settled zip format) ---------- */
+  /*---------- Review drawer + AI export/load (settled zip format) ----------*/
   function reviewState(r) { if (!r.review) r.review = { author: '', markdown: '', editedBy: '' }; return r.review; }
   function saveReview(r) { persistReplay(r); }
   function loadReview(r) { try { const v = JSON.parse(localStorage.getItem(reviewKey(r)) || 'null'); if (v && (!r.review || !r.review.markdown)) r.review = v; } catch { } }
@@ -6164,7 +6188,7 @@
     const lines = String(md || '').split('\n'); let h = '', inList = null, inCode = false, para = [];
     const inline = t => escapeHtml(t)
       .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, a, src) => `<img alt="${a}" src="${images[src] || src}">`)
-      .replace(/\[R(\d+)\s+([\d.]+)\]/g, '<button class="citation" data-cite-round="$1" data-cite-clock="$2" title="Jump">▶ R$1 · $2</button>')
+      .replace(/\[R(\d+)\s+([\d.]+)(?:\s+#(\d+))?\]/g, '<button class="citation" data-cite-round="$1" data-cite-clock="$2" data-cite-frame="$3" title="Jump">▶ R$1 · $2</button>')
       .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a class="extlink" href="$2" target="_blank" rel="noopener noreferrer" title="$2">$1</a>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/==([^=]+)==/g, '<mark>$1</mark>')
@@ -6204,15 +6228,17 @@
     reviewEditing = on;
     $('review-drawer').classList.toggle('editing', on);
     $('review-editor-wrap').hidden = !on;
-    $('review-edit').textContent = replayLang() === 'jp' ? (on ? '完了' : '編集') : (on ? 'Done' : 'Edit');
-    $('review-edit').title = replayLang() === 'jp' ? (on ? '編集を終える' : 'レビューを編集') : (on ? 'Finish editing' : 'Edit the review markdown');
+    $('review-edit').textContent = replayLang() === 'jp' ? (on ? 'プレビュー' : '編集') : (on ? 'Preview' : 'Edit');
+    $('review-edit').title = replayLang() === 'jp' ? (on ? 'プレビューを表示' : 'レビューを編集') : (on ? 'Show preview' : 'Edit the review markdown');
+    $('review-edit').setAttribute('aria-pressed', on ? 'true' : 'false');
+    try { syncReviewToolbarTitles(); } catch { }
   }
   function reviewStatus(r, rv) {
     if (reviewStatusMsg) return reviewStatusMsg;
     if (replayLang() === 'jp') {
-      if (reviewEditing) return '編集中 — AIエクスポートに含まれます';
-      if (rv.editedBy) return `${rv.editedBy} が編集 · AIエクスポートに含まれます`;
-      return 'AIエクスポートに含まれます';
+      if (reviewEditing) return '編集中 — AI分析用出力に含まれます';
+      if (rv.editedBy) return `${rv.editedBy} が編集 · AI分析用出力に含まれます`;
+      return 'AI分析用出力に含まれます';
     }
     if (reviewEditing) return 'Editing — included in AI Export';
     if (rv.editedBy) return `Edited by ${rv.editedBy} · included in AI Export`;
@@ -6258,7 +6284,7 @@
       : `<div class="rvempty">${replayLang() === 'jp' ? 'レビューはまだありません。<br>編集して書くか、AI読込でレビューzipを読み込んでください。' : 'No review yet.<br>Edit to write one, or AI Load a review zip.'}</div>`;
     $('review-body').querySelectorAll('[data-cite-round]').forEach(a => a.onclick = () => {
       const rd = r.rounds[Math.max(0, Math.min(r.rounds.length - 1, Number(a.dataset.citeRound) - 1))]; if (!rd) return; state.occ = null; updateOccChip(); setScope(rd.n);
-      let best = rd.fightStart, bd = 1e9; for (let f = rd.fightStart; f <= rd.trigger; f++) { const d = Math.abs(clockAt(r, f) - Number(a.dataset.citeClock)); if (d < bd) { bd = d; best = f; } }
+      let best = Number(a.dataset.citeFrame); if (!(best >= rd.fightStart && best <= rd.end)) { best = rd.fightStart; let bd = 1e9; for (let f = rd.fightStart; f <= rd.trigger; f++) { const d = Math.abs(clockAt(r, f) - Number(a.dataset.citeClock)); if (d < bd) { bd = d; best = f; } } }
       setFrame(best, { pause: true }); closeReview();
     });
     updateReviewHighlightBtn();
@@ -6288,12 +6314,69 @@
     $('review-editor').value = reviewState(r).markdown || '';
     setReviewEditing(true); renderReview(); $('review-editor').focus();
   };
+  let reviewPreviewTimer = null;
   $('review-editor').addEventListener('input', () => {
     const r = replay(); if (!r) return;
     const rv = reviewState(r); rv.markdown = $('review-editor').value;
     if (!rv.author) rv.author = 'You'; else if (rv.author !== 'You') rv.editedBy = 'You';
     reviewStatusMsg = ''; saveReview(r);
     $('review-status').textContent = reviewStatus(r, rv); updateReviewHighlightBtn();
+    clearTimeout(reviewPreviewTimer);
+    reviewPreviewTimer = setTimeout(() => { if (reviewEditing && !$('review-drawer').hidden) renderReview(); }, 250);
+  });
+  /*Markdown toolbar: wrap/prefix the selection, then fire input so autosave + live preview run through the same path as typing.*/
+  const MD_TITLES = {
+    bold: ['Bold', '太字'], italic: ['Italic', '斜体'], heading: ['Heading', '見出し'],
+    ul: ['Bullet list', '箇条書き'], ol: ['Numbered list', '番号付きリスト'],
+    link: ['Link', 'リンク'], image: ['Image', '画像'], code: ['Code', 'コード'],
+    quote: ['Quote', '引用'], highlight: ['Highlight', 'ハイライト'],
+    citation: ['Insert citation for current moment', '現在の場面の引用を挿入'],
+  };
+  function syncReviewToolbarTitles() {
+    const jp = replayLang() === 'jp';
+    document.querySelectorAll('#review-toolbar [data-md]').forEach(b => {
+      const t = MD_TITLES[b.dataset.md]; if (t) { b.title = jp ? t[1] : t[0]; b.setAttribute('aria-label', b.title); }
+    });
+    $('review-toolbar').setAttribute('aria-label', jp ? 'Markdownツールバー' : 'Markdown toolbar');
+  }
+  $('review-toolbar').addEventListener('mousedown', e => e.preventDefault());
+  $('review-toolbar').addEventListener('click', e => {
+    const btn = e.target.closest('[data-md]'); if (!btn) return;
+    const ed = $('review-editor'), jp = replayLang() === 'jp';
+    const s = ed.selectionStart, en = ed.selectionEnd, sel = ed.value.slice(s, en);
+    const ph = jp ? 'テキスト' : 'text';
+    let ins = '', selStart = null, selEnd = null;
+    const wrap = (a, b) => { ins = a + (sel || ph) + b; selStart = s + a.length; selEnd = selStart + (sel || ph).length; };
+    const linePrefix = fn => {
+      const ls = ed.value.lastIndexOf('\n', s - 1) + 1;
+      const block = ed.value.slice(ls, en) || ph;
+      const out = block.split('\n').map(fn).join('\n');
+      ed.setRangeText(out, ls, en, 'end');
+      ed.focus(); ed.setSelectionRange(ls, ls + out.length);
+      ed.dispatchEvent(new Event('input', { bubbles: true })); return;
+    };
+    switch (btn.dataset.md) {
+      case 'bold': wrap('**', '**'); break;
+      case 'italic': wrap('*', '*'); break;
+      case 'highlight': wrap('==', '=='); break;
+      case 'code': sel.includes('\n') ? wrap('```\n', '\n```') : wrap('`', '`'); break;
+      case 'link': ins = `[${sel || ph}](https://)`; selStart = s + ins.length - 1; selEnd = selStart; break;
+      case 'image': ins = `![${sel || (jp ? '画像' : 'image')}](https://)`; selStart = s + ins.length - 1; selEnd = selStart; break;
+      case 'heading': return linePrefix(l => '## ' + l.replace(/^#{1,3}\s+/, ''));
+      case 'ul': return linePrefix(l => '- ' + l.replace(/^\s*[-*]\s+/, ''));
+      case 'ol': { let n = 0; return linePrefix(l => `${++n}. ` + l.replace(/^\s*\d+[.)]\s+/, '')); }
+      case 'quote': return linePrefix(l => '> ' + l.replace(/^>\s?/, ''));
+      case 'citation': {
+        const r = replay(); if (!r) return;
+        const rd = r.rounds.find(x => state.frame >= x.fightStart && state.frame <= x.end) || r.rounds[r.rounds.length - 1];
+        ins = `[R${rd ? rd.n : 1} ${clockAt(r, state.frame).toFixed(1)}]`;
+        selStart = selEnd = s + ins.length; break;
+      }
+      default: return;
+    }
+    ed.setRangeText(ins, s, en, 'end');
+    ed.focus(); if (selStart !== null) ed.setSelectionRange(selStart, selEnd);
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
   });
   document.addEventListener('selectionchange', () => { if (!$('review-drawer').hidden) updateReviewHighlightBtn(); });
   $('review-editor').addEventListener('keyup', updateReviewHighlightBtn);
@@ -6364,9 +6447,9 @@
         max_combo: st.maxCombo, avg_combo: st.avgCombo, pc: st.pc, counter: st.counter, whiffs_punished: st.whiffPunished, missed_punishes: st.missedPunish, slow_punishes: st.slowPunish, gaps_missed: st.gapsMissed, gaps_slow: st.gapsSlow, gaps_taken: st.gapsTaken,
         avg_pc_damage: st.pc ? Math.round(st.pcDmg / st.pc) : null, drive_rush: st.driveRush, cancel_rush: st.cancelRush,
         di_hit_attempts: `${st.diHit}/${st.diAtt}`, di_combo_damage: st.diDmg,
-        di_parried_just_counter: `${st.diParried}/${st.diJust}/${st.diCounter}`,
+        di_parried_perfect_counter: `${st.diParried}/${st.diJust}/${st.diCounter}`,
         throws: `${st.throwsHit}/${st.throwsAtt}`, throw_escapes: st.throwEscape, anti_air: `${st.aa}/${st.aaOpp}`,
-        drive_parry: st.parry, just_parry_strike: st.justStrike, just_parry_projectile: st.justProj,
+        drive_parry: st.parry, perfect_parry_strike: st.justStrike, perfect_parry_projectile: st.justProj,
         drive_reversal: `${st.reversalHit}/${st.reversal}`, overheads_blocked: st.ohFaced ? `${st.ohBlocked}/${st.ohFaced}` : null,
         invincible_reversal: `${st.invReversal.filter(a => a.outcome === 'hit').length}/${st.invReversal.length}`,
         stuns: st.stuns, carry_distance: +st.carry.toFixed(1), crossups: st.crossups, corner_damage: st.cornerDmg,
@@ -6385,10 +6468,7 @@
   }
   function occurrenceList(r) {
     const out = [];
-    /* side = actor side for the labelled event, except
-       'Anti-air opportunity' / 'Anti-air success', where side is
-       the defender (the player who had the anti-air opportunity)
-       and the note names the jumper. */
+    /*side = actor side for the labelled event, except 'Anti-air opportunity' / 'Anti-air success', where side is the defender (the player who had the anti-air opportunity) and the note names the jumper.*/
     const add = (label, side, items, noteFn) => {
       for (const it of items || []) {
         const frame = typeof it === 'object' ? it.frame : it;
@@ -6396,7 +6476,7 @@
         const note = (typeof it === 'object' && it.note) || (noteFn ? noteFn(it) : null);
         out.push(exportClean({
           label, side, round: r.rows[frame].round + 1,
-          clock: +clockAt(r, frame).toFixed(2), frame, character: r.players[side]?.name || null, note
+          clock: +clockAt(r, frame).toFixed(2), frame, note
         }));
       }
     };
@@ -6435,10 +6515,10 @@
       add('Stun combo', side, st.stunDmgFrames);
       add('SA conversion spend', side, st.saFrames);
       add('Drive Parry', side, st.parryFrames, f => nm + ' Drive Parry');
-      add('Just Parry (strike)', side, st.justStrikeFrames, f => nm + ' Just Parry (strike)');
-      add('Just Parry (projectile)', side, st.justProjFrames, f => nm + ' Just Parry (projectile)');
+      add('Perfect Parry (strike)', side, st.justStrikeFrames, f => nm + ' Perfect Parry (strike)');
+      add('Perfect Parry (projectile)', side, st.justProjFrames, f => nm + ' Perfect Parry (projectile)');
       add('DI parried', side, st.diParriedFrames);
-      add('DI just parried', side, st.diJustFrames);
+      add('DI perfect parried', side, st.diJustFrames);
       add('DI counter', side, st.diCounterFrames);
       add('Overhead blocked', side, st.ohFrames);
       add('Drive Reversal', side, st.reversalFrames);
@@ -6455,66 +6535,198 @@
     return out.sort((a, b) => a.frame - b.frame || a.side - b.side || a.label.localeCompare(b.label));
   }
   const RAW_CODE = /^(SPA|ATK|BAS|DMG|GRD|DEM|NG[A-Z]|DPA|CAA|SAA)[_0-9]/;
+  /*AI pack: English + canonical notation per control type. Modern manual inputs (623H/ANY), never 623SP where a usual command exists; SP-only moves keep direction+SP/AUTOSP.*/
+  function exportCanonToken(tok) {
+    let t = String(tok || '').trim().replace(/投げ/g, 'THROW');
+    t = t.replace(/([1-9])\(タメ\)/g, '[$1]');
+    t = t.replace(/^JUMP(LP|MP|HP|LK|MK|HK)$/i, '8$1')
+      .replace(/^JUMP(?=[0-9\[])/i, 'j.')
+      .replace(/^9(214|236)(?=[A-Z])/i, 'j.$1')
+      .replace(/^j\.(LP|MP|HP|LK|MK|HK)$/i, '8$1');
+    if (/^[1-9]DI$/i.test(t)) return 'DI';
+    t = t.replace(/(LP|MP|HP)(LP|MP|HP)$/i, 'PP').replace(/(LK|MK|HK)(LK|MK|HK)$/i, 'KK');
+    if (/^(LP|MP|HP|LK|MK|HK|P|K)$/i.test(t)) t = '5' + t.toUpperCase(); /*bare P/K -> 5P/5K, never directionless*/
+    return t;
+  }
+  function exportModernToken(tok) {
+    let t = exportCanonToken(String(tok || '').trim().toUpperCase());
+    if (!t || /^(SA[123]|DI|DR|CR|DP|JP|PP|THROW|4THROW)$/.test(t)) return t;
+    if (t === 'CA') return 'SA3';
+    if (t === 'DRV') return 'DRv';
+    if (/^[1-9]?(AUTO)?SP(HOLD[23]?)?$/.test(t) || /^AUTO(L|M|H)$/.test(t)) return t;
+    t = t.replace(/^([0-9]{2,})SP$/, '$1ANY');
+    const jump = t.match(/^(J\.)/);
+    const prefix = jump ? 'j.' : '';
+    if (jump) t = t.slice(jump[1].length);
+    t = prefix + t.replace(/PPP|KKK/g, 'ANYANYANY').replace(/PP|KK/g, 'ANYANY')
+      .replace(/LP|MP|HP|LK|MK|HK/g, m => m[0])
+      .replace(/([0-9\]])[PK](?=$|HOLD|-|\+)/g, '$1ANY')
+      .replace(/^[PK]$/, 'ANY');
+    if (/^(L|M|H)$/.test(t)) t = '5' + t;
+    return t;
+  }
+  function exportToken(r, side, tok) {
+    const t = String(tok || '').trim();
+    return r.players[side].commandType === 1 ? exportModernToken(t) : exportCanonToken(t);
+  }
+  const exportIsNotation = t => /^(JUMP|j\.)?[0-9\[\]][0-9A-Z+\[\]]*$/i.test(t)
+    || /^JUMP(LP|MP|HP|LK|MK|HK|L|M|H)$/i.test(t)
+    || /^(LP|MP|HP|LK|MK|HK|P|K|L|M|H|ANY(ANY)*|SP|AUTOSP|THROW|SA[123]|CA|DI|DR|CR|DP|JP|PP|DRv)$/i.test(t);
+  const exportHasJp = s => /[぀-ヿ一-鿿]/.test(String(s || ''));
+  function exportFrameText(v) {
+    if (v == null || v === '') return null;
+    const s = String(v).replace(/全体\s*/g, 'total ').replace(/(\d+)\s*\+\s*着地後\s*(\d+)/g, '$1 + $2 after landing')
+      .replace(/着地後\s*(\d+)/g, '$1 after landing').replace(/(\d+)\s*-\s*着地まで/g, '$1 until landing')
+      .replace(/着地まで/g, 'until landing').replace(/※/g, '').trim();
+    return s || null;
+  }
   function exportMoveName(r, side, frame, starter) {
     const raw = String(starter || '');
-    if (/^NGA_4/.test(raw)) return 'Back Throw';
-    if (/^NGA/.test(raw)) return 'Throw';
+    if (/^NGA/.test(raw)) { const s = actionSegments(r, side), n = s.find(g => g.name === raw && frame >= g.frame - 5 && frame <= g.end + 30); return (s.some(g => n && g.round === n.round && n.frame - g.end >= 0 && n.frame - g.end <= 30 && /^(SPA_SP4_OUT|SPA_22K_Parry|ATK_4MK_HAIMEN|SPA_22P_DAGEKI|SPA_Scutum_[PK]|SPA_22HK$|SPA_Armor_kick)/.test(g.name)) ? 'Atemi follow-up ' : '') + (/^NGA_4/.test(raw) ? 'Back Throw' : 'Throw'); }
     if (raw === 'ATK_CTA_4') return 'Drive Reversal';
     if (raw === 'ATK_CTA') return 'Drive Impact';
-    const name = openerName(r, side, frame, raw);
-    const readable = ({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Just Parry' })[name];
+    let name = openerName(r, side, frame, raw, true);
+    const readable = ({ DI: 'Drive Impact', DRv: 'Drive Reversal', DR: 'Drive Rush', CR: 'Cancel Drive Rush', DP: 'Drive Parry', JP: 'Perfect Parry' })[name];
     if (readable) return readable;
-    if (name && !RAW_CODE.test(name)) return name;
+    const ext = String(name || '').match(/^\((.+) >\)\s*(\S+)$/);
+    if (ext) name = `(${ext[1]} >) ${exportToken(r, side, ext[2])}`;
+    else if (exportIsNotation(String(name || '').trim())) name = exportToken(r, side, name);
+    name = String(name || '').replace(/(^|> )(OD )?(追撃|派生|追加攻撃)$/, '$1$2Follow-up');
+    if (name && !RAW_CODE.test(name) && !exportHasJp(name)) {
+      const tok = moveToken(r, side, r.rows[frame]?.[side ? 'p2' : 'p1'].action_id, raw, true, frame), slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
+      for (const t of [tok, exportCanonToken(tok || ''), String(tok || '').replace(/\[(\d)\]/g, '$1(タメ)')]) {
+        const rec = frameIndex?.byToken?.get(`${slug}|${mode}|${t}`) || frameIndex?.byToken?.get(`${slug}|${t}`);
+        if (rec?.nameEn?.endsWith(name) && rec.nameEn !== name) return rec.nameEn;
+      }
+      return name;
+    }
     const dn = displayName(raw);
-    return dn && !RAW_CODE.test(dn) ? dn : 'Unknown move';
+    return dn && !RAW_CODE.test(dn) && !exportHasJp(dn) ? dn : 'Unknown move';
   }
   function exportNotation(r, side, s) {
     const starter = exportMoveName(r, side, s.frame, s.starter);
     if (!s.combo) return starter;
-    const parts = comboNotation(r, side, s).split(/( >> | > )/).map(t => {
-      if (/>>|>/.test(t)) return t;
-      if (!RAW_CODE.test(t.trim())) return t;
-      const dn = displayName(t.trim());
-      return dn && !RAW_CODE.test(dn) ? dn : starter;
+    const parts = comboNotation(r, side, s).split(/( >> | > | - )/).map(t => {
+      if (/>>|>| - /.test(t)) return t;
+      const t0 = t.trim();
+      if (RAW_CODE.test(t0)) {
+        const dn = displayName(t0);
+        return dn && !RAW_CODE.test(dn) && !exportHasJp(dn) ? dn : starter;
+      }
+      if (exportIsNotation(t0)) return exportToken(r, side, t0);
+      return exportHasJp(t0) ? starter : t;
     });
     return parts.join('') || starter;
+  }
+  /*Registered Modern combos in the pack get the same canonical notation; Classic/both-mode commands stay verbatim.*/
+  function exportComboCommand(command, controlMode) {
+    const modern = String(controlMode || '').toLowerCase() === 'modern';
+    return String(command || '').split(/(>>|>|▶|-|,)/).map(t => {
+      const t0 = t.trim();
+      if (/^Jump\s+([LMH])$/i.test(t0)) return t.replace(t0, 'j.' + t0.slice(-1).toUpperCase());
+      if (/^[LMH]$/i.test(t0)) return t.replace(t0, '5' + t0.toUpperCase());
+      if (!exportIsNotation(t0)) return t;
+      return t.replace(t0, modern ? exportModernToken(t0) : exportCanonToken(t0));
+    }).join('');
   }
   function frameDataExcerpt(r) {
     if (!frameIndex) return { note: 'frame index not loaded yet' };
     return [0, 1].map(side => {
       const seen = new Map(), noData = new Map();
       const filled = e => e && (/\d/.test(e.startup || '') || /\d/.test(e.active || '') || /\d/.test(e.recovery || '') || e.damage != null);
-      for (const seg of actionSegments(r, side)) {
-        if (/^(BAS_|DEM_|NGD|NGF|DOWN|RISE|DMG_|GRD_|DPA)/.test(seg.name)) continue;
+      /*Coverage universe = attack segments + usage attempts (incl. Drive Impact and throws; movement/utility and Drive Reversal excluded), so every usage_whiffs move is either in moves_used or moves_without_frame_data.*/
+      const candSegs = [], segKeys = new Set();
+      for (const seg of [...actionSegments(r, side),
+      ...(r.attempts || []).filter(a => a.side === side)
+        .map(a => ({ frame: a.frame, end: a.end, round: a.round, name: a.name, seqFrame: a.seqFrame }))]) {
+        const key = seg.frame + '|' + seg.name;
+        if (!segKeys.has(key)) { segKeys.add(key); candSegs.push(seg); }
+      }
+      for (const seg of candSegs) {
+        if (/^(BAS_|DEM_|NG[ADFE]|DOWN|RISE|DMG_|GRD_|DPA|ATK_CTA_4$|ATK_CTA_(RUSH|DASH))/.test(seg.name)) continue;
+        if (isMoveOnlySeg(r, side, seg)) continue; /*movement/utility: no frame row needed*/
         const id = r.rows[seg.frame][side ? 'p2' : 'p1'].action_id;
         let rec = frameRec(r, side, id);
         if (!filled(rec?.entry)) { const byName = frameRecByName(r, side, seg.name); if (filled(byName?.entry)) rec = byName; }
-        let notation = rec?.token || moveToken(r, side, id, seg.name, true) || null;
+        const segTok = moveToken(r, side, id, seg.name, true, seg.frame);
+        const normalSeg = /^ATK_([1-9])(LP|MP|HP|LK|MK|HK)(?:[A-Z]*_|_|$)/.test(seg.name);
+        let notation = rec?.token || segTok || null;
+        /*Segment token wins for normals: bare index tokens merge into ground normals.*/
+        if (segTok && (normalSeg || /^(LP|MP|HP|LK|MK|HK|P|K|ANY(ANY)*)$/i.test(rec?.token || '') || /^JUMP/i.test(rec?.token || '')))
+          notation = segTok;
+        const isDI = seg.name === 'ATK_CTA';
+        const isThrow = /^NGS(_|$)/.test(seg.name);
+        let backThrow = /^NGS_[417]$/.test(seg.name);
+        if (isThrow && !backThrow)
+          backThrow = actionSegments(r, side).some(x => /^NGA_[417]$/.test(x.name) &&
+            x.round === seg.round && x.frame >= seg.frame && x.frame <= seg.end + 30);
+        if (isDI) notation = 'DI';
+        if (isThrow) notation = backThrow ? '4THROW' : 'THROW';
+        /*Extension: borrowed Standing/etc row rejected (mmdk partial or without).*/
+        const ext = extensionInfo(r, side, seg.frame, true);
+        const extLabel = ext ? `(${ext.origin} >) ${exportToken(r, side, ext.token)}` : null;
+        const borrowed = x => !!(ext && x && (/^(Standing|Crouching|Jumping|Close|Far)\b/i.test(x.nameEn || x.name || '')
+          || /^(立ち|しゃがみ|ジャンプ|近|遠)/.test(x.nameJp || x.name || '')));
+        /*Air normals join standing rows via bare tokens (ATK_8MK under MK): values were standing's, counted full. Reject them (matching mmdk internals stay partial); fallback tries air tokens only.*/
+        const airNormal = String(notation || '').match(/^([789])(LP|MP|HP|LK|MK|HK)$/i)
+          || seg.name.match(/^ATK_([789])(LP|MP|HP|LK|MK|HK)(?:[A-Z]*_|_|$)/);
+        const standingRec = x => !!(airNormal && x && (/^Standing\b/i.test(x.nameEn || x.name || '')
+          || new RegExp(`^5?(${airNormal[2]}|${airNormal[2][0]})$`, 'i').test(x.token || '')));
+        if (standingRec(rec) || borrowed(rec)) {
+          const actionMatches = rec.actionId === id
+            || String(rec.entry?.mmdk_action_name || '').replace(/\(\d+\)$/, '') === seg.name.replace(/\(\d+\)$/, '');
+          rec = actionMatches ? {
+            ...rec, name: '', nameEn: '',
+            entry: { ...rec.entry, startup: '', active: '', recovery: '', on_block: null, on_hit: null, block_adv: null, hit_adv: null, damage: null }
+          } : null;
+        }
         if (!filled(rec?.entry) && notation && frameIndex.byToken) {
           const slug = charSlug(r.players[side].name), mode = r.players[side].commandType === 1 ? 'modern' : 'classic';
-          for (const tok of [notation, String(notation).toUpperCase(), String(notation).toLowerCase()]) {
+          const variants = [...new Set((airNormal
+            ? [notation, segTok, 'JUMP' + airNormal[2].toUpperCase(), '8' + airNormal[2].toUpperCase()]
+            : [notation, segTok, rec?.token, exportCanonToken(notation),
+              notation === 'THROW' ? '投げ' : notation === '4THROW' ? '4投げ' : notation === 'DI' ? '6DI' : null,
+              /^8(LP|MP|HP|LK|MK|HK)$/.test(notation) ? 'JUMP' + notation.slice(1) : null,
+              /^JUMP(LP|MP|HP|LK|MK|HK)$/i.test(notation) ? '8' + notation.slice(4).toUpperCase() : null])
+            .filter(Boolean).flatMap(t => [t, String(t).toUpperCase(), String(t).toLowerCase()]))];
+          let airMmdk = null;
+          for (const tok of variants) {
             const byTok = frameIndex.byToken.get(`${slug}|${mode}|${tok}`) || frameIndex.byToken.get(`${slug}|${tok}`);
-            if (filled(byTok?.entry)) { rec = byTok; break; }
+            if (!byTok || standingRec(byTok) || borrowed(byTok)) continue;
+            if (airNormal) {
+              if (/\d/.test(byTok.entry?.startup || '') || /\d/.test(byTok.entry?.active || '') || /\d/.test(byTok.entry?.recovery || '')) { rec = byTok; airMmdk = null; break; }
+              if (!airMmdk && (byTok.entry?.mmdk_damage_sum != null || byTok.hitStart != null)) airMmdk = byTok;
+            } else if (filled(byTok?.entry)) { rec = byTok; break; }
           }
+          if (airNormal && !rec && airMmdk) rec = airMmdk;
+          if (!normalSeg && !isDI && !isThrow && rec?.token) notation = rec.token;
         }
-        notation = rec?.token || notation;
-        if (!notation || /^(44|66|9|7|DR|DI|CR|JP|PP|DRv)$/.test(notation) || /投げ|THROW/i.test(notation)) continue;
-        const rawName = rec && (rec.name || rec.nameJp);
-        let name = rawName && !RAW_CODE.test(rawName) && rawName.toLowerCase() !== String(notation).toLowerCase() && !/^\d*[a-z]{1,3}$/.test(rawName) ? rawName : exportMoveName(r, side, seg.frame, seg.name);
-        if (name === 'Unknown move') name = String(notation);
-        if (name.toLowerCase() === String(notation).toLowerCase()) name = String(notation).toUpperCase();
+        if (!notation || /^(44|66|9|7|DR|CR|JP|PP|DRv|DP)$/.test(notation)) continue;
+        notation = exportToken(r, side, notation);
+        if (extLabel) notation = extLabel;
+        if (/^(DR|CR|JP|PP|DRv|DP)$/.test(notation)) continue; /*DI/throws kept: they are in usage_whiffs*/
+        const rawName = rec && (rec.nameEn || (!exportHasJp(rec.name) ? rec.name : ''));
+        let name = rawName && !RAW_CODE.test(rawName) && rawName.toLowerCase() !== String(notation).toLowerCase() && !/^\d*[a-z]{1,3}$/.test(rawName) ? rawName : exportMoveName(r, side, seg.seqFrame ?? seg.frame, seg.name);
+        if (isDI) name = 'Drive Impact';
+        if (isThrow) name = backThrow ? 'Back Throw' : 'Throw';
+        if (name === 'Unknown move' || exportHasJp(name)) name = String(notation);
+        /*Notation-like name that disagrees with notation (8HK named 9HK) is a join artifact: notation is the label.*/
+        if (/^[0-9\[\]j.]+[A-Z+]*$/i.test(String(name).trim()) && name.toLowerCase() !== String(notation).toLowerCase())
+          name = String(notation);
+        if (name.toLowerCase() === String(notation).toLowerCase()) name = String(notation);
+        if ((airNormal || /^4(LP|MP|HP|LK|MK|HK)$/.test(notation)) && /^Standing\b/i.test(name)) name = String(notation);
         const mmdkOnly = !filled(rec?.entry) && rec?.entry && (rec.entry.mmdk_damage_sum != null || rec.hitStart != null);
         if (filled(rec?.entry) || mmdkOnly) {
           const prev = seen.get(notation);
           const score = e => ['startup', 'active', 'recovery', 'on_block', 'on_hit', 'damage'].filter(k => e[k] != null && e[k] !== '').length;
           const cand = {
-            notation, name, name_jp: rec.nameJp || null,
-            startup: /\d/.test(rec.entry.startup || '') ? String(rec.entry.startup).split('|')[0] : null, active: /\d/.test(rec.entry.active || '') ? rec.entry.active : null, recovery: /\d/.test(rec.entry.recovery || '') ? rec.entry.recovery : null,
-            on_block: (rec.entry.on_block ?? rec.entry.block_adv) || null, on_hit: (rec.entry.on_hit ?? rec.entry.hit_adv) || null,
+            notation, name,
+            startup: /\d/.test(rec.entry.startup || '') ? exportFrameText(String(rec.entry.startup).split('|')[0]) : null, active: /\d/.test(rec.entry.active || '') ? exportFrameText(rec.entry.active) : null, recovery: /\d/.test(rec.entry.recovery || '') ? exportFrameText(rec.entry.recovery) : null,
+            on_block: exportFrameText(rec.entry.on_block ?? rec.entry.block_adv), on_hit: exportFrameText(rec.entry.on_hit ?? rec.entry.hit_adv),
             damage: rec.entry.damage ?? (rec.entry.mmdk_damage_sum || null),
             ...(mmdkOnly ? {
               frame_source: 'mmdk_internal', hit_window: rec.hitStart != null ? [rec.hitStart, rec.hitEnd] : null,
-              note: 'No frame-table row joined for this move (combined-input key); damage/hit window are mmdk internals, not official startup/on-block.'
+              note: 'No frame-table row joined for this move; damage/hit window are mmdk internals, not official startup/on-block.'
             } : {})
           };
           if (!prev || score(cand) > score(prev)) seen.set(notation, cand);
@@ -6523,28 +6735,59 @@
           noData.set(notation, { notation, name });
         }
       }
+      /*Alternate-token phases of a covered move (SA3 label vs its motion, 22P vs 214PP OD) must not also list as without frame data.*/
+      for (const [tok, nd] of [...noData]) {
+        const dup = [...seen.values()].some(m => m.name.toLowerCase() === nd.name.toLowerCase()
+          || (/^SA[123]$/.test(tok) && (m.name === tok || m.name.startsWith(tok + ' '))));
+        if (dup) noData.delete(tok);
+      }
+      const movesUsed = [...seen.values()];
+      const fullCount = movesUsed.filter(m => m.startup && m.active && m.recovery).length;
+      const partialCount = movesUsed.length - fullCount;
       return {
         character: r.players[side].name,
-        coverage: `${seen.size} moves with frame data, ${noData.size} used moves without Lab Monster frame data (listed, values not invented)`,
-        moves_used: [...seen.values()], moves_without_frame_data: [...noData.values()]
+        coverage: `${fullCount} moves with full frame data (startup/active/recovery), ${partialCount} partial (some values missing or mmdk_internal only — do not treat as full frame data), ${noData.size} used moves without Lab Monster frame data (listed, values not invented); scope is attack attempts/segments incl. Drive Impact and throws, excl. movement/utility and Drive Reversal`,
+        coverage_counts: { full: fullCount, partial: partialCount, without: noData.size },
+        moves_used: movesUsed, moves_without_frame_data: [...noData.values()]
       };
     });
   }
   function evidencePack(r) {
     const perRound = r.rounds.map(rd => ({
-      round: rd.n, label: rd.label, end_clock: rd.endClock,
-      hp_end: [r.rows[rd.trigger].p1.hp, r.rows[rd.trigger].p2.hp],
-      analysis: analysisSummary(r, rd.n)
+      round: rd.n, label: rd.label, end_clock: +Number(rd.endClock).toFixed(2),
+      hp_end: [r.rows[rd.trigger].p1.hp, r.rows[rd.trigger].p2.hp]
     }));
+    const perRoundAnalysis = r.rounds.map(rd => ({ round: rd.n, sides: analysisSummary(r, rd.n) }));
+    const existingAnnotations = r.annotations.filter(a => !a.deleted && !a.provisional).map(a => ({
+      ...a,
+      round: a.round || (Number.isFinite(a.frame) && r.rows[a.frame] ? r.rows[a.frame].round + 1 : null),
+      clock: Number.isFinite(a.frame) && r.rows[a.frame] ? +clockAt(r, a.frame).toFixed(2) : (a.clock ?? null),
+      side: a.side ?? (typeof a.category === 'string' && a.category.includes(':p2:') ? 1 : typeof a.category === 'string' && a.category.includes(':p1:') ? 0 : null)
+    }));
+    const existingReview = reviewState(r);
+    const hasReview = !!String(existingReview.markdown || '').trim();
+    const hasHitbox = r.rows.some(row => ((row.p1.box_mask || 0) | (row.p2.box_mask || 0)) !== 0);
+    const gameVersion = (($('footerGameVersionText')?.textContent || '').match(/\d{4}\.\d{2}\.\d{2}/) || [null])[0];
     return exportClean({
-      version: 4, replay_id: r.id, players: r.players.map((p, i) => ({ side: i, label: 'P' + (i + 1), character: p.name, player: p.nick, rank: p.rank, control: p.commandType === 1 ? 'Modern' : 'Classic', command_type: p.commandType, round_results: p.round_results })),
+      export_version: 4, ui_language: replayLang(), capture_schema_version: r.version ?? null,
+      game_version: gameVersion, captured_at: r.isSample ? null : (r.capturedAt || null),
+      has_hitbox: hasHitbox,
+      replay_id: r.id, players: r.players.map((p, i) => ({ side: i, label: 'P' + (i + 1), character: p.name, player: p.nick, rank: p.rank, control: p.commandType === 1 ? 'Modern' : 'Classic', command_type: p.commandType, round_results: p.round_results })),
       score: r.score, rounds: perRound,
       definitions: {
+        export_version: 'AI evidence-pack format version (not capture schema or game version)',
+        ui_language: 'Lab Monster UI language at export (jp/en); review-language fallback only — see INSTRUCTIONS.md LANGUAGE rule',
+        omitted_empty_fields: 'annotations, review and video are omitted when empty/absent; absence means none, not missing data',
         clock: 'round time seconds remaining (play_timer; freezes in cinematics/hitstop — never stage_timer)',
-        damage: 'exact HP drop from capture', combo: 'true strike combo, 2+ distinct moves hitting; single multi-hit move excluded; throws excluded',
+        game_version: 'Lab Monster current frame-data/game version at export time, NOT necessarily the version the capture was played on; captured_at dates the capture (null for SAMPLE, which may be much older), frame_data_excerpt is current Lab Monster data, and captured damage/values are exact from the match',
+        damage: 'exact HP drop from capture', combo: 'true strike combo, 2+ distinct moves hitting; single multi-hit move excluded; throws excluded; Drive Impact and Drive Reversal count as moves (DI > 4HP is a combo); the same move repeated non-contiguously counts again (5MP > 5MP is a combo); contiguous phases of one move merge',
+        attempts_whiffs: 'usage_whiffs counts attempts started outside opponent hit/blockstun (DI/throws counted even into stun; Drive Reversal excluded, see analysis). A move cast into block/hitstun (e.g. projectile in a blockstring) is not a usage attempt even if it later chips/hits in sequences, so usage need not account for every sequence. Movement/utility specials with no active frames are not attempts/whiffs; with active frames/damage they count. Whiff reasons need hitbox data; absent = no data, not a guess',
+        short_usual: 'Modern only: short = SP-button (short command) input detected, usual = manual motion input, unknown = buffered/charge/follow-up/OD/SA overlap where the input method cannot be told apart; notation is always shown in usual-command form regardless',
+        poison: 'A.K.I. poison DOT ticks coalesce into damage without inflating hit count and cannot chain a sequence forever; poison damage is DOT, not combo hits',
+        move_names: 'English official move names regardless of UI language; extensions read (origin move >) input; normals/throws may read as notation',
         pc_c: 'Punish Counter / Counter combo starters only; standalone counter singles excluded',
         drive_rush_vs_cancel: 'each rush classified once by preceding action; cancel = rush out of an attack',
-        throws: 'attempt = throw start; landed requires landed-throw segment + opponent HP drop',
+        throws: 'attempt = NGS throw start; landed = attacker NGA phase + opponent HP drop (victim NGD phase); escape = victim NGE / attacker NGF, not NGD',
         anti_air: 'opportunities = opponent forward-jump episodes; success = grounded hit on airborne opponent',
         carry: 'defender distance moved while in hitstun and attacker not in hitstun (trade frames excluded)',
         drive_bars_used: 'Drive spent on own actions only (1 bar = 10000), including Drive Parry activation/drain; being hit/blocking excluded',
@@ -6553,38 +6796,72 @@
         chip_damage: 'real HP damage on block only; parried hits growing the white pool (heal_new holds) are white damage, not chip',
         burnout_damage_taken: 'HP lost while burnout is latched (own Drive <= 0 until it refills to full, per round)',
         sa_conversion: 'a spend converts when a sequence overlaps the spend window or an install starts; each sequence claimed once; KO only on the spend whose sequence KO\'d',
-        drive_parry: 'Drive Parry activation segments only (DPA_*_START), contiguous phases deduped; blockstun-while-parrying is not a new parry',
+        drive_parry: 'Drive Parry activations (DPA_*_START, or direct DPA_[HML] contact skipping start), phases deduped; Perfect Parry also DI contact net Drive +8000 (normal +5000)',
         invincible_reversal: 'per-character invincible DP table, OD version only (known OD action ID or ~2-bar Drive drop)',
-        occurrence_side: 'side is the actor side, except Anti-air opportunity/success where side is the defender and the note names the jumper',
+        occurrence_side: 'occurrences[].side is the actor side, except Anti-air opportunity/success where side is the defender and the note names the jumper; this is separate from an annotation side, which is the player being coached (see INSTRUCTIONS.md)',
+        combo_lists: 'registered Lab Monster combos for the character, not routes observed in this match; control_mode is the registered mode or unspecified, notation_control is the notation style of command (inferred from L/M/H vs LP/MP/HP tokens when unspecified); do not convert notation between control types',
         whiffs_punished: 'Punish Counter combos landing on an opponent whiffed attempt past its active frames (parried/blocked/wakeup-meaty excluded; hits between pulses of a still-active long/multi-pulse move excluded); single-hit punishes not counted',
+        openings: 'damage sequences (combos + throws + single hits); openings = sequence count for that side/scope',
+        missed_slow_punishes: 'missed = opponent move blocked at -5 or worse in range with no punish sequence following; slow = punish landed but later than the fastest window (best-guess criteria, range tiers scale with minus frames)',
+        blockstring_gaps: 'gaps_missed/gaps_slow/gaps_taken = openings inside opponent blockstrings not taken / taken late / taken (window from 4f, max 60f; best-guess criteria)',
+        corner: 'corner_damage = damage dealt while opponent cornered; corner_escapes = escapes/episodes cornered; corner_side_switches = side switches while cornered',
+        crossups: 'sequences whose first hit crossed up (attacker side flipped at hit)',
+        stuns: 'stun episodes inflicted (Drive Impact stun); stun combo damage is under Drive Impact, not Damage',
+        overdrive_bars: 'Drive bars spent on Overdrive (OD) moves',
+        drive_damage_inflicted: 'Drive gauge damage inflicted on opponent, in bars (blocked hits / Drive Impact; full Drive Reversal cost counted when it connects from blockstun)',
+        specifics: 'character-specific counters by category; values may be counts, damage, seconds (s) or bars as labelled in the key/value',
+        sequence_kinds: 'sequences[].kind: combo = true combo (see combo), throw = landed throw, single = standalone hit; starter/notation may be a move name or input notation',
+        occurrence_labels: 'occurrences[].label names the event (PC/C inflicted, Whiff punished, Missed/Slow punish, Blockstring gap, Drive/Cancel Rush, DI ..., Throw ..., Anti-air ..., Cross-up, Max combo, Chip damage, Stun ..., SA conversion spend, Drive/Perfect Parry, DI parried/perfect/counter, Overhead blocked, Drive Reversal, Invincible reversal, Throw escape, Corner episode/side switch, Burnout, Specifics: ...); frame is global across the whole capture (not per-round), round/clock locate it for citations',
+        fractions: 'analysis values like "2/3" are successes/attempts; null means not applicable / none faced (e.g. overheads_blocked null = no overheads faced, avg_pc_damage null = no PC combos)',
+        win_codes: 'players[].round_results per round: 0 = lost, 1 = V normal/throw KO, 2 = C chip KO, 3 = T timeout, 4 = D draw, 5 = OD finish, 6 = SA finish, 7 = CA finish, 8 = P Perfect (Perfect overrides move type)',
+        has_hitbox: 'has_hitbox false = capture has no hitbox bounds, so whiff_reasons are empty by design (not zero reasons); true = reasons derived from attack/hurt bounds',
         overheads_blocked: 'blocked overheads / overheads faced (hit+blocked), overhead = frame-data attribute High/中段',
-        di_parried_just_counter: 'opponent DI attempts answered by Drive Parry / Just Parry / own Drive Impact',
-        just_parry_split: 'projectile only if an opponent projectile was moving and near the parrier at the Just Parry frame, else strike (stationary dolls/entities do not count)',
+        di_parried_perfect_counter: 'opponent DI attempts answered by Drive Parry / Perfect Parry / own Drive Impact',
+        perfect_parry_split: 'projectile only if an opponent projectile was moving and near the parrier at the Perfect Parry frame, else strike (stationary dolls/entities do not count)',
         gauge_at_max_waste: 'clock-weighted seconds gauge sat full (play_timer interpolation without the cinematic freeze hold, so a held timer counts at most ~1s per held second value; fight-start frame included)',
-        aggregate_bar: 'collapsed category % = mean of its row share-of-total bars',
         note: 'combo damage sums need not equal total damage (singles/chip/DOT outside combos)'
       },
       key_moments: r.keyMoments.map(m => ({ round: m.round, clock: +clockAt(r, m.frame).toFixed(2), character: r.players[m.side]?.name || null, frame: m.frame, side: m.side, label: m.label })),
       occurrences: occurrenceList(r),
       sequences: r.sequences.map(s => ({ round: s.round, clock: +clockAt(r, s.frame).toFixed(2), frame: s.frame, side: s.side, character: r.players[s.side].name, kind: s.combo ? 'combo' : (/^NGA/.test(s.starter || '') ? 'throw' : 'single'), starter: exportMoveName(r, s.side, s.frame, s.starter), hits: s.hits, damage: s.damage, combo: s.combo, counter: s.counter, punish_counter: s.punishCounter, notation: exportNotation(r, s.side, s) })),
-      analysis: { full: analysisSummary(r, 'full'), per_round: perRound.map(x => ({ round: x.round, sides: x.analysis })) },
+      analysis: { full: analysisSummary(r, 'full'), per_round: perRoundAnalysis },
+      usage_whiffs: [0, 1].map(side => {
+        const groups = new Map();
+        for (const a of (r.attempts || []).filter(x => x.side === side && x.name !== 'ATK_CTA_4')) { /*Drive Reversal: from blockstun, see definitions.attempts_whiffs*/
+          const name = exportMoveName(r, side, a.frame, a.name);
+          const g = groups.get(name) || { move: name, uses: 0, hit: 0, block: 0, whiff: 0, short: 0, usual: 0, unknown_input: 0, whiff_reasons: {} };
+          g.uses++; if (g[a.outcome] != null) g[a.outcome]++;
+          if (a.inputMethod === 'short') g.short++; else if (a.inputMethod === 'usual') g.usual++; else if (a.inputMethod === 'unknown') g.unknown_input++;
+          if (a.outcome === 'whiff') { const wr = whiffReasonOf(r, side, a); if (wr) g.whiff_reasons[wr.kind] = (g.whiff_reasons[wr.kind] || 0) + 1; }
+          groups.set(name, g);
+        }
+        return { character: r.players[side].name, moves: [...groups.values()].sort((x, y) => y.uses - x.uses) };
+      }),
       frame_data_excerpt: frameDataExcerpt(r),
       combo_lists: [0, 1].map(side => {
-        const combos = readComboList(side, r).filter(c => String(c.command || '').trim()).map(c => ({ command: c.command, control_mode: c.control_mode || '', notes: c.combo_notes || '' }));
+        const scrubNote = s => r.isSample ? String(s || '').replace(/\bReplay\s+[A-Z0-9]{6,}\b/gi, 'Replay SAMPLE') : (s || '');
+        const combos = readComboList(side, r).filter(c => String(c.command || '').trim()).map(c => {
+          const registeredMode = String(c.control_mode || '').trim().toLowerCase();
+          const modernStyle = /(^|[\s>▶,])(j\.|[0-9]{2,6}|[1-9])?(L|M|H)(?=$|[\s>▶,+])/.test(String(c.command || ''))
+            && !/(LP|MP|HP|LK|MK|HK)/.test(String(c.command || ''));
+          const notationControl = registeredMode === 'modern' || registeredMode === 'classic'
+            ? registeredMode : (modernStyle ? 'modern' : 'classic');
+          return {
+            command: exportComboCommand(c.command, notationControl),
+            control_mode: registeredMode || 'unspecified',
+            notation_control: notationControl,
+            notes: scrubNote(c.combo_notes)
+          };
+        });
         return {
           character: r.players[side].name, count: combos.length, combos,
-          note: combos.length ? 'registered Lab Monster combos for this character' : 'no registered combos in Lab Monster for this character in this browser — empty is genuine, not an export failure; do not invent a combo list'
+          note: combos.length ? 'registered Lab Monster combos for this character (not observed in this match)' : 'no registered combos in Lab Monster for this character in this browser — empty is genuine, not an export failure; do not invent a combo list'
         };
       }),
-      annotations: r.annotations.filter(a => !a.deleted && !a.provisional).map(a => ({
-        ...a,
-        round: a.round || (Number.isFinite(a.frame) && r.rows[a.frame] ? r.rows[a.frame].round + 1 : null),
-        clock: Number.isFinite(a.frame) && r.rows[a.frame] ? +clockAt(r, a.frame).toFixed(2) : (a.clock ?? null),
-        side: a.side ?? (typeof a.category === 'string' && a.category.includes(':p2:') ? 1 : typeof a.category === 'string' && a.category.includes(':p1:') ? 0 : null)
-      })),
-      video: r.video ? { link: r.video, note: 'video is NOT included in this package; the user may send it separately' } : null,
-      review: reviewState(r),
-      notation_conventions: { '>': 'cancel/fastest timing', '>>': 'juggle/wait/delay', '▶': 'target/auto combo', '[4]6/[2]8': 'charge', 'modern': 'manual inputs e.g. 623H, OD 623L+H, SA3 236236+L; never 623SP' }
+      ...(existingAnnotations.length ? { annotations: existingAnnotations } : {}),
+      ...(r.video ? { video: { link: r.video, note: 'video is NOT included in this package; the user may send it separately' } } : {}),
+      ...(hasReview ? { review: existingReview } : {}),
+      notation_conventions: { '>': 'cancel/fastest timing', '>>': 'juggle/wait/delay (users may use > and >> interchangeably; do not over-infer timing)', '-': 'extension/target/auto-combo step: follow-up input in succession, may omit parent prefix in sequences[].notation, not a standing normal (after 236HK, 5LK-5MK are the (Go Ohsatsu >) follow-ups)', '▶': 'target/auto combo (registered routes)', '[4]6/[2]8': 'charge', '8HK/j.214K': 'air normal (8/9/7 = jump direction) / air special', 'SA1/SA2/SA3': 'Super Art level label in sequences; frame_data_excerpt lists the same move under its motion notation', 'modern': 'manual inputs e.g. 623H, OD 623L+H, SA3 236236+L; never 623SP where a usual command exists; genuinely SP-only Modern moves use direction+SP (SP, 4SP, AUTOSP for OD)' }
     });
   }
   $('btn-ai-export').onclick = async () => {
@@ -6594,31 +6871,62 @@
     const [p1, p2] = r.players;
     zip.file('INSTRUCTIONS.md', [
       '# AI match review',
-      `Match: P1 ${p1.name} (${p1.nick || 'unknown player'}, ${p1.commandType === 1 ? 'Modern' : 'Classic'}) vs P2 ${p2.name} (${p2.nick || 'unknown player'}, ${p2.commandType === 1 ? 'Modern' : 'Classic'}), replay ${r.id}, score ${r.score}.`,
-      'Review BOTH players unless the user tells you which side is theirs. side 0 = P1, side 1 = P2 everywhere in evidence.json.',
-      'Review this Street Fighter 6 match from evidence.json and the PNGs. Definitions for every stat are in evidence.json "definitions" — use them, do not redefine.',
-      'PNGs: timeline_roundN.png / timeline_full.png = HP (top), Drive (middle), SA (bottom) over round clock, blue = P1, orange = P2, capsules above the chart are key moments (FA/PC/C/PP/DI/KO etc.), dashed vertical lines are user comments. heatmap_*.png = stage position density, blue = P1, orange = P2, left/right = stage corners.',
-      r.video ? `A video link is saved for this replay (${r.video}) but the video file is NOT in this package; the user may send it separately.` : 'No video is included in this package.',
-      'Empty combo_lists means no combos are registered in Lab Monster for that character — genuine, not missing data. Moves under moves_without_frame_data have no Lab Monster frame data; do not invent values for them. Entries with frame_source mmdk_internal carry real damage/hit-window internals but no official startup/on-block — do not present them as frame data.',
-      'Return ONE zip containing review.md + annotations.json (+ optional images/ only if a chart shows something new; do not re-plot exported data).',
-      'Do NOT print the full review in chat: reply with a 3-line summary + the zip download only. If you cannot zip, return the JSON in chat.',
-      'annotations.json: array of {id,frame?,round,clock,side,category,text,author:"AI",updated_at}. Cite moments in review.md as [R1 66.2].',
-      'Suggested combos: notation inputs only, no invented damage numbers (Lab Monster calculates on import). Modern notation uses manual inputs (623H), never 623SP.',
+      `Match: P1 ${p1.name} (${p1.nick || 'unknown player'}, ${p1.commandType === 1 ? 'Modern' : 'Classic'}) vs P2 ${p2.name} (${p2.nick || 'unknown player'}, ${p2.commandType === 1 ? 'Modern' : 'Classic'}), replay ${r.id}, score ${r.score.join('-')}.`,
+      'Focus player: if user chat identifies one by name, P1/P2, character, "I am..." or "focus on..." (themselves, a pro, anyone), coach them primarily, opponent for context; chat overrides saved/default focus. If it matches both (mirror) or neither/not in match, ask P1 or P2 and wait — no review/zip until clarified. No focus: review both. side 0=P1, 1=P2.',
+      `LANGUAGE (mandatory): write the ENTIRE review.md, every annotation text and your chat summary in ONE language: (1) any language the user explicitly requests; else (2) the language the user typed/spoke their review request in; else (3) if that request is too short/ambiguous to tell (file only, "review this"), evidence.json ui_language (${replayLang() === 'jp' ? 'Japanese' : 'English'}). NEVER switch language because these instructions, evidence, notation or move names are English. Keep JSON keys, category, id, author and notation exactly as specified; never translate notation. Move names in prose may use the response language's normal names.`,
+      'This file alone states the output rules; evidence.json "definitions" define the data. On conflict follow this file and flag it.',
+      'PNGs: timeline_* = HP/Drive/SA over clock, blue=P1, orange=P2, lines=key moments, dashed=comments, hatched=frozen/burnout/install. heatmap_* = position density, edges=corners.',
+      r.video ? `Video link saved (${r.video}); video file NOT included, user may send separately.` : 'No video included.',
+      'Omitted annotations/review/video = none. Present ones are existing notes, not match facts.',
+      '',
+      '## Evidence limits',
+      '- No video: spacing, intent, reactions, what a player saw cannot be verified. Label inference as inference.',
+      r.rows.some(row => ((row.p1.box_mask || 0) | (row.p2.box_mask || 0)) !== 0) ? '- Hitbox data is present: whiff_reasons are derived from attack/hurt bounds.' : '- has_hitbox is false: no hitbox bounds, whiff_reasons are empty by design. Do not guess why moves whiffed.',
+      '- game_version = Lab Monster version at export, not necessarily capture patch.',
+      '- Empty combo_lists is genuine. Do not invent moves_without_frame_data values; mmdk_internal is not official frame data.',
+      '- Missed/slow punish and gap detection: best-guess criteria, candidates to check, not proven mistakes.',
+      '- Close timing is not cause/effect. One short match is not a habit; say "in this match" unless repeated.',
+      '- Unshown general SF6 advice must be labelled "general advice"; never present an unshown move/route as evidence-based.',
+      '- If fields disagree, flag it and say which you trusted; do not repeat both silently.',
+      '- Judge moves by hit+block+whiff together; compare both players before calling an edge.',
+      '- PNGs are coarse: do not over-read shapes beyond evidence.json numbers.',
+      '',
+      '## Review shape',
+      '- review.md: 800-1200 words (Japanese: ~1600-2400 characters). Coach, do not audit or transcribe tables/stats.',
+      '- Structure: verdict; focus player (each if no focus): what worked, max three leaks, one drill each; opponent for key context only. End with key takeaways.',
+      '- Numbers only where they support advice. Cite as [R<round> <clock> #<frame>], all copied from one event.',
+      '',
+      '## Annotations',
+      '- annotations.json: array of 12-20 total incl. suggestions, every round covered, mostly focus player + key opponent notes (both if no focus).',
+      '- Each: {id, frame, round, clock, side, category, text, author:"AI"}, notation only for "Suggested combo". id ai-01, ai-02... in order. No updated_at.',
+      '- frame REQUIRED: exact global frame from occurrences/sequences/key_moments; round+clock from same event. Never estimate from clock when an event frame exists.',
+      '- side = player coached (0=P1, 1=P2), may differ from event side. Suggested combo: sequence owner or missed-punish player.',
+      '- category must be exactly one of: anti-air, combo, defense, drive, neutral, offense, punish, resource, whiff, Suggested combo. No invented categories.',
+      '- text: one or two sentences — what happened, and what to do instead.',
+      '',
+      '## Combo routes',
+      '- Observed routes: verbatim sequences[].notation only, preserving > vs >> vs - exactly; > / >> may be interchangeable, do not over-infer timing. Never invent/extend/re-time.',
+      '- combo_lists are registered, not observed. Quote only with control_mode/notation_control; never convert/repair notation or claim it happened/would work here.',
+      '- "Suggested combo" optional: prefer an observed route fitting same player/situation; registered only if notation_control matches player control. Unshown-in-situation = label "untested", notation only, no damage/frame claims. frame = sequence improved or occurrence.',
+      '- Modern notation uses manual inputs (623H), never 623SP where a usual command exists; genuinely SP-only Modern moves use direction+SP (SP, 4SP, AUTOSP for OD).',
+      '',
+      'Return ONE zip: review.md + annotations.json. images/ only for a chart showing what evidence/PNGs do not, referenced by relative path; else omit.',
+      'Do NOT print the full review in chat: 3-line summary + zip only. If you cannot zip, two code blocks (review.md, annotations.json) replace that rule.',
       ''
     ].join('\n'));
-    zip.file('evidence.json', JSON.stringify(evidencePack(r), null, 2));
+    zip.file('evidence.json', JSON.stringify(evidencePack(r)));
     const tl = $('timeline'), hm = $('heatmap');
     const png = async (c, name, title, legend) => {
-      const head = 44, out = document.createElement('canvas');
-      out.width = c.width; out.height = c.height + head;
-      const x = out.getContext('2d');
+      const head = 44, out = document.createElement('canvas'), x = out.getContext('2d');
+      x.font = '700 17px sans-serif'; const tw = x.measureText(title).width; x.font = '13px sans-serif';
+      out.width = Math.max(c.width, Math.ceil(Math.max(tw, x.measureText(legend).width)) + 24); out.height = head + Math.round(c.height * out.width / c.width);
       x.fillStyle = '#111111'; x.fillRect(0, 0, out.width, out.height);
       x.fillStyle = '#ffffff'; x.font = '700 17px sans-serif'; x.fillText(title, 12, 20);
       x.fillStyle = '#bbbbbb'; x.font = '13px sans-serif'; x.fillText(legend, 12, 38);
-      x.drawImage(c, 0, head);
+      x.drawImage(c, 0, head, out.width, out.height - head);
       const b = await new Promise(res => out.toBlob(res, 'image/png')); if (b) zip.file(name, b);
     };
-    const tlLegend = `Blue = P1 ${p1.name} · Orange = P2 ${p2.name} · lanes HP / Drive / SA over round clock · capsules = key moments`;
+    const tlLegend = `Blue = P1 ${p1.name} · Orange = P2 ${p2.name} · lanes HP / Drive / SA over round clock · lines = key moments · hatched = frozen/burnout/install`;
     const hmLegend = `Stage position density · Blue = P1 ${p1.name} · Orange = P2 ${p2.name} · edges = corners`;
     const savedScope = state.scope, savedFrame = state.frame, savedPlaying = state.playing; state.playing = false; state._exportPng = true;
     for (const rd of r.rounds) {
@@ -6643,7 +6951,8 @@
       let anns = [], reviewMd = '', images = {}, reviewAuthor = 'AI', reviewEditedBy = '', highlights = [];
       if (/\.zip$/i.test(file.name)) {
         const zip = await JSZip.loadAsync(file);
-        const annFile = zip.file('annotations.json'); if (annFile) anns = JSON.parse(await annFile.async('text'));
+        const annFile = zip.file('annotations.json');
+        if (annFile) { const parsed = JSON.parse(await annFile.async('text')); anns = Array.isArray(parsed) ? parsed : (parsed.annotations || []); }
         const revFile = zip.file('review.md'); if (revFile) reviewMd = await revFile.async('text');
         const revJson = zip.file('review.json'); if (revJson) {
           try {
@@ -6663,21 +6972,42 @@
         reviewEditedBy = rv.edited_by || rv.editedBy || data.edited_by || '';
         highlights = rv.highlights || data.highlights || [];
       }
+      if (!Array.isArray(anns)) anns = [];
       let fresh = 0; const byId = new Map(r.annotations.map(a => [String(a.id), a]));
-      for (const a of anns) {
-        if (!a.id) a.id = 'ai' + Date.now() + '-' + fresh;
-        if (a.frame === undefined && a.round && a.clock !== undefined) {
+      const importNow = new Date().toISOString();
+      anns.forEach((raw, idx) => {
+        if (!raw || typeof raw !== 'object') return;
+        const a = { ...raw };
+        if (!a.id) a.id = 'ai-' + String(idx + 1).padStart(2, '0');
+        if (a.frame !== undefined && a.frame !== null && a.frame !== '') a.frame = Number(a.frame);
+        if (!Number.isFinite(a.frame) && a.round && a.clock !== undefined) {
           const rd = r.rounds[a.round - 1];
           if (rd) { let best = rd.fightStart, bd = 1e9; for (let f = rd.fightStart; f <= rd.end; f++) { const d = Math.abs(clockAt(r, f) - a.clock); if (d < bd) { bd = d; best = f; } } a.frame = best; }
         }
         a.author = authorName(a.author || 'AI');
-        const isCategory = !!a.category && a.category !== 'Suggested combo';
-        if (!isCategory && (a.frame === undefined || !Number.isFinite(a.frame))) continue;
-        if (isCategory && a.frame === undefined) { a.frame = state.frame; a.round = a.round || r.rows[state.frame].round + 1; }
+        a.text = String(a.text || '');
+        /*Unknown simple categories from an AI (missed_punish etc.) become neutral; internal slot categories (with ':' or analysis labels) are preserved for human round-trips.*/
+        if (a.category && !isAiAnnotation(a) && a.category !== 'Suggested combo' && /^[a-z][a-z_-]*$/.test(a.category))
+          a.category = 'neutral';
+        if (a.category === 'Suggested combo' && !String(a.notation || '').trim())
+          a.category = 'combo'; /*suggestion slot requires notation*/
+        const isInternalCategory = !!a.category && !isAiAnnotation(a) && a.category !== 'Suggested combo';
+        if (!isInternalCategory && !Number.isFinite(a.frame)) return;
+        if (isInternalCategory && !Number.isFinite(a.frame)) { a.frame = state.frame; a.round = a.round || r.rows[state.frame].round + 1; }
+        if (Number.isFinite(a.frame) && r.rows[a.frame]) {
+          a.round = r.rows[a.frame].round + 1;
+          a.clock = +clockAt(r, a.frame).toFixed(2);
+        }
+        a.side = Number(a.side) === 0 || Number(a.side) === 1 ? Number(a.side) : null;
+        if (a.category === 'Suggested combo') {
+          const seq = r.sequences.find(q => q.frame === a.frame);
+          if (seq && (a.side == null || seq.side === a.side)) a.side = seq.side;
+        }
+        if (!a.updated_at || Number.isNaN(Date.parse(a.updated_at))) a.updated_at = importNow;
         const old = byId.get(String(a.id));
         if (!old) { r.annotations.push(a); byId.set(String(a.id), a); fresh++; }
-        else if ((a.updated_at || '') > (old.updated_at || '')) { Object.assign(old, a, { author: a.author || old.author }); fresh++; }
-      }
+        else if ((a.updated_at || '') > (old.updated_at || '')) { Object.assign(old, a, { author: a.author || old.author }); byId.set(String(a.id), old); fresh++; }
+      });
       if (reviewMd) {
         for (const h0 of highlights) {
           const h = typeof h0 === 'string' ? h0 : (h0?.text || h0?.highlight || '');
@@ -6697,6 +7027,8 @@
   };
 
 })();
+
+
 
 
 

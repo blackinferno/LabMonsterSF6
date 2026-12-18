@@ -622,9 +622,9 @@
     --combo-col-size: 60px;
     --combo-ui-reserve: 30px;
     --command-font-size: 13px;
-    --fat-frame-meter-startup: #17a075;
-    --fat-frame-meter-active: #ae165e;
-    --fat-frame-meter-recovery: #0d6898;
+    --fat-frame-meter-startup: #01b696;
+    --fat-frame-meter-active: #cd2b67;
+    --fat-frame-meter-recovery: #016fb9;
     --fat-frame-meter-invalid: #4d4d4d;
 }
 
@@ -2406,9 +2406,9 @@
 /* Frame Meter Details Modal */
 /* ======================================================================== */
 #frameMeterOverlay {
-    --fat-frame-meter-startup: #17a075;
-    --fat-frame-meter-active: #ae165e;
-    --fat-frame-meter-recovery: #0d6898;
+    --fat-frame-meter-startup: #01b696;
+    --fat-frame-meter-active: #cd2b67;
+    --fat-frame-meter-recovery: #016fb9;
     --fat-frame-meter-invalid: #4d4d4d;
 }
 
@@ -2875,15 +2875,15 @@
 }
 
 #frameMeterOverlay .frame-meter-state-projectile-invincible {
-    background: repeating-linear-gradient(0deg, #f3a311 0 2px, #f8fafc 2px 4px);
+    background: repeating-linear-gradient(0deg, #e39a2d 0 2px, #f8fafc 2px 4px);
     color: #111827;
     text-shadow: none;
 }
 
 #frameMeterOverlay .frame-meter-state-atk-projectile-invincible {
     background-image:
-        repeating-linear-gradient(0deg, #d61f78 0 2px, #f8fafc 2px 4px),
-        repeating-linear-gradient(0deg, #f3a311 0 2px, #f8fafc 2px 4px);
+        repeating-linear-gradient(0deg, #cf3f6d 0 2px, #f8fafc 2px 4px),
+        repeating-linear-gradient(0deg, #e39a2d 0 2px, #f8fafc 2px 4px);
     background-size: 100% 50%, 100% 50%;
     background-position: top left, bottom left;
     background-repeat: no-repeat, no-repeat;
@@ -2892,17 +2892,17 @@
 }
 
 #frameMeterOverlay .frame-meter-state-atk-throw-invincible {
-    background: repeating-linear-gradient(0deg, #d61f78 0 2px, #f8fafc 2px 4px);
+    background: repeating-linear-gradient(0deg, #cf3f6d 0 2px, #f8fafc 2px 4px);
     color: #111827;
     text-shadow: none;
 }
 
 #frameMeterOverlay .frame-meter-state-projectile {
-    background: #f3a311;
+    background: #c97f00;
 }
 
 #frameMeterOverlay .frame-meter-state-parry {
-    background: #7b2fb5;
+    background: #5a1e6c;
 }
 
 #frameMeterOverlay .frame-meter-segment-end {
@@ -3505,15 +3505,15 @@
 }
 
 #comboView .frame-meter-state-projectile-invincible {
-    background: repeating-linear-gradient(0deg, #f3a311 0 2px, #f8fafc 2px 4px);
+    background: repeating-linear-gradient(0deg, #e39a2d 0 2px, #f8fafc 2px 4px);
     color: #111827;
     text-shadow: none;
 }
 
 #comboView .frame-meter-state-atk-projectile-invincible {
     background-image:
-        repeating-linear-gradient(0deg, #d61f78 0 2px, #f8fafc 2px 4px),
-        repeating-linear-gradient(0deg, #f3a311 0 2px, #f8fafc 2px 4px);
+        repeating-linear-gradient(0deg, #cf3f6d 0 2px, #f8fafc 2px 4px),
+        repeating-linear-gradient(0deg, #e39a2d 0 2px, #f8fafc 2px 4px);
     background-size: 100% 50%, 100% 50%;
     background-position: top left, bottom left;
     background-repeat: no-repeat, no-repeat;
@@ -3522,17 +3522,17 @@
 }
 
 #comboView .frame-meter-state-atk-throw-invincible {
-    background: repeating-linear-gradient(0deg, #d61f78 0 2px, #f8fafc 2px 4px);
+    background: repeating-linear-gradient(0deg, #cf3f6d 0 2px, #f8fafc 2px 4px);
     color: #111827;
     text-shadow: none;
 }
 
 #comboView .frame-meter-state-projectile {
-    background: #f3a311;
+    background: #c97f00;
 }
 
 #comboView .frame-meter-state-parry {
-    background: #7b2fb5;
+    background: #5a1e6c;
 }
 
 #comboView .frame-meter-segment-end {
@@ -3587,17 +3587,17 @@
 }
 
 #comboView .frame-meter-visual.frame-meter-lite .frame-meter-state-projectile-invincible {
-    background: #f3a311;
+    background: #e39a2d;
     color: #111827;
 }
 
 #comboView .frame-meter-visual.frame-meter-lite .frame-meter-state-atk-throw-invincible {
-    background: #d61f78;
+    background: #cf3f6d;
     color: #111827;
 }
 
 #comboView .frame-meter-visual.frame-meter-lite .frame-meter-state-atk-projectile-invincible {
-    background: linear-gradient(to bottom, #d61f78 0 50%, #f3a311 50% 100%);
+    background: linear-gradient(to bottom, #cf3f6d 0 50%, #e39a2d 50% 100%);
     color: #111827;
 }
 
