@@ -17,6 +17,7 @@ import argparse
 import datetime as dt
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -125,6 +126,11 @@ def main() -> int:
         shutil.rmtree(stage_dir)
     stage_dir.mkdir(parents=True, exist_ok=True)
 
+    # Regenerate the offline bundle (gzip+base64, gitignored) so the
+    # package always ships current data without committing the bundle.
+    bundle_script = repo_root / "tools" / "frame_data" / "build_offline_data_bundle.py"
+    if bundle_script.is_file():
+        subprocess.run([sys.executable, str(bundle_script)], check=True)
     copy_runtime(source_dir, stage_dir)
     copy_templates(templates_dir, stage_dir / "templates")
 
