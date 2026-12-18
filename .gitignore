@@ -46,3 +46,4 @@ tools/moveset/Context/pipeline_backups/
 /script_unified.js
 *.exe
 /sf6_viewer_unified/launcher/
+/sf6_viewer_unified/assets/data/PlayerData/
