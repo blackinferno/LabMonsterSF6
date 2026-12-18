@@ -34,3 +34,13 @@ tools/moveset/Context/pipeline_backups/
 *.db
 tools/moveset/Context/pipeline_backups/
 *.db
+/.vscode/
+/docs/
+/output/
+/release/
+/tools/
+/build_distribution_package.py
+/dict.py
+/fgc_terms.csv
+/reading_overrides.csv
+/script_unified.js

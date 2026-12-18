@@ -1,1 +1,0 @@
-﻿YMM placeholder output directory.
