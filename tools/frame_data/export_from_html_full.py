@@ -1,4 +1,4 @@
-﻿import os, re, json, sqlite3
+import os, re, json, sqlite3
 from bs4 import BeautifulSoup
 
 DB_PATH = "sf6_html_full.db"
@@ -12,6 +12,11 @@ CHAR_SLUG_CANONICAL = {
     "vega": "vega_mbison",
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 

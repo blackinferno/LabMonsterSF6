@@ -1,8 +1,14 @@
 # sf6_import_frame_command_map.py
 # Import manual frame-data -> command mappings into the moveset DB.
+#
+# Present-but-blank manual cells preserve the stored DB value by default
+# (a regenerated sheet must not wipe mappings it failed to carry).  Pass
+# --clear-blank to explicitly clear fields whose column is present in the
+# CSV but blank for the row; see --help.
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import re
@@ -24,6 +30,16 @@ SLUG_ALIASES = {
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
     "vegambison": "vega_mbison",
+    # MMDK folder/display names slugify with underscores (Chun-Li ->
+    # chun_li, C Viper -> c_viper, Dee Jay -> dee_jay, E Honda ->
+    # e_honda); frame table/index slugs have none. One canonical set
+    # everywhere, or the exporter splits these into duplicate
+    # characters (2026-12-17: 32 -> 36, entries collapse hard fail).
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 
@@ -78,6 +94,17 @@ def ensure_table(cur: sqlite3.Cursor) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Import manual frame-data -> command mappings.",
+        epilog="Present-but-blank manual cells preserve stored DB values "
+               "by default. With --clear-blank, a manual field whose column "
+               "is present in the CSV but blank for the row is explicitly "
+               "cleared (NULL); fields whose column is absent are still "
+               "preserved, and an all-blank row deletes the stored mapping "
+               "when all three manual columns are present.")
+    parser.add_argument("--clear-blank", action="store_true",
+                        help="explicitly clear present-but-blank manual fields")
+    args = parser.parse_args()
     if not DB_PATH.exists():
         raise SystemExit(f"Missing DB: {DB_PATH}")
     if not CSV_PATH.exists():
@@ -88,24 +115,36 @@ def main() -> None:
     ensure_table(cur)
     cur.execute("DELETE FROM frame_command_inputs WHERE lower(control_type) NOT IN ('classic', 'modern')")
 
-    with CSV_PATH.open("r", encoding="utf-8", newline="") as f:
+    with CSV_PATH.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
+        fieldnames = set(reader.fieldnames or [])
+        # Explicit clear only where the column is actually present.
+        clear_fields = {
+            field: bool(args.clear_blank and field in fieldnames)
+            for field in ("manual_classic", "manual_modern_full",
+                          "manual_modern_short")
+        }
         allowed_controls = {"classic", "modern"}
         legacy_control_aliases = {"akuma", "gouki", "mbison", "bison", "vega", "m_bison"}
         imported = 0
         skipped_without_tokens = 0
+        skipped_invalid_control = 0
+        skipped_blank_identity = 0
+        cleared_rows = 0
         for row in reader:
-            character = (row.get("character_slug") or row.get("\ufeffcharacter_slug") or "").strip()
-            control = (row.get("control_type") or "").strip()
+            character = (row.get("character_slug") or "").strip()
+            control = (row.get("control_type") or "").strip().lower()
             move_name = (row.get("move_name_jp") or "").strip()
             character = canonical_character_slug(character)
-            if control.lower() not in allowed_controls:
+            if control not in allowed_controls:
                 # Some legacy rows put an alternate character label in control_type.
-                if control.lower() in legacy_control_aliases:
+                if control in legacy_control_aliases:
                     control = "classic"
                 else:
+                    skipped_invalid_control += 1
                     continue
-            if not character or not control or not move_name:
+            if not character or not move_name:
+                skipped_blank_identity += 1
                 continue
 
             classic_alts = parse_alternatives(row.get("manual_classic") or "")
@@ -113,8 +152,18 @@ def main() -> None:
             modern_short_alts = parse_alternatives(row.get("manual_modern_short") or "")
 
             if not (classic_alts or modern_full_alts or modern_short_alts):
-                skipped_without_tokens += 1
-                continue
+                if all(clear_fields.values()):
+                    cur.execute(
+                        "DELETE FROM frame_command_inputs WHERE "
+                        "character_slug=? AND control_type=? AND move_name_jp=?",
+                        (character, control, move_name))
+                    cleared_rows += max(cur.rowcount, 0)
+                    continue
+                if not any(clear_fields.values()):
+                    skipped_without_tokens += 1
+                    continue
+                # Partial-column clear: fall through to the upsert, which
+                # NULLs present-but-blank fields and preserves absent ones.
 
             manual_classic = " / ".join(classic_alts) if classic_alts else None
             manual_modern_full = " / ".join(modern_full_alts) if modern_full_alts else None
@@ -132,12 +181,12 @@ def main() -> None:
                     source
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(character_slug, control_type, move_name_jp) DO UPDATE SET
-                    manual_classic=COALESCE(excluded.manual_classic, frame_command_inputs.manual_classic),
-                    manual_modern_full=COALESCE(excluded.manual_modern_full, frame_command_inputs.manual_modern_full),
-                    manual_modern_short=COALESCE(excluded.manual_modern_short, frame_command_inputs.manual_modern_short),
-                    manual_classic_json=COALESCE(excluded.manual_classic_json, frame_command_inputs.manual_classic_json),
-                    manual_modern_full_json=COALESCE(excluded.manual_modern_full_json, frame_command_inputs.manual_modern_full_json),
-                    manual_modern_short_json=COALESCE(excluded.manual_modern_short_json, frame_command_inputs.manual_modern_short_json),
+                    manual_classic=CASE WHEN ? THEN excluded.manual_classic ELSE COALESCE(excluded.manual_classic, frame_command_inputs.manual_classic) END,
+                    manual_modern_full=CASE WHEN ? THEN excluded.manual_modern_full ELSE COALESCE(excluded.manual_modern_full, frame_command_inputs.manual_modern_full) END,
+                    manual_modern_short=CASE WHEN ? THEN excluded.manual_modern_short ELSE COALESCE(excluded.manual_modern_short, frame_command_inputs.manual_modern_short) END,
+                    manual_classic_json=CASE WHEN ? THEN excluded.manual_classic_json ELSE COALESCE(excluded.manual_classic_json, frame_command_inputs.manual_classic_json) END,
+                    manual_modern_full_json=CASE WHEN ? THEN excluded.manual_modern_full_json ELSE COALESCE(excluded.manual_modern_full_json, frame_command_inputs.manual_modern_full_json) END,
+                    manual_modern_short_json=CASE WHEN ? THEN excluded.manual_modern_short_json ELSE COALESCE(excluded.manual_modern_short_json, frame_command_inputs.manual_modern_short_json) END,
                     source=excluded.source
                 """,
                 (
@@ -151,15 +200,27 @@ def main() -> None:
                     manual_modern_full_json,
                     manual_modern_short_json,
                     "frame_csv",
+                    clear_fields["manual_classic"],
+                    clear_fields["manual_modern_full"],
+                    clear_fields["manual_modern_short"],
+                    clear_fields["manual_classic"],
+                    clear_fields["manual_modern_full"],
+                    clear_fields["manual_modern_short"],
                 ),
             )
-            imported += 1
+            if classic_alts or modern_full_alts or modern_short_alts:
+                imported += 1
+            else:
+                cleared_rows += 1
 
     con.commit()
     con.close()
     print(
         f"Imported {imported} frame mapping row(s) from {CSV_PATH} "
-        f"({skipped_without_tokens} skipped without command tokens)"
+        f"({skipped_without_tokens} skipped without command tokens, "
+        f"{skipped_invalid_control} skipped invalid/blank control_type, "
+        f"{skipped_blank_identity} skipped blank character/move, "
+        f"{cleared_rows} cleared via --clear-blank)"
     )
 
 

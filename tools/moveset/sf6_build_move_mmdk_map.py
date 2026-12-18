@@ -24,6 +24,16 @@ SLUG_ALIASES = {
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
     "vegambison": "vega_mbison",
+    # MMDK folder/display names slugify with underscores (Chun-Li ->
+    # chun_li, C Viper -> c_viper, Dee Jay -> dee_jay, E Honda ->
+    # e_honda); frame table/index slugs have none. One canonical set
+    # everywhere, or the exporter splits these into duplicate
+    # characters (2026-12-17: 32 -> 36, entries collapse hard fail).
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 
@@ -90,44 +100,52 @@ def normalize_frame_move_name(value: str) -> str:
     return name
 
 
-def load_action_index(cur: sqlite3.Cursor) -> dict[tuple[str, str], list[tuple[int, str]]]:
-    cur.execute(
-        """
-        SELECT ai.character_slug, ai.tokens_text, ai.action_id, COALESCE(a.action_name, '')
-        FROM mmdk_action_inputs ai
-        LEFT JOIN mmdk_actions a
-          ON a.character_slug = ai.character_slug
-         AND a.action_id = ai.action_id
-        WHERE ai.tokens_text IS NOT NULL AND ai.tokens_text != ''
-        """
-    )
+def _action_names(cur: sqlite3.Cursor) -> dict[tuple[str, int], str]:
+    # Resolve names from mmdk_actions keyed by canonical slug, so slug
+    # variants (akuma/gouki_akuma) do not break a SQL equality join.
+    names: dict[tuple[str, int], str] = {}
+    for slug, action_id, action_name in cur.execute(
+        "SELECT character_slug, action_id, action_name FROM mmdk_actions"
+    ):
+        slug = canonical_character_slug(slug or "")
+        if slug and action_name:
+            names.setdefault((slug, int(action_id)), action_name)
+    return names
+
+
+def _build_token_index(rows, names) -> dict[tuple[str, str], list[tuple[int, str]]]:
     index: dict[tuple[str, str], list[tuple[int, str]]] = {}
-    for slug, tokens_text, action_id, action_name in cur.fetchall():
-        slug = canonical_character_slug(slug)
+    for slug, tokens_text, action_id in rows:
+        slug = canonical_character_slug(slug or "")
         if not slug:
             continue
-        index.setdefault((slug, tokens_text), []).append((action_id, action_name or ""))
+        candidate = (int(action_id), names.get((slug, int(action_id)), ""))
+        bucket = index.setdefault((slug, tokens_text), [])
+        if candidate not in bucket:  # same action via several modes
+            bucket.append(candidate)
     return index
+
+
+def load_action_index(cur: sqlite3.Cursor) -> dict[tuple[str, str], list[tuple[int, str]]]:
+    rows = cur.execute(
+        """
+        SELECT character_slug, tokens_text, action_id
+        FROM mmdk_action_inputs
+        WHERE tokens_text IS NOT NULL AND tokens_text != ''
+        """
+    ).fetchall()
+    return _build_token_index(rows, _action_names(cur))
 
 
 def load_action_fallback(cur: sqlite3.Cursor) -> dict[tuple[str, str], list[tuple[int, str]]]:
-    cur.execute(
+    rows = cur.execute(
         """
-        SELECT at.character_slug, at.tokens_text, at.action_id, COALESCE(a.action_name, '')
-        FROM mmdk_action_tokens at
-        LEFT JOIN mmdk_actions a
-          ON a.character_slug = at.character_slug
-         AND a.action_id = at.action_id
-        WHERE at.tokens_text IS NOT NULL AND at.tokens_text != ''
+        SELECT character_slug, tokens_text, action_id
+        FROM mmdk_action_tokens
+        WHERE tokens_text IS NOT NULL AND tokens_text != ''
         """
-    )
-    index: dict[tuple[str, str], list[tuple[int, str]]] = {}
-    for slug, tokens_text, action_id, action_name in cur.fetchall():
-        slug = canonical_character_slug(slug)
-        if not slug:
-            continue
-        index.setdefault((slug, tokens_text), []).append((action_id, action_name or ""))
-    return index
+    ).fetchall()
+    return _build_token_index(rows, _action_names(cur))
 
 
 def choose_best_candidate(
@@ -172,20 +190,19 @@ def can_use_tokens_only_candidate(move_name: str, action_name: str) -> bool:
     return True
 
 
-def pick_tokens_from_frame_row(row: sqlite3.Row) -> tuple[list[str], str]:
+def pick_tokens_from_frame_row(row: sqlite3.Row) -> list[tuple[list[str], str]]:
+    # Classic first, then modern: a classic miss must not hide a modern hit.
+    groups: list[tuple[list[str], str]] = []
     classic_alts = parse_json_alts(row["manual_classic_json"]) or parse_alternatives(row["manual_classic"] or "")
     if classic_alts:
-        return classic_alts, "manual_classic"
-
+        groups.append((classic_alts, "manual_classic"))
     modern_full_alts = parse_json_alts(row["manual_modern_full_json"]) or parse_alternatives(row["manual_modern_full"] or "")
     if modern_full_alts:
-        return modern_full_alts, "manual_modern_full"
-
+        groups.append((modern_full_alts, "manual_modern_full"))
     modern_short_alts = parse_json_alts(row["manual_modern_short_json"]) or parse_alternatives(row["manual_modern_short"] or "")
     if modern_short_alts:
-        return modern_short_alts, "manual_modern_short"
-
-    return [], ""
+        groups.append((modern_short_alts, "manual_modern_short"))
+    return groups
 
 
 def load_frame_rows(cur: sqlite3.Cursor) -> tuple[
@@ -242,6 +259,7 @@ def choose_frame_row(
 
 def load_aliases() -> dict[tuple[str, str], str]:
     if not ALIASES_CSV.exists():
+        print(f"warning: aliases CSV not found, continuing without it: {ALIASES_CSV}")
         return {}
 
     with ALIASES_CSV.open("r", encoding="utf-8", newline="") as f:
@@ -269,7 +287,10 @@ def load_aliases() -> dict[tuple[str, str], str]:
         canonical_move_name = (row.get("canonical_move_name_jp") or "").strip()
         if not character_slug or not frame_move_name or not canonical_move_name:
             continue
-        aliases[(character_slug, frame_move_name)] = canonical_move_name
+        key = (character_slug, frame_move_name)
+        if key in aliases and aliases[key] != canonical_move_name:
+            print(f"warning: duplicate alias {key}: {aliases[key]!r} -> {canonical_move_name!r} (last wins)")
+        aliases[key] = canonical_move_name
     return aliases
 
 
@@ -285,28 +306,21 @@ def resolve_action_id_from_name(cur: sqlite3.Cursor, character_slug: str, action
     if not character_slug or not action_name:
         return None
 
-    rows = cur.execute(
-        """
-        SELECT action_id
-        FROM mmdk_actions
-        WHERE character_slug = ? AND action_name = ?
-        ORDER BY action_id
-        """,
-        (character_slug, action_name),
-    ).fetchall()
+    slug = canonical_character_slug(character_slug)
+    rows = [
+        action_id
+        for (name_slug, action_id), name in _action_names(cur).items()
+        if name_slug == slug and name == action_name
+    ]
     if len(rows) == 1:
-        return int(rows[0][0])
+        return int(rows[0])
     return None
 
 
 def load_overrides(cur: sqlite3.Cursor) -> dict[tuple[str, str], int]:
     if not OVERRIDES_CSV.exists():
+        print(f"warning: overrides CSV not found, continuing without it: {OVERRIDES_CSV}")
         return {}
-    def first_int(text: str) -> int | None:
-        match = re.search(r"\d+", text or "")
-        if not match:
-            return None
-        return int(match.group(0))
 
     def read_rows() -> list[dict[str, str]]:
         with OVERRIDES_CSV.open("r", encoding="utf-8", newline="") as f:
@@ -350,31 +364,23 @@ def load_overrides(cur: sqlite3.Cursor) -> dict[tuple[str, str], int]:
         if action_id is None and action_name_raw:
             action_id = resolve_action_id_from_name(cur, character_slug, action_name_raw)
         if action_id is None and note:
+            # Only an exact action-name match in the note counts; never
+            # invent an action_id from the first number in free text.
             action_id = resolve_action_id_from_name(cur, character_slug, note)
-        if action_id is None and note:
-            action_id = first_int(note)
         if action_id is None:
+            print(f"warning: unresolved override skipped: {character_slug} {move_name_jp!r}")
             continue
-        overrides[(character_slug, move_name_jp)] = action_id
+        key = (character_slug, move_name_jp)
+        if key in overrides and overrides[key] != action_id:
+            print(f"warning: duplicate override {key}: {overrides[key]} -> {action_id} (last wins)")
+        overrides[key] = action_id
     return overrides
 
 
 def resolve_action_name(cur: sqlite3.Cursor, character_slug: str, action_id: int) -> str:
-    row = cur.execute(
-        """
-        SELECT COALESCE(a.action_name, '')
-        FROM mmdk_action_inputs ai
-        LEFT JOIN mmdk_actions a
-          ON a.character_slug = ai.character_slug
-         AND a.action_id = ai.action_id
-        WHERE ai.character_slug = ? AND ai.action_id = ?
-        LIMIT 1
-        """,
-        (character_slug, action_id),
-    ).fetchone()
-    if row and row[0]:
-        return row[0]
-    return ""
+    return _action_names(cur).get(
+        (canonical_character_slug(character_slug or ""), int(action_id)), ""
+    )
 
 
 def main() -> None:
@@ -386,6 +392,7 @@ def main() -> None:
     cur = con.cursor()
 
     action_index = load_action_index(cur)
+    fallback_index = load_action_fallback(cur)
     exact_frame_index, norm_frame_index = load_frame_rows(cur)
     overrides = load_overrides(cur)
     aliases = load_aliases()
@@ -404,12 +411,18 @@ def main() -> None:
 
     mapped = 0
     skipped = 0
+    skip_reasons: dict[str, int] = {}
+
+    def skip(reason: str) -> None:
+        nonlocal skipped
+        skipped += 1
+        skip_reasons[reason] = skip_reasons.get(reason, 0) + 1
 
     for move in moves:
         move_id = move["move_id"]
         character_slug = canonical_character_slug(move["character_slug"] or "")
         if not character_slug:
-            skipped += 1
+            skip("no_character_slug")
             continue
         move_name = move["name_jp"] or ""
 
@@ -430,35 +443,43 @@ def main() -> None:
 
         frame_row = choose_frame_row(move, exact_frame_index, norm_frame_index, alias_to_frame_names)
         if not frame_row:
-            skipped += 1
+            skip("no_frame_row")
             continue
 
-        token_alts, token_source = pick_tokens_from_frame_row(frame_row)
-        if not token_alts:
-            skipped += 1
+        token_groups = pick_tokens_from_frame_row(frame_row)
+        if not token_groups:
+            skip("no_tokens")
             continue
 
         best_match: tuple[int, str] | None = None
         best_method = ""
+        saw_candidates = False
 
-        for tokens in token_alts:
-            candidates = action_index.get((character_slug, tokens), [])
-            if not candidates:
-                continue
-
-            source = "manual_tokens"
-            chosen = choose_best_candidate(move_name, candidates)
-            if chosen:
-                best_match = chosen
-                best_method = f"{source}:{token_source}"
+        for token_alts, token_source in token_groups:
+            if best_match and ":tokens_only" not in best_method:
                 break
-
-            if len(candidates) == 1 and not best_match and can_use_tokens_only_candidate(move_name, candidates[0][1]):
-                best_match = candidates[0]
-                best_method = f"{source}:{token_source}:tokens_only"
+            for tokens in token_alts:
+                for source, index in (
+                    ("manual_tokens", action_index),
+                    ("fallback_tokens", fallback_index),
+                ):
+                    candidates = index.get((character_slug, tokens), [])
+                    if not candidates:
+                        continue
+                    saw_candidates = True
+                    chosen = choose_best_candidate(move_name, candidates)
+                    if chosen:
+                        best_match = chosen
+                        best_method = f"{source}:{token_source}"
+                        break
+                    if len(candidates) == 1 and not best_match and can_use_tokens_only_candidate(move_name, candidates[0][1]):
+                        best_match = candidates[0]
+                        best_method = f"{source}:{token_source}:tokens_only"
+                if best_match and ":tokens_only" not in best_method:
+                    break
 
         if not best_match:
-            skipped += 1
+            skip("ambiguous_or_guarded" if saw_candidates else "no_candidate")
             continue
 
         action_id, action_name = best_match
@@ -475,7 +496,7 @@ def main() -> None:
 
     con.commit()
     con.close()
-    print(f"Mapped {mapped} moves; skipped {skipped}")
+    print(f"Mapped {mapped} moves; skipped {skipped} {skip_reasons}")
 
 
 if __name__ == "__main__":

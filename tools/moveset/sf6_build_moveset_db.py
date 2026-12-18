@@ -23,6 +23,8 @@ MMDK_DB = ROOT / "sf6_mmdk_extracted.db"
 ICON_TOKEN_MAP = {
     "key-lc.png": "4(タメ)",
     "key-dc.png": "2(タメ)",
+    "key-rc.png": "6(タメ)",  # right charge, symmetric with lc/dc
+    "key-plus.png": "+",  # combined-input separator (LP+LK)
     "key-circle.png": "360",
     "delay.png": "[]",
     "key-ul.png": "7",
@@ -77,9 +79,16 @@ def clean_text(value: str) -> str:
     return re.sub(r"\s+", " ", value.replace("\u00a0", " ")).strip()
 
 
+_UNKNOWN_ICONS: set = set()
+
+
 def icon_to_token(src: str) -> Optional[str]:
-    name = src.split("/")[-1]
-    return ICON_TOKEN_MAP.get(name)
+    name = (src or "").split("/")[-1].split("?")[0]
+    token = ICON_TOKEN_MAP.get(name)
+    if token is None and name and name not in _UNKNOWN_ICONS:
+        _UNKNOWN_ICONS.add(name)
+        print(f"warning: unknown command icon {name!r} (token dropped)")
+    return token
 
 
 def extract_command_tokens(cell) -> List[str]:
@@ -105,7 +114,18 @@ def extract_command_tokens(cell) -> List[str]:
             token = icon_to_token(src)
             if token:
                 tokens.append(token)
-    return tokens
+    # Modern shortcut icons render SP before the strength (SP+L);
+    # canonical token order everywhere else is strength+SP (L+SP).
+    normalized: List[str] = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i] == "SP" and i + 1 < len(tokens) and tokens[i + 1] in {"L", "M", "H"}:
+            normalized.extend([tokens[i + 1], "SP"])
+            i += 2
+        else:
+            normalized.append(tokens[i])
+            i += 1
+    return normalized
 
 
 def extract_move_name(cell) -> str:
@@ -170,6 +190,12 @@ def init_db(conn: sqlite3.Connection) -> None:
     cur.executescript(
         """
         PRAGMA foreign_keys = ON;
+
+        -- Legacy runtime-telemetry tables: nothing reads them (replay and
+        -- combo calc use combo_calc_index fields only). Drop so a fresh
+        -- DB builds without the old file and stale data cannot linger.
+        DROP TABLE IF EXISTS action_telemetry_links;
+        DROP TABLE IF EXISTS action_telemetry;
 
         CREATE TABLE IF NOT EXISTS characters (
             id INTEGER PRIMARY KEY,
@@ -318,8 +344,6 @@ def init_db(conn: sqlite3.Connection) -> None:
 def clear_generated_tables(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     for table in (
-        "action_telemetry_links",
-        "action_telemetry",
         "move_mmdk_map",
         "frame_command_inputs",
         "mmdk_action_inputs",
@@ -332,14 +356,20 @@ def clear_generated_tables(conn: sqlite3.Connection) -> None:
         "characters",
     ):
         cur.execute(f"DELETE FROM {table}")
+    # sqlite_sequence exists only after an AUTOINCREMENT insert; a fresh
+    # DB (now buildable without the legacy telemetry tables) may lack it.
+    if not cur.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+    ).fetchone():
+        conn.commit()
+        return
     cur.execute(
         """
         DELETE FROM sqlite_sequence
         WHERE name IN (
             'characters', 'moves', 'move_inputs', 'move_stats',
             'mmdk_actions', 'mmdk_triggers', 'mmdk_action_tokens',
-            'mmdk_action_inputs', 'frame_command_inputs', 'move_mmdk_map',
-            'action_telemetry', 'action_telemetry_links'
+            'mmdk_action_inputs', 'frame_command_inputs', 'move_mmdk_map'
         )
         """
     )
@@ -654,6 +684,16 @@ SLUG_ALIASES = {
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
     "vegambison": "vega_mbison",
+    # MMDK folder/display names slugify with underscores (Chun-Li ->
+    # chun_li, C Viper -> c_viper, Dee Jay -> dee_jay, E Honda ->
+    # e_honda); frame table/index slugs have none. One canonical set
+    # everywhere, or the exporter splits these into duplicate
+    # characters (2026-12-17: 32 -> 36, entries collapse hard fail).
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 
@@ -706,7 +746,11 @@ def parse_action_tokens(action_name: str) -> Optional[List[str]]:
             return raw
         return None
 
+    # SPn is a special-move index, not a direction: ATK_SPA_SP2_M
+    # is Crack Shoot, not 2MP (crouch MP candidate misjoin).
+    name = re.sub(r"_SP\d+(?=_|$)", "_SP", name)
     parts = name.split("_")
+
     for idx, part in enumerate(parts):
         digit_match = re.search(r"(\d{1,4})", part)
         if not digit_match:
@@ -742,8 +786,8 @@ def parse_action_tokens(action_name: str) -> Optional[List[str]]:
     if m:
         return [m.group(1), m.group(2)]
 
-    # Supers like SAA_SA1 or SA3
-    m = re.search(r"SA([123])", name)
+    # Supers like SAA_SA1, zero-padded SA01 / SAA_01, or SA3
+    m = re.search(r"(?:SA0?|SAA_0?)([123])", name)
     if m:
         return [f"SA{m.group(1)}"]
 
@@ -754,14 +798,23 @@ def map_actions_to_moves(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     cur.execute("SELECT id, slug FROM characters")
     character_slugs = {row[0]: row[1] for row in cur.fetchall()}
-    normalized_to_slug = {normalize_slug(slug): slug for slug in character_slugs.values()}
+    normalized_to_slug = {
+        normalize_slug(canonical_character_slug(slug)): canonical_character_slug(slug)
+        for slug in character_slugs.values()
+    }
 
     cur.execute("SELECT character_slug, action_id, action_name FROM mmdk_actions")
     action_rows = cur.fetchall()
     action_tokens_rows = []
+    skipped_counter_sample = 0
     for character_slug, action_id, action_name in action_rows:
         canonical_slug = canonical_character_slug(character_slug)
         if not canonical_slug:
+            continue
+        # Counter/sample variants share the base move's tokens and would
+        # collide in token matching; they are not separate mapped moves.
+        if re.search(r"COUNTER|SAMPLE", action_name or "", re.IGNORECASE):
+            skipped_counter_sample += 1
             continue
         tokens = parse_action_tokens(action_name or "")
         if not tokens:
@@ -798,11 +851,13 @@ def map_actions_to_moves(conn: sqlite3.Connection) -> None:
     for move_id, slug, tokens_text in move_token_rows:
         if not tokens_text:
             continue
-        token_map.setdefault((slug, tokens_text), []).append(move_id)
+        token_map.setdefault((canonical_character_slug(slug), tokens_text), []).append(move_id)
 
     cur.execute("SELECT character_slug, action_id, action_name, tokens_text FROM mmdk_action_tokens")
     map_rows = []
     for character_slug, action_id, action_name, tokens_text in cur.fetchall():
+        if re.search(r"COUNTER|SAMPLE", action_name or "", re.IGNORECASE):
+            continue
         slug = normalized_to_slug.get(normalize_slug(canonical_character_slug(character_slug)))
         if not slug:
             continue
@@ -823,6 +878,27 @@ def map_actions_to_moves(conn: sqlite3.Connection) -> None:
         )
 
     conn.commit()
+    print(
+        f"map_actions: {len(action_tokens_rows)} action token rows, "
+        f"{len(map_rows)} mapped, {skipped_counter_sample} counter/sample actions skipped"
+    )
+
+
+def _table_counts(conn: sqlite3.Connection) -> Dict[str, int]:
+    existing = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+    tables = (
+        "characters", "moves", "move_inputs", "mmdk_actions", "mmdk_triggers",
+        "mmdk_action_tokens", "mmdk_action_inputs", "frame_command_inputs",
+        "move_mmdk_map",
+    )
+    return {
+        table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        for table in tables
+        if table in existing
+    }
 
 
 def build_db(
@@ -831,18 +907,37 @@ def build_db(
     limit: Optional[int] = None,
     mmdk_path: Optional[Path] = None,
 ) -> None:
-    conn = sqlite3.connect(str(output_path))
-    init_db(conn)
-    clear_generated_tables(conn)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
+    partial = bool(slugs) or bool(limit)
+    if limit is not None and limit < 1:
+        raise SystemExit("--limit must be >= 1")
+    # A partial build clears every generated/manual table first, so running
+    # one against the real DB would wipe all other characters and the
+    # manual frame/action inputs. Refuse; partial tests need a scratch --out.
+    if partial and Path(output_path).resolve() == OUT_DB.resolve():
+        raise SystemExit(
+            "refusing partial build (--slug/--limit) against the real DB "
+            f"{OUT_DB}: it would wipe all characters and manual tables. "
+            "Pass a scratch --out path for partial builds."
+        )
 
     html_files = sorted(HTML_DIR.glob("*_classic.html"))
     if slugs:
-        allowed = {s.lower() for s in slugs}
-        html_files = [p for p in html_files if p.stem.replace("_classic", "").lower() in allowed]
+        allowed = {canonical_character_slug(s) for s in slugs}
+        html_files = [
+            p for p in html_files
+            if canonical_character_slug(p.stem.replace("_classic", "")) in allowed
+        ]
     if limit:
         html_files = html_files[:limit]
+    if not html_files:
+        raise SystemExit(f"no classic HTML files matched in {HTML_DIR}; aborting before wipe")
+
+    conn = sqlite3.connect(str(output_path))
+    init_db(conn)
+    print(f"row counts before clear: {_table_counts(conn)}")
+    clear_generated_tables(conn)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
     for classic_path in html_files:
         raw_slug = classic_path.stem.replace("_classic", "")
         slug = canonical_character_slug(raw_slug)
@@ -868,6 +963,7 @@ def build_db(
     if mmdk_path:
         merge_mmdk(conn, mmdk_path)
         map_actions_to_moves(conn)
+    print(f"row counts after build: {_table_counts(conn)}")
     conn.close()
     print(f"wrote {output_path}")
 

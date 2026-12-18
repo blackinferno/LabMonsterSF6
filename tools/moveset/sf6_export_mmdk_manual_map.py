@@ -1,4 +1,4 @@
-﻿# sf6_export_mmdk_manual_map.py
+# sf6_export_mmdk_manual_map.py
 # Export a CSV template for manual MMDK action -> command token mapping.
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ DB_PATH = ROOT / "sf6_moveset.db"
 OUT_PATH = ROOT / "Context" / "mmdk_action_mapping_enriched.csv"
 ENRICHED_BACKUP_PATH = ROOT / "Context" / "mmdk_action_mapping_enriched.csv.bak"
 LEGACY_TEMPLATE = ROOT / "Context" / "mmdk_action_mapping_template.csv"
-PLAYERDATA_DIR = ROOT / "sf6_viewer_unified" / "assets" / "data" / "PlayerData"
+PLAYERDATA_DIR = ROOT.parents[1] / "sf6_viewer_unified" / "assets" / "data" / "PlayerData"
 FRAMES_DB = ROOT.parent / "frame_data" / "sf6_html_full.db"
 
 BASE_COLUMNS = [
@@ -111,42 +111,40 @@ ENRICHED_COLUMN_HINTS = [
     "calc_manual_self_move_x_total",
     "calc_manual_target_move_x_sum",
     "manual_note",
-    "rt_profile",
-    "rt_hit_count",
-    "rt_move_start_count",
-    "rt_confidence",
-    "rt_damage_median",
-    "rt_hit_stun_median",
-    "rt_distance_on_hit_median",
-    "rt_sa_gain_self_median",
-    "rt_sa_gain_target_median",
-    "rt_drive_gain_self_median",
-    "rt_drive_gain_target_median",
-    "rt_self_dx_pre_median",
-    "rt_opp_dx_pre_median",
-    "rt_self_dy_pre_median",
-    "rt_opp_dy_pre_median",
-    "rt_post_frames_self_median",
-    "rt_post_frames_opp_median",
-    "rt_air_hit_like_ratio",
-    "rt_air_hit_like_count",
-    "rt_updated_at",
 ]
 
 CHAR_SLUG_CANONICAL = {
     "gouki": "gouki_akuma",
     "akuma": "gouki_akuma",
+    "goukiakuma": "gouki_akuma",
     "vega": "vega_mbison",
+    "bison": "vega_mbison",
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
+    "vegambison": "vega_mbison",
+    # MMDK folder/display names slugify with underscores (Chun-Li ->
+    # chun_li, C Viper -> c_viper, Dee Jay -> dee_jay, E Honda ->
+    # e_honda); frame table/index slugs have none. One canonical set
+    # everywhere, or the exporter splits these into duplicate
+    # characters (2026-12-17: 32 -> 36, entries collapse hard fail).
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 
 def canonical_char_slug(slug: str) -> str:
-    key = (slug or "").strip().lower()
+    # One canonical form for every key in this exporter (candidate, frame,
+    # ok-flag and base hints): gouki_akuma / vega_mbison, never the
+    # normalize_slug() compact form (goukiakuma / vegambison).
+    key = (slug or "").strip().lower().replace("-", "_").replace(" ", "_")
     if not key:
         return ""
-    return CHAR_SLUG_CANONICAL.get(key, key)
+    if key in CHAR_SLUG_CANONICAL:
+        return CHAR_SLUG_CANONICAL[key]
+    return CHAR_SLUG_CANONICAL.get(normalize_slug(key), key)
 
 
 def action_key_slug(slug: str) -> str:
@@ -211,9 +209,14 @@ def load_existing_enriched_rows(
     extra_columns: List[str] = []
     base_set = set(BASE_COLUMNS)
 
+    # Legacy runtime-telemetry columns: never preserve, so regeneration
+    # drops them instead of self-perpetuating from the old CSV/.bak.
+    def _dropped(column: str) -> bool:
+        return column.startswith("rt_") or column.startswith("telemetry_")
+
     def merge_preserved(target: Dict[str, str], source: Dict[str, str]) -> None:
         for column, value in source.items():
-            if column in base_set:
+            if column in base_set or _dropped(column):
                 continue
             if (value or "").strip() and not (target.get(column) or "").strip():
                 target[column] = value
@@ -221,7 +224,7 @@ def load_existing_enriched_rows(
     for path in paths:
         header, rows = read_csv_dict_rows(path, ("action_id",))
         for column in header:
-            if column not in base_set and column not in extra_columns:
+            if column not in base_set and not _dropped(column) and column not in extra_columns:
                 extra_columns.append(column)
         for row in rows:
             key = enriched_row_key(row)
@@ -251,8 +254,6 @@ def append_backup_only_rows(
         signature = enriched_row_signature(row)
         action_key = enriched_row_key(row)
         if signature is None or action_key is None:
-            continue
-        if action_key in emitted_actions:
             continue
         if signature in emitted_signatures:
             continue
@@ -437,9 +438,29 @@ def action_base_name(name: str) -> str:
 
 def load_playerdata_actions(character: str) -> Dict[int, Dict[str, str]]:
     actions: Dict[int, Dict[str, str]] = {}
+    if not PLAYERDATA_DIR.exists():
+        return actions  # warned once in main()
+    # Viewer PlayerData folders use display names (C Viper, Chun-Li,
+    # Dee Jay, E Honda, Akuma, M Bison); sheets use canonical slugs
+    # (c_viper, gouki_akuma, ...). Resolve by normalized name, like
+    # run_frame_update_checks._char_key, with slug aliases folded in.
+    def _key(name: str) -> str:
+        k = "".join(ch.lower() for ch in name if ch.isalnum())
+        return {"goukiakuma": "akuma", "vegambison": "mbison"}.get(k, k)
+
     dir_path = PLAYERDATA_DIR / character
-    moves_path = dir_path / f"{character} moves_dict.json"
+    if not dir_path.is_dir():
+        for cand in PLAYERDATA_DIR.iterdir():
+            if cand.is_dir() and _key(cand.name) == _key(character):
+                dir_path = cand
+                break
+    moves_path = dir_path / f"{dir_path.name} moves_dict.json"
+    if not moves_path.exists() and dir_path.is_dir():
+        for cand in sorted(dir_path.glob("*moves_dict.json")):
+            moves_path = cand
+            break
     if not moves_path.exists():
+        print(f"warning: PlayerData moves_dict not found for {character!r}: {moves_path}")
         return actions
     data = json.loads(moves_path.read_text(encoding="utf-8"))
     for action_name, payload in data.items():
@@ -531,6 +552,8 @@ def load_frame_data() -> Dict[Tuple[str, str], Dict[str, str]]:
 def main() -> None:
     if not DB_PATH.exists():
         raise SystemExit(f"Missing DB: {DB_PATH}")
+    if not PLAYERDATA_DIR.exists():
+        print(f"warning: PlayerData dir not found, playerdata_* columns will be empty: {PLAYERDATA_DIR}")
 
     con = sqlite3.connect(str(DB_PATH))
     cur = con.cursor()
@@ -552,7 +575,7 @@ def main() -> None:
         FROM mmdk_actions a
         LEFT JOIN mmdk_triggers t
           ON t.character_slug = a.character_slug AND t.action_id = a.action_id
-        ORDER BY a.character_slug, a.action_id
+        ORDER BY a.character_slug, a.action_id, t.trigger_index
         """
     )
     rows = cur.fetchall()
@@ -569,7 +592,7 @@ def main() -> None:
     )
     candidates_by_tokens: Dict[Tuple[str, str], List[str]] = {}
     for slug, tokens_text, name_jp in cur.fetchall():
-        key = (slug, tokens_text)
+        key = (canonical_char_slug(slug or ""), tokens_text)
         names = candidates_by_tokens.setdefault(key, [])
         if name_jp and name_jp not in names:
             names.append(name_jp)
@@ -586,7 +609,7 @@ def main() -> None:
     for character_slug, action_id, ok_flags in cur.fetchall():
         if ok_flags is None:
             continue
-        trigger_ok_flags[(normalize_slug(character_slug), int(action_id))] = int(ok_flags)
+        trigger_ok_flags[(canonical_char_slug(character_slug or ""), int(action_id))] = int(ok_flags)
 
     cur.execute(
         """
@@ -598,6 +621,7 @@ def main() -> None:
     )
     ok_flag_hints: Dict[Tuple[str, int], Dict[str, List[str]]] = {}
     for character_slug, action_id, tokens_text, name_jp in cur.fetchall():
+        character_slug = canonical_char_slug(character_slug or "")
         ok_flags = trigger_ok_flags.get((character_slug, int(action_id)))
         if ok_flags is None:
             continue
@@ -608,24 +632,38 @@ def main() -> None:
         if name_jp and name_jp not in bucket["moves"]:
             bucket["moves"].append(name_jp)
 
-    # Build base-action hints from already-mapped actions.
+    # Build base-action hints from already-mapped actions. Resolve the
+    # action name in Python by canonical slug: a SQL equality join misses
+    # slug variants (map gouki_akuma vs actions akuma).
+    action_names = {
+        (canonical_char_slug(slug or ""), int(action_id)): action_name or ""
+        for slug, action_id, action_name in cur.execute(
+            "SELECT character_slug, action_id, action_name FROM mmdk_actions"
+        )
+    }
     cur.execute(
         """
-        SELECT a.character_slug, a.action_name, mi.tokens_text, m.name_jp
+        SELECT map.character_slug, map.action_id, mi.tokens_text, m.name_jp
         FROM move_mmdk_map map
-        JOIN mmdk_actions a
-          ON a.character_slug = map.character_slug AND a.action_id = map.action_id
         JOIN moves m
           ON m.id = map.move_id
         JOIN move_inputs mi
           ON mi.move_id = map.move_id AND mi.mode = 'classic'
         """
     )
-    mapped_rows = cur.fetchall()
+    mapped_rows = [
+        (
+            character,
+            action_names.get((canonical_char_slug(character or ""), int(action_id)), ""),
+            tokens_text,
+            move_name,
+        )
+        for character, action_id, tokens_text, move_name in cur.fetchall()
+    ]
     base_map: Dict[Tuple[str, str], Dict[str, List[str]]] = {}
     for character, action_name, tokens_text, move_name in mapped_rows:
         base = action_base_name(action_name or "")
-        key = (character, base)
+        key = (canonical_char_slug(character or ""), base)
         bucket = base_map.setdefault(
             key,
             {"action_names": [], "tokens": [], "move_names": []},
@@ -645,6 +683,8 @@ def main() -> None:
         playerdata_actions: Dict[int, Dict[str, str]] = {}
         emitted_signatures: set[Tuple[str, int, str, str, str, str]] = set()
         emitted_actions: set[Tuple[str, int]] = set()
+        emitted_rows = 0
+        skipped_duplicate_triggers = 0
         for (
             character,
             action_id,
@@ -674,16 +714,20 @@ def main() -> None:
                 str(norm_ok_key_flags if norm_ok_key_flags is not None else "").strip(),
                 str(norm_attribute if norm_attribute is not None else "").strip(),
             )
-            if row_key in emitted_actions:
+            # One row per distinct trigger signature: an action with
+            # several triggers keeps each, exact duplicates collapse.
+            if row_signature in emitted_signatures:
+                skipped_duplicate_triggers += 1
                 continue
             emitted_signatures.add(row_signature)
             emitted_actions.add(row_key)
+            emitted_rows += 1
             manual = manual_entries.get(row_key, {})
-            base_hints = base_map.get((character, base), {})
+            base_hints = base_map.get((canonical_char_slug(character or ""), base), {})
             base_action_names = "|".join(base_hints.get("action_names", []))
             base_tokens = "|".join(base_hints.get("tokens", []))
             base_move_names = "|".join(base_hints.get("move_names", []))
-            character_slug = normalize_slug(character or "")
+            character_slug = canonical_char_slug(character or "")
             candidate_tokens = tokens_text or (base_hints.get("tokens", [""])[0] if base_hints.get("tokens") else "")
             candidate_moves = candidates_by_tokens.get((character_slug, candidate_tokens), []) if candidate_tokens else []
             candidate_move_list = "|".join(candidate_moves[:5])
@@ -740,7 +784,11 @@ def main() -> None:
         appended = append_backup_only_rows(writer, fieldnames, emitted_signatures, emitted_actions)
 
     con.close()
-    print(f"Wrote {OUT_PATH} (preserved backup-only rows: {appended})")
+    print(
+        f"Wrote {OUT_PATH} ({emitted_rows} action/trigger rows, "
+        f"{skipped_duplicate_triggers} duplicate trigger signatures skipped, "
+        f"preserved backup-only rows: {appended})"
+    )
 
 
 if __name__ == "__main__":

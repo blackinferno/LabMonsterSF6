@@ -2,7 +2,7 @@
 # Deep universal extractor for modern MMDK JSON dumps
 # Produces a structured, SQL-friendly database per file type.
 
-import os, json, sqlite3, datetime
+import argparse, os, json, re, sqlite3, datetime, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,7 +29,7 @@ def find_json(folder, basename):
     plain = folder / basename
     if plain.exists():
         return plain
-    for f in os.listdir(folder):
+    for f in sorted(os.listdir(folder)):
         if f.lower().endswith(basename.lower()) and f.lower().endswith(".json"):
             return folder / f
     return None
@@ -62,7 +62,7 @@ def infer_type(val):
         return (None, None, None)
     try:
         # try to interpret numeric strings
-        if isinstance(val, str) and val.strip().replace(".", "", 1).isdigit():
+        if isinstance(val, str) and re.fullmatch(r"-?(?:\d+(?:\.\d+)?|\.\d+)", val.strip()):
             return (float(val), None, None)
     except:
         pass
@@ -86,6 +86,7 @@ def init_db():
         "rects",
         "tgroups",
         "triggers",
+        "commands",
     ]
 
     for name in table_names:
@@ -140,12 +141,24 @@ def build_rows(char, json_key, flat_items):
 
 
 # ----------------------------------------------------------
+# Atemi (armor) and charge data only exist for characters who have them;
+# MMDK writes JSON null (or no file) for everyone else. Absent/null is
+# "present, no data", never a strict-mode failure. Core files stay strict.
+OPTIONAL_FILES = {"Atemi.json", "charge.json"}
+
+
 def process_file(conn, char, table, filename):
     path = find_json(BASE_DIR / char, filename)
     if not path:
-        return 0
-    data = safe_load(path)
-    if not data:
+        return 0 if filename in OPTIONAL_FILES else None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as e:
+        print(f"! could not read {path}: {e}")
+        return None
+    if not isinstance(data, dict) or not data:
+        # Valid JSON null/empty = character has no such data.
         return 0
 
     rows = []
@@ -175,9 +188,24 @@ def process_file(conn, char, table, filename):
 
 # ----------------------------------------------------------
 def main():
+    global BASE_DIR, OUT_DB
+    parser = argparse.ArgumentParser(description="Extract mmdk PlayerData JSON into SQLite")
+    parser.add_argument("--playerdata-dir", type=Path, default=BASE_DIR,
+                        help="PlayerData folder (default: viewer assets copy)")
+    parser.add_argument("--out", type=Path, default=OUT_DB)
+    parser.add_argument("--strict", action="store_true",
+                        help="fail if any expected PlayerData file is missing")
+    args = parser.parse_args()
+    BASE_DIR = args.playerdata_dir
+    OUT_DB = args.out
     if not BASE_DIR.exists():
         print("❌ BASE_DIR not found:", BASE_DIR)
-        return
+        return 1
+    char_dirs = sorted(p.name for p in BASE_DIR.iterdir() if p.is_dir())
+    if not char_dirs:
+        # Abort before init_db() drops the previous extraction.
+        print("❌ PlayerData has no character folders, aborting before wipe:", BASE_DIR)
+        return 1
 
     conn = init_db()
 
@@ -191,24 +219,36 @@ def main():
         "rects": "rects.json",
         "tgroups": "tgroups.json",
         "triggers": "triggers.json",
+        # Raw command definitions (ok/ng key flags, charge, rotate):
+        # the authoritative input source behind trigger command_no.
+        "commands": "commands.json",
     }
 
-    for char in sorted(os.listdir(BASE_DIR)):
-        cpath = BASE_DIR / char
-        if not cpath.is_dir():
-            continue
+    missing = []
+    empty = []
+    for char in char_dirs:
         print(f"\n→ {char}")
         for table, filename in json_files.items():
             rows = process_file(conn, char, table, filename)
             if rows:
                 print(f"[{filename}] +{rows}")
+            elif rows is None:
+                print(f"[{filename}] (missing or unreadable)")
+                missing.append(f"{char}/{filename}")
             else:
-                print(f"[{filename}] (no data or missing)")
+                print(f"[{filename}] (present, no data)")
+                empty.append(f"{char}/{filename}")
 
     conn.close()
+    print(f"\nMissing files: {len(missing)}" + (": " + ", ".join(missing) if missing else ""))
+    print(f"Empty files: {len(empty)}" + (": " + ", ".join(empty) if empty else ""))
+    if args.strict and missing:
+        print("❌ Strict mode: missing mmdk files (see summary above)")
+        return 1
     print(f"\n✅ Extraction complete → {OUT_DB}")
+    return 0
 
 
 # ----------------------------------------------------------
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

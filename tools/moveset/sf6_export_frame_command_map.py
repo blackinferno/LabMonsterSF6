@@ -40,6 +40,8 @@ FRAME_COLUMNS = [
 ICON_TOKEN_MAP = {
     "key-lc.png": "4(タメ)",
     "key-dc.png": "2(タメ)",
+    "key-rc.png": "6(タメ)",  # right charge, symmetric with lc/dc
+    "key-plus.png": "+",  # combined-input separator (LP+LK)
     "key-circle.png": "360",
     "delay.png": "[]",
     "key-ul.png": "7",
@@ -57,6 +59,7 @@ ICON_TOKEN_MAP = {
     "jump.png": "Jump",
     "key-barrage.png": "Hold",
     "key-or.png": "or",
+    "icon_throw.png": "投げ",
     "key-all.png": "Any",
     "icon_punch_l.png": "LP",
     "icon_punch_m.png": "MP",
@@ -80,21 +83,37 @@ ICON_TOKEN_MAP = {
 CHAR_SLUG_CANONICAL = {
     "gouki": "gouki_akuma",
     "akuma": "gouki_akuma",
+    "goukiakuma": "gouki_akuma",
     "vega": "vega_mbison",
+    "bison": "vega_mbison",
     "mbison": "vega_mbison",
     "m_bison": "vega_mbison",
+    "vegambison": "vega_mbison",
+    # MMDK folder/display names slugify with underscores (Chun-Li ->
+    # chun_li, C Viper -> c_viper, Dee Jay -> dee_jay, E Honda ->
+    # e_honda); frame table/index slugs have none. One canonical set
+    # everywhere, or the exporter splits these into duplicate
+    # characters (2026-12-17: 32 -> 36, entries collapse hard fail).
+    "chun_li": "chunli",
+    "c_viper": "cviper",
+    "dee_jay": "deejay",
+    "e_honda": "ehonda",
+
 }
 
 
 def canonical_char_slug(slug: str) -> str:
-    key = (slug or "").strip().lower()
+    key = (slug or "").strip().lower().replace("-", "_").replace(" ", "_")
     if not key:
         return ""
-    return CHAR_SLUG_CANONICAL.get(key, key)
+    if key in CHAR_SLUG_CANONICAL:
+        return CHAR_SLUG_CANONICAL[key]
+    return CHAR_SLUG_CANONICAL.get(re.sub(r"[^a-z0-9]", "", key), key)
 
 
 def resolve_frames_db() -> Path:
     candidates = [
+        ROOT.parents[1] / "sf6_html_full.db",  # repo root: scrape output
         Path("D:/Users/Edit/Documents/SF6_Lab") / "sf6_html_full.db",
         ROOT / "sf6_html_full.db",
     ]
@@ -124,8 +143,16 @@ def td_move_name(cell) -> str:
     return td_text(cell)
 
 
+_UNKNOWN_ICONS: set = set()
+
+
 def icon_to_token(src: str) -> str:
-    return ICON_TOKEN_MAP.get((src or "").split("/")[-1], "")
+    name = (src or "").split("/")[-1].split("?")[0]
+    token = ICON_TOKEN_MAP.get(name, "")
+    if not token and name and name not in _UNKNOWN_ICONS:
+        _UNKNOWN_ICONS.add(name)
+        print(f"warning: unknown command icon {name!r} (token dropped)")
+    return token
 
 
 def normalize_command_tokens(tokens: List[str]) -> List[str]:
@@ -187,6 +214,7 @@ def td_command_tokens(cell, control_type: str) -> Dict[str, str]:
 
 def parse_html_frame_rows(character_slug: str, control_type: str, html_table: str):
     rows = []
+    dropped_short = 0
     soup = BeautifulSoup(html_table or "", "html.parser")
     for tr in soup.select("tbody tr"):
         raw_tds = tr.find_all(["td", "th"])
@@ -207,6 +235,7 @@ def parse_html_frame_rows(character_slug: str, control_type: str, html_table: st
             expanded = expanded[1:]
 
         if len(expanded) < 15:
+            dropped_short += 1
             continue
         t = [td_text(td) for td in expanded[:15]]
         t[0] = td_move_name(expanded[0])
@@ -235,6 +264,11 @@ def parse_html_frame_rows(character_slug: str, control_type: str, html_table: st
                 "属性": t[13],
                 "備考": t[14],
             }
+        )
+    if dropped_short:
+        print(
+            f"warning: dropped {dropped_short} frame rows with <15 cells "
+            f"({character_slug}/{control_type})"
         )
     return rows
 
@@ -305,7 +339,7 @@ def load_moveset_tokens() -> Dict[Tuple[str, str, str], List[str]]:
         """)
     tokens: Dict[Tuple[str, str, str], List[str]] = {}
     for slug, name_jp, mode, tokens_text in cur.fetchall():
-        key = (slug, name_jp, mode)
+        key = (canonical_char_slug(slug or ""), name_jp, mode)
         bucket = tokens.setdefault(key, [])
         if tokens_text not in bucket:
             bucket.append(tokens_text)
@@ -448,19 +482,35 @@ def main() -> None:
             ]
         )
 
+        dropped_no_data = 0
+        fallback_rows = 0
         for record in frame_rows:
             name_jp = record.get("\u6280\u540d") or ""
             if not name_jp:
+                dropped_no_data += 1
                 continue
             # Skip header rows with no numeric data.
             has_data = any(record.get(col) for col in FRAME_COLUMNS[3:])
             if not has_data:
+                dropped_no_data += 1
                 continue
 
-            slug = record.get("character_slug") or ""
+            slug = canonical_char_slug(record.get("character_slug") or "")
             control = record.get("control_type") or ""
             classic_tokens = tokens.get((slug, name_jp, "classic"), [])
             modern_tokens = tokens.get((slug, name_jp, "modern"), [])
+            # Fall back to the icons parsed from this frame row itself
+            # when the moveset DB has no tokens for the move.
+            html_tokens = record.get("_command_tokens") or {}
+            used_fallback = False
+            if not classic_tokens and html_tokens.get("classic"):
+                classic_tokens = [html_tokens["classic"]]
+                used_fallback = True
+            if not modern_tokens and (html_tokens.get("modern_full") or html_tokens.get("modern_short")):
+                modern_tokens = [html_tokens.get("modern_full") or html_tokens["modern_short"]]
+                used_fallback = True
+            if used_fallback:
+                fallback_rows += 1
             tokens_for_mode = classic_tokens if control == "classic" else modern_tokens
 
             norm_name = normalize_name(name_jp)
@@ -468,7 +518,11 @@ def main() -> None:
             norm_modern = tokens_norm.get((slug, norm_name, "modern"), [])
             norm_for_mode = norm_classic if control == "classic" else norm_modern
 
-            if tokens_for_mode:
+            if tokens_for_mode and used_fallback and not (
+                tokens.get((slug, name_jp, "classic" if control == "classic" else "modern"))
+            ):
+                status = "html_fallback"
+            elif tokens_for_mode:
                 status = "match" if len(tokens_for_mode) == 1 else "ambiguous"
             elif norm_for_mode:
                 status = "norm_match" if len(norm_for_mode) == 1 else "norm_ambiguous"
@@ -518,6 +572,10 @@ def main() -> None:
                 ]
             )
 
+    if dropped_no_data:
+        print(f"warning: dropped {dropped_no_data} frame rows with no name/data")
+    if fallback_rows:
+        print(f"used _command_tokens HTML fallback for {fallback_rows} rows")
     print(f"Wrote {OUT_CSV}")
 
 
