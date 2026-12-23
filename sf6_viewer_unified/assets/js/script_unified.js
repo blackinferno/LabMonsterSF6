@@ -50,7 +50,7 @@ window.addEventListener('load', () => {
 let loadDataRequestId = 0;
 const headerTemplateHTMLByLang = new Map();
 const frameMovesCache = new Map();
-const APP_VERSION_FALLBACK = '1.0.5';
+const APP_VERSION_FALLBACK = '1.2.0';
 const APP_VERSION = getCurrentAppVersion();
 const TUTORIAL_FIRST_RUN_KEY = 'lm_tutorial_seen_v1';
 const TUTORIAL_AUTOMATION_UPDATE_SEEN_KEY = 'lm_tutorial_automation_seen_v1';
@@ -59,7 +59,7 @@ const AUTOMATION_TUTORIAL_FLOW_KEY = 'automation-2';
 const AUTOMATION_TUTORIAL_VERSION = '1.0.3.1';
 const COMBO_DETAILS_TUTORIAL_FLOW_KEY = 'combo-details';
 const COMBO_DETAILS_TUTORIAL_VERSION = '1.0.5';
-const WELCOME_FEATURE_VERSION = '1.1.0';
+const WELCOME_FEATURE_VERSION = '1.2.0';
 const LANGUAGE_PREF_KEY = 'lm_lang_pref_v1';
 const I18NEXT_LANGUAGE_KEY = 'i18nextLng';
 const LAST_SEEN_VERSION_KEY = 'lm_last_seen_version';
@@ -2952,14 +2952,14 @@ function getWelcomeLocaleStrings(lang = null) {
   if (active === 'en') {
     return {
       title: 'What\'s new',
-      featureTitle: 'Replay Review Added',
-      featureIntro: 'A new REPLAY page has been added to Lab Monster.',
+      featureTitle: 'Training Added',
+      featureIntro: 'A new TRAINING page has been added to Lab Monster.',
 
       featureSections: [
-        ['Replay Review Added', 'A new REPLAY page has been added to Lab Monster.', 2],
-        ['Review your matches', 'Look back at a match frame by frame to see what happened and where it turned.', 3],
-        ['What It Can Do', 'Visualize the match, generate what dealt damage, whiff lists, combos during the game, add comments, embed videos, and export a file for AI review.', 4],
-        ['Requirement', 'You need a separate tool to export replays for this function to work. Look around the SAMPLE first; see HELP for setup.', 1],
+        ['Training Added', 'A new TRAINING page has been added to Lab Monster.', 1],
+        ['Combo Trials', 'Tag a combo Combo Trial and it appears as a trial. Set its difficulty and opponent character.', 3],
+        ['Drills', 'Add whiff-punish and interrupt drills from the REPLAY Whiffs and Gaps tabs, then organize them into sets.', 2],
+        ['Export to the Game', 'Export trials and drills to the ModSuite folder and practice them in game. See HELP for details.', 5],
 
 
 
@@ -2986,14 +2986,14 @@ function getWelcomeLocaleStrings(lang = null) {
   }
   return {
     title: '\u30a2\u30c3\u30d7\u30c7\u30fc\u30c8\u60c5\u5831',
-    featureTitle: 'リプレイレビューの追加',
-    featureIntro: 'Lab Monsterに新しくREPLAYページが追加されました。',
+    featureTitle: 'トレーニングの追加',
+    featureIntro: 'Lab Monsterに新しくTRAININGページが追加されました。',
     // 簡潔な4ページの概要。?チュートリアル全文ではない。
     featureSections: [
-      ['リプレイレビューの追加', 'Lab Monsterに新しいREPLAYページが追加されました。', 2],
-      ['試合を振り返る', '試合をフレーム単位で見返し、何が起きたか、どこで流れが変わったかを確認できます。', 3],
-      ['できること', '試合の可視化、何がダメージを与えたか、空振りの一覧、使用したコンボなどのリストアップ、コメントの記載、動画の埋め込み、AI用分析ファイルの書き出しができます。', 4],
-      ['要求事項', 'この機能を使用するにはリプレイを出力する別途キャプチャツールが必要です。まずSAMPLEで機能を試してみてください。導入方法はヘルプを確認してください。', 1],
+      ['トレーニングの追加', 'Lab Monsterに新しいTRAININGページが追加されました。', 1],
+      ['コンボトライアル', 'コンボにCombo Trialタグを付けるとトライアルとして表示されます。難易度と相手キャラクターを設定できます。', 3],
+      ['ドリル', 'REPLAYのWhiffsとGapsタブから差し返し・割り込みドリルを追加し、セットに整理できます。', 2],
+      ['ゲームへ書き出し', 'トライアルとドリルをModSuiteフォルダへ書き出して、ゲーム内で練習できます。詳しくはヘルプを確認してください。', 5],
 
 
 
@@ -3118,12 +3118,15 @@ function renderWelcomePopup(lang = null) {
     if (closeFeatureBtn) closeFeatureBtn.textContent = strings.close;
     if (figureEl && imageEl) {
       const activeLang = (lang || getCurrentLang() || 'jp').toLowerCase() === 'en' ? 'en' : 'jp';
-      /* Welcome shots are help-14-<page> only (distinct from the ? guide's
-         help-13-*); no fallback — a missing file hides the figure. */
+      /* Welcome shots are the Training help-15-<shot> figures; JP falls
+         back to EN, a missing file hides the figure. */
       figureEl.classList.remove('hidden');
-      imageEl.onerror = () => figureEl.classList.add('hidden');
+      imageEl.onerror = () => {
+        if (activeLang !== 'en' && !imageEl.src.includes('_en.png')) imageEl.src = `assets/images/help/help-15-${shot}_en.png`;
+        else figureEl.classList.add('hidden');
+      };
       imageEl.alt = slideTitle;
-      imageEl.src = `assets/images/help/help-14-${page}_${activeLang}.png`;
+      imageEl.src = `assets/images/help/help-15-${shot}_${activeLang}.png`;
     }
     return;
   }

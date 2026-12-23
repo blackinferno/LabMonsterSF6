@@ -4,7 +4,7 @@ Public runtime repository for the Lab Monster SF6 tool.
 
 ## Current Status
 
-- Latest public version: `v1.1.0`
+- Latest public version: `v1.2.0`
 - Game / frame-data version: `2026.12.17`
 - GitHub Pages and release ZIP are synchronized.
 

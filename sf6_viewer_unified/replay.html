@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/replay.css?v=20261217-210936">
 </head>
 
-<body data-theme="dark" data-lang="jp" data-version="1.1.0">
+<body data-theme="dark" data-lang="jp" data-version="1.2.0">
     <header id="mainHeader" class="site-header">
         <div class="site-header-inner">
             <div class="site-brand">
@@ -42,13 +42,17 @@
     <div class="site-wrapper">
         <main class="site-main replay-main">
             <section class="app-tabs" role="tablist" aria-label="Mode select">
-                <a class="app-tab" href="index.html?view=combos" role="tab" aria-selected="false" data-i18n="nav.combo">COMBO
+                <a class="app-tab" href="index.html?view=combos" role="tab" aria-selected="false"
+                    data-i18n="nav.combo">COMBO
                     LIST</a>
-                <a class="app-tab" href="index.html?view=frame" role="tab" aria-selected="false" data-i18n="nav.frame">FRAME
+                <a class="app-tab" href="index.html?view=frame" role="tab" aria-selected="false"
+                    data-i18n="nav.frame">FRAME
                     DATA</a>
-                <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
+                <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false"
+                    data-i18n="nav.tree">COMBO
                     TREE</a>
-                <span class="app-tab active" role="tab" aria-selected="true" aria-current="page" data-i18n="nav.replay">REPLAY</span>
+                <span class="app-tab active" role="tab" aria-selected="true" aria-current="page"
+                    data-i18n="nav.replay">REPLAY</span>
                 <a class="app-tab" href="training.html" role="tab" aria-selected="false">TRAINING</a>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
@@ -232,7 +236,8 @@
                             </svg></button>
                     </div>
                     <div class="libstatus" id="import-status" role="status">No replays loaded — import LabMonsterCapture
-                        <code>replay_*.json</code> files.</div>
+                        <code>replay_*.json</code> files.
+                    </div>
                     <input id="file-input" type="file" accept=".json,application/json" multiple hidden>
                     <input id="folder-input" type="file" webkitdirectory hidden>
                     <div id="drop-overlay" hidden>
@@ -312,7 +317,8 @@
                                 <div id="round-end-band" hidden></div>
                                 <div id="stage-empty">
                                     <p id="stage-empty-text">Load <code>replay_*.json</code> captures,<br>or use
-                                        <b>Load</b> in the library.</p>
+                                        <b>Load</b> in the library.
+                                    </p>
                                     <p class="dim">Files stay on this machine — nothing is uploaded.</p>
                                 </div>
                             </div>
@@ -323,10 +329,12 @@
                                     referrerpolicy="strict-origin-when-cross-origin" title="Embedded video"></iframe>
                                 <div id="video-twitch" hidden></div>
                                 <div id="video-empty"><b>No video loaded</b><span>Choose a video file, or paste a
-                                        YouTube / Vimeo / Twitch / Bilibili / mp4 URL below.</span><span class="dim">Sync point:
+                                        YouTube / Vimeo / Twitch / Bilibili / mp4 URL below.</span><span
+                                        class="dim">Sync point:
                                         round clock 99→98 · transport controls drive the video</span></div>
                                 <div class="video-bar"><input id="video-url" type="url"
-                                        placeholder="YouTube / Vimeo / Twitch / Bilibili / mp4 URL" aria-label="Video URL">
+                                        placeholder="YouTube / Vimeo / Twitch / Bilibili / mp4 URL"
+                                        aria-label="Video URL">
                                     <label class="video-file">File<input id="video-file" type="file" accept="video/*"
                                             hidden></label>
                                     <button id="video-load" type="button">Load</button>
@@ -398,8 +406,8 @@
                             <button id="ctl-step-fwd" title="Step +1f" aria-label="Step forward 1 frame"><svg
                                     viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                                     <path fill="currentColor" d="M5 5h2.5v14H5zM10 6l9 6-9 6z" />
-                                </svg></button>                            <button id="ctl-fwd5" title="Forward 5s" aria-label="Forward 5 seconds"><svg
-                                    viewBox="0 0 24 24" aria-hidden="true">
+                                </svg></button> <button id="ctl-fwd5" title="Forward 5s"
+                                aria-label="Forward 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M13 5.5v13l7.5-6.5z" />
                                     <path d="M3.5 5.5v13L11 12z" />
                                 </svg></button>
@@ -430,8 +438,17 @@
                                 title="Comments on timeline and frame meter"><input type="checkbox" id="layer-comments"
                                     checked> Comments</label><label title="Clock-frozen / burnout / install mesh"><input
                                     type="checkbox" id="layer-mesh" checked> Mesh</label><span id="occ-chip"
-                                hidden><span id="occ-chip-text"></span><button id="occ-chip-drill" hidden title="Save interrupt drill to Training list" aria-label="Save interrupt drill to Training list"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11"/><path d="M3.5 9v6"/><path d="M17.5 6.5v11"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg></button><button id="occ-chip-x"
-                                    title="Clear occurrence highlight (Esc)"
+                                hidden><span id="occ-chip-text"></span><button id="occ-chip-drill" hidden
+                                    title="Save interrupt drill to Training list"
+                                    aria-label="Save interrupt drill to Training list"><svg viewBox="0 0 24 24"
+                                        width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M6.5 6.5v11" />
+                                        <path d="M3.5 9v6" />
+                                        <path d="M17.5 6.5v11" />
+                                        <path d="M20.5 9v6" />
+                                        <path d="M6.5 12h11" />
+                                    </svg></button><button id="occ-chip-x" title="Clear occurrence highlight (Esc)"
                                     aria-label="Clear occurrence highlight">×</button></span>
                             <span class="spacer"></span>
                             <span class="legend"><i class="sw p1"></i><span id="legend-p1">P1</span>
@@ -484,16 +501,32 @@
                             <button type="button" data-md="heading" title="Heading">H</button>
                             <button type="button" data-md="ul" title="Bullet list">•≡</button>
                             <button type="button" data-md="ol" title="Numbered list">1≡</button>
-                            <button type="button" data-md="link" title="Link"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg></button>
-                            <button type="button" data-md="image" title="Image"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></button>
+                            <button type="button" data-md="link" title="Link"><svg viewBox="0 0 24 24" width="14"
+                                    height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5" />
+                                    <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5" />
+                                </svg></button>
+                            <button type="button" data-md="image" title="Image"><svg viewBox="0 0 24 24" width="14"
+                                    height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                                    <circle cx="8.5" cy="10" r="1.5" />
+                                    <path d="m21 15-5-5L5 21" />
+                                </svg></button>
                             <button type="button" data-md="code" title="Code">&lt;/&gt;</button>
                             <button type="button" data-md="quote" title="Quote">❝</button>
-                            <button type="button" data-md="highlight" title="Highlight"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 11-6 6v3h3l6-6"/><path d="m13 7 4 4L21 7l-4-4z"/></svg></button>
-                            <button type="button" data-md="citation" title="Insert citation for current moment">[99]</button>
+                            <button type="button" data-md="highlight" title="Highlight"><svg viewBox="0 0 24 24"
+                                    width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                                    aria-hidden="true">
+                                    <path d="m9 11-6 6v3h3l6-6" />
+                                    <path d="m13 7 4 4L21 7l-4-4z" />
+                                </svg></button>
+                            <button type="button" data-md="citation"
+                                title="Insert citation for current moment">[99]</button>
                         </div>
                         <textarea id="review-editor"
                             placeholder="Write the review in markdown. Cite moments as [R2 66.2] to link them to the replay."
-                            aria-label="Review markdown editor" spellcheck="false"></textarea></div>
+                            aria-label="Review markdown editor" spellcheck="false"></textarea>
+                    </div>
                     <div class="review-foot rvfoot" id="review-foot"><span class="rvstatus"
                             id="review-status"></span><span class="rvhint" id="review-hint"></span></div>
                 </aside>
@@ -502,7 +535,7 @@
         <footer class="site-footer">
             <p>Unofficial reference built for lab work. All assets &copy; CAPCOM CO., LTD.</p>
             <div class="site-footer-meta">
-                <span id="footerAppVersionText">Tool Ver.: 1.1.0</span>
+                <span id="footerAppVersionText">Tool Ver.: 1.2.0</span>
                 <span id="footerGameVersionText">Game Ver.: 2026.12.17</span>
             </div>
         </footer>
@@ -797,7 +830,8 @@
                     <tr>
                         <td class="cell0">
                             <p style="font-size:13px;line-height:16px;"><span
-                                    style="font-size:16px;line-height:18px;">&nbsp;</span><img alt="" width="28"                                    height="28" src="assets/images/icons/arrow_3.png"><img alt="" width="28" height="28"
+                                    style="font-size:16px;line-height:18px;">&nbsp;</span><img alt="" width="28"
+                                    height="28" src="assets/images/icons/arrow_3.png"><img alt="" width="28" height="28"
                                     src="assets/images/icons/key-or.png"><img alt="" width="27" height="27"
                                     src="assets/images/icons/key-plus.png"></p>
                         </td>
@@ -916,7 +950,8 @@
     </div>
     <div id="welcomeOverlay" class="modal-overlay hidden" aria-hidden="true">
         <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
-        <div id="welcomePanel" class="modal-panel welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div id="welcomePanel" class="modal-panel welcome-panel" role="dialog" aria-modal="true"
+            aria-labelledby="welcomeTitle">
             <button type="button" id="welcomeClose" class="modal-close" aria-label="Close">&times;</button>
             <h2 id="welcomeTitle" class="modal-title">What's new</h2>
             <p id="welcomeStep" class="tutorial-step hidden">1 / 4</p>
@@ -952,7 +987,8 @@
     </div>
     <div id="updateOverlay" class="modal-overlay hidden" aria-hidden="true">
         <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
-        <div class="modal-panel welcome-panel update-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+        <div class="modal-panel welcome-panel update-panel" role="dialog" aria-modal="true"
+            aria-labelledby="updateTitle">
             <button type="button" id="updateClose" class="modal-close" aria-label="Close">&times;</button>
             <h2 id="updateTitle" class="modal-title">Update Available</h2>
             <p id="updateMessage" class="modal-description">A new version is available.</p>
@@ -982,11 +1018,11 @@
 
     <script src="assets/vendor/jszip.min.js"></script>
     <script src="assets/js/replay-core.js"></script>
-<script src="assets/js/replay-library.js"></script>
-<script src="assets/js/replay-stage.js"></script>
-<script src="assets/js/replay-panels.js?v=20261221-161900"></script>
-<script src="assets/js/replay-export.js?v=20261221-161900"></script>
-<script src="assets/js/replay-review.js"></script>
+    <script src="assets/js/replay-library.js"></script>
+    <script src="assets/js/replay-stage.js"></script>
+    <script src="assets/js/replay-panels.js?v=20261221-161900"></script>
+    <script src="assets/js/replay-export.js?v=20261221-161900"></script>
+    <script src="assets/js/replay-review.js"></script>
 
     <script src="assets/js/welcome.js?v=20261217-220000"></script>
     <script src="assets/js/updater_banner.js?v=20261217-234700"></script>

@@ -3,7 +3,7 @@
    dismisses permanently on both pages (shared localStorage key). */
 (function () {
   'use strict';
-  var NOTICE_VERSION = '1.1.0';
+  var NOTICE_VERSION = '1.2.0';
   var DISMISS_KEY = 'lm_updater_notice_dismissed_v1';
   var SESSION_KEY = 'lm_updater_notice_session_closed_v1';
   try {

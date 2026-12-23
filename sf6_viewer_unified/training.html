@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/training.css?v=20261222-drillsets">
 </head>
 
-<body data-theme="dark" data-lang="jp" data-version="1.1.0">
+<body data-theme="dark" data-lang="jp" data-version="1.2.0">
     <header id="mainHeader" class="site-header">
         <div class="site-header-inner">
             <div class="site-brand">
@@ -42,11 +42,14 @@
     <div class="site-wrapper">
         <main class="site-main replay-main">
             <section class="app-tabs" role="tablist" aria-label="Mode select">
-                <a class="app-tab" href="index.html?view=combos" role="tab" aria-selected="false" data-i18n="nav.combo">COMBO
+                <a class="app-tab" href="index.html?view=combos" role="tab" aria-selected="false"
+                    data-i18n="nav.combo">COMBO
                     LIST</a>
-                <a class="app-tab" href="index.html?view=frame" role="tab" aria-selected="false" data-i18n="nav.frame">FRAME
+                <a class="app-tab" href="index.html?view=frame" role="tab" aria-selected="false"
+                    data-i18n="nav.frame">FRAME
                     DATA</a>
-                <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
+                <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false"
+                    data-i18n="nav.tree">COMBO
                     TREE</a>
                 <a class="app-tab" href="replay.html" role="tab" aria-selected="false" data-i18n="nav.replay">REPLAY</a>
                 <span class="app-tab active" role="tab" aria-selected="true" aria-current="page">TRAINING</span>
@@ -70,156 +73,209 @@
             </section>
 
             <section id="trainingView" aria-label="Training">
-  <section id="preview" class="train-preview" hidden><div class="train-panel-head"><h2>IMPORT PREVIEW</h2></div><div id="preview-list"></div><div class="train-preview-actions"><button type="button" id="add-selected" hidden>Add selected</button></div></section>
-  <div class="train-columns">
-    <section class="train-panel"><div class="train-panel-head"><h2>COMBO TRIALS</h2><span class="train-count" id="trial-count">0</span><button type="button" class="tutorial-flow-trigger sec-help" data-help-open="trials" title="Combo Trials guide" aria-label="Combo Trials guide">?</button></div><div class="train-panel-tools"><button type="button" id="trial-char-btn" class="train-head-portrait" title="Executor character"><span id="wb_Image1"><img id="trialCharImg" src="assets/images/characters/select_character_random_over.png" alt="ALL" width="92" height="100"><span class="combo-portrait-caret">▼</span></span></button><div id="trial-control-tabs" class="char-control-tabs combo-control-tabs"><ul class="char-control-tabs-list"><li id="trialTabClassic" class="combo-control-tab" tabindex="0"><img src="assets/images/misc/logo-classic.png" alt="Classic" width="90" height="23"></li><li id="trialTabModern" class="combo-control-tab" tabindex="0"><img src="assets/images/misc/logo-modern.png" alt="Modern" width="90" height="23"></li></ul></div><input id="trial-search" type="search" placeholder="Search trials" autocomplete="off"><button type="button" id="trial-import">Import</button><button type="button" id="trial-export">Export</button></div><div id="entries-trial"<div id="entries-trial" class="train-list"></div></section>
-    <section class="train-panel"><div class="train-panel-head"><h2>DRILLS</h2><span class="train-count" id="drill-count">0</span><button type="button" class="tutorial-flow-trigger sec-help" data-help-open="drills" title="Drills guide" aria-label="Drills guide">?</button></div><div class="train-panel-tools"><button type="button" id="drill-char-btn" class="train-head-portrait" title="Opponent character"><span id="wb_Image1"><img id="drillCharImg" src="assets/images/characters/select_character_random_over.png" alt="Select character" width="92" height="100"><span class="combo-portrait-caret">▼</span></span></button><input id="drill-search" type="search" placeholder="Search drills" autocomplete="off"><button type="button" id="drill-import">Import</button><button type="button" id="drill-export">Export</button></div><div id="entries-drill"<div id="entries-drill" class="train-list"></div></section>
-  </div>
-  <input id="file-input" type="file" accept=".json,application/json" multiple webkitdirectory hidden>
-  <input id="bundle-input" type="file" accept=".json,application/json" hidden>
-</section>
-</main></div>
-<div id="charSelectOverlay" class="modal-overlay hidden" aria-hidden="true">
-            <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
-            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="charSelectTitle">
-                <button type="button" id="charSelectClose" class="modal-close" aria-label="Close">&times;</button>
-                <h2 id="charSelectTitle" class="modal-title">CHARACTER SELECT</h2>
-                <ul class="char-grid"><li class="char-card" data-char=""><img src="assets/images/characters/select_character_random_over.png" alt="ALL"><span>ALL</span></li>
-                    <li class="char-card" data-char="aki">
-                        <img src="assets/images/characters/aki.png" alt="A.K.I." />
-                        <span>A.K.I.</span>
-                    </li>
-                    <li class="char-card" data-char="alex">
-                        <img src="assets/images/characters/alex.png" alt="Alex" />
-                        <span>Alex</span>
-                    </li>
-                    <li class="char-card" data-char="arjun">
-                        <img src="assets/images/characters/arjun.png" alt="Arjun" />
-                        <span>Arjun</span>
-                    </li>
-                    <li class="char-card" data-char="blanka">
-                        <img src="assets/images/characters/blanka.png" alt="Blanka" />
-                        <span>Blanka</span>
-                    </li>
-                    <li class="char-card" data-char="cammy">
-                        <img src="assets/images/characters/cammy.png" alt="Cammy" />
-                        <span>Cammy</span>
-                    </li>
-                    <li class="char-card" data-char="chunli">
-                        <img src="assets/images/characters/chunli.png" alt="Chun-Li" />
-                        <span>Chun-Li</span>
-                    </li>
-                    <li class="char-card" data-char="cviper">
-                        <img src="assets/images/characters/cviper.png" alt="C. Viper" />
-                        <span>C. Viper</span>
-                    </li>
-                    <li class="char-card" data-char="deejay">
-                        <img src="assets/images/characters/deejay.png" alt="Dee Jay" />
-                        <span>Dee Jay</span>
-                    </li>
-                    <li class="char-card" data-char="dhalsim">
-                        <img src="assets/images/characters/dhalsim.png" alt="Dhalsim" />
-                        <span>Dhalsim</span>
-                    </li>
-                    <li class="char-card" data-char="ed">
-                        <img src="assets/images/characters/ed.png" alt="Ed" />
-                        <span>Ed</span>
-                    </li>
-                    <li class="char-card" data-char="ehonda">
-                        <img src="assets/images/characters/ehonda.png" alt="E. Honda" />
-                        <span>E. Honda</span>
-                    </li>
-                    <li class="char-card" data-char="elena">
-                        <img src="assets/images/characters/elena.png" alt="Elena" />
-                        <span>Elena</span>
-                    </li>
-                    <li class="char-card" data-char="gouki_akuma">
-                        <img src="assets/images/characters/gouki_akuma.png" alt="Gouki / Akuma" />
-                        <span>Gouki / Akuma</span>
-                    </li>
-                    <li class="char-card" data-char="guile">
-                        <img src="assets/images/characters/guile.png" alt="Guile" />
-                        <span>Guile</span>
-                    </li>
-                    <li class="char-card" data-char="ingrid">
-                        <img src="assets/images/characters/ingrid.png" alt="Ingrid" />
-                        <span>Ingrid</span>
-                    </li>
-                    <li class="char-card" data-char="jamie">
-                        <img src="assets/images/characters/jamie.png" alt="Jamie" />
-                        <span>Jamie</span>
-                    </li>
-                    <li class="char-card" data-char="jp">
-                        <img src="assets/images/characters/jp.png" alt="JP" />
-                        <span>JP</span>
-                    </li>
-                    <li class="char-card" data-char="juri">
-                        <img src="assets/images/characters/juri.png" alt="Juri" />
-                        <span>Juri</span>
-                    </li>
-                    <li class="char-card" data-char="ken">
-                        <img src="assets/images/characters/ken.png" alt="Ken" />
-                        <span>Ken</span>
-                    </li>
-                    <li class="char-card" data-char="kimberly">
-                        <img src="assets/images/characters/kimberly.png" alt="Kimberly" />
-                        <span>Kimberly</span>
-                    </li>
-                    <li class="char-card" data-char="lily">
-                        <img src="assets/images/characters/lily.png" alt="Lily" />
-                        <span>Lily</span>
-                    </li>
-                    <li class="char-card" data-char="luke">
-                        <img src="assets/images/characters/luke.png" alt="Luke" />
-                        <span>Luke</span>
-                    </li>
-                    <li class="char-card" data-char="mai">
-                        <img src="assets/images/characters/mai.png" alt="Mai" />
-                        <span>Mai</span>
-                    </li>
-                    <li class="char-card" data-char="manon">
-                        <img src="assets/images/characters/manon.png" alt="Manon" />
-                        <span>Manon</span>
-                    </li>
-                    <li class="char-card" data-char="marisa">
-                        <img src="assets/images/characters/marisa.png" alt="Marisa" />
-                        <span>Marisa</span>
-                    </li>
-                    <li class="char-card" data-char="rashid">
-                        <img src="assets/images/characters/rashid.png" alt="Rashid" />
-                        <span>Rashid</span>
-                    </li>
-                    <li class="char-card" data-char="ryu">
-                        <img src="assets/images/characters/ryu.png" alt="Ryu" />
-                        <span>Ryu</span>
-                    </li>
-                    <li class="char-card" data-char="sagat">
-                        <img src="assets/images/characters/sagat.png" alt="Sagat" />
-                        <span>Sagat</span>
-                    </li>
-                    <li class="char-card" data-char="terry">
-                        <img src="assets/images/characters/terry.png" alt="Terry" />
-                        <span>Terry</span>
-                    </li>
-                    <li class="char-card" data-char="tifa">
-                        <img src="assets/images/characters/tifa.png" alt="tifa" />
-                        <span>Tifa</span>
-                    </li>
-                    <li class="char-card" data-char="vega_mbison">
-                        <img src="assets/images/characters/vega_mbison.png" alt="M. Bison" />
-                        <span>M. Bison</span>
-                    </li>
-                    <li class="char-card" data-char="yasmine">
-                        <img src="assets/images/characters/yasmine.png" alt="Yasmine" />
-                        <span>Yasmine</span>
-                    </li>
-                    <li class="char-card" data-char="zangief">
-                        <img src="assets/images/characters/zangief.png" alt="Zangief" />
-                        <span>Zangief</span>
-                    </li>
-                </ul>
-</div></div>
-<div id="helpmodal" class="modal-overlay hidden" aria-hidden="true">
+                <section id="preview" class="train-preview" hidden>
+                    <div class="train-panel-head">
+                        <h2>IMPORT PREVIEW</h2>
+                    </div>
+                    <div id="preview-list"></div>
+                    <div class="train-preview-actions"><button type="button" id="add-selected" hidden>Add
+                            selected</button></div>
+                </section>
+                <div class="train-columns">
+                    <section class="train-panel">
+                        <div class="train-panel-head">
+                            <h2>COMBO TRIALS</h2><span class="train-count" id="trial-count">0</span><button
+                                type="button" class="tutorial-flow-trigger sec-help" data-help-open="trials"
+                                title="Combo Trials guide" aria-label="Combo Trials guide">?</button>
+                        </div>
+                        <div class="train-panel-tools"><button type="button" id="trial-char-btn"
+                                class="train-head-portrait" title="Executor character"><span id="wb_Image1"><img
+                                        id="trialCharImg"
+                                        src="assets/images/characters/select_character_random_over.png" alt="ALL"
+                                        width="92" height="100"><span
+                                        class="combo-portrait-caret">▼</span></span></button>
+                            <div id="trial-control-tabs" class="char-control-tabs combo-control-tabs">
+                                <ul class="char-control-tabs-list">
+                                    <li id="trialTabClassic" class="combo-control-tab" tabindex="0"><img
+                                            src="assets/images/misc/logo-classic.png" alt="Classic" width="90"
+                                            height="23"></li>
+                                    <li id="trialTabModern" class="combo-control-tab" tabindex="0"><img
+                                            src="assets/images/misc/logo-modern.png" alt="Modern" width="90"
+                                            height="23"></li>
+                                </ul>
+                            </div><input id="trial-search" type="search" placeholder="Search trials"
+                                autocomplete="off"><button type="button" id="trial-import">Import</button><button
+                                type="button" id="trial-export">Export</button>
+                        </div>
+                        <div id="entries-trial" <div id="entries-trial" class="train-list"></div>
+                    </section>
+                    <section class="train-panel">
+                        <div class="train-panel-head">
+                            <h2>DRILLS</h2><span class="train-count" id="drill-count">0</span><button type="button"
+                                class="tutorial-flow-trigger sec-help" data-help-open="drills" title="Drills guide"
+                                aria-label="Drills guide">?</button>
+                        </div>
+                        <div class="train-panel-tools"><button type="button" id="drill-char-btn"
+                                class="train-head-portrait" title="Opponent character"><span id="wb_Image1"><img
+                                        id="drillCharImg"
+                                        src="assets/images/characters/select_character_random_over.png"
+                                        alt="Select character" width="92" height="100"><span
+                                        class="combo-portrait-caret">▼</span></span></button><input id="drill-search"
+                                type="search" placeholder="Search drills" autocomplete="off"><button type="button"
+                                id="drill-import">Import</button><button type="button" id="drill-export">Export</button>
+                        </div>
+                        <div id="entries-drill" <div id="entries-drill" class="train-list"></div>
+                    </section>
+                </div>
+                <input id="file-input" type="file" accept=".json,application/json" multiple webkitdirectory hidden>
+                <input id="bundle-input" type="file" accept=".json,application/json" hidden>
+            </section>
+        </main>
+    </div>
+    <div id="charSelectOverlay" class="modal-overlay hidden" aria-hidden="true">
+        <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="charSelectTitle">
+            <button type="button" id="charSelectClose" class="modal-close" aria-label="Close">&times;</button>
+            <h2 id="charSelectTitle" class="modal-title">CHARACTER SELECT</h2>
+            <ul class="char-grid">
+                <li class="char-card" data-char=""><img src="assets/images/characters/select_character_random_over.png"
+                        alt="ALL"><span>ALL</span></li>
+                <li class="char-card" data-char="aki">
+                    <img src="assets/images/characters/aki.png" alt="A.K.I." />
+                    <span>A.K.I.</span>
+                </li>
+                <li class="char-card" data-char="alex">
+                    <img src="assets/images/characters/alex.png" alt="Alex" />
+                    <span>Alex</span>
+                </li>
+                <li class="char-card" data-char="arjun">
+                    <img src="assets/images/characters/arjun.png" alt="Arjun" />
+                    <span>Arjun</span>
+                </li>
+                <li class="char-card" data-char="blanka">
+                    <img src="assets/images/characters/blanka.png" alt="Blanka" />
+                    <span>Blanka</span>
+                </li>
+                <li class="char-card" data-char="cammy">
+                    <img src="assets/images/characters/cammy.png" alt="Cammy" />
+                    <span>Cammy</span>
+                </li>
+                <li class="char-card" data-char="chunli">
+                    <img src="assets/images/characters/chunli.png" alt="Chun-Li" />
+                    <span>Chun-Li</span>
+                </li>
+                <li class="char-card" data-char="cviper">
+                    <img src="assets/images/characters/cviper.png" alt="C. Viper" />
+                    <span>C. Viper</span>
+                </li>
+                <li class="char-card" data-char="deejay">
+                    <img src="assets/images/characters/deejay.png" alt="Dee Jay" />
+                    <span>Dee Jay</span>
+                </li>
+                <li class="char-card" data-char="dhalsim">
+                    <img src="assets/images/characters/dhalsim.png" alt="Dhalsim" />
+                    <span>Dhalsim</span>
+                </li>
+                <li class="char-card" data-char="ed">
+                    <img src="assets/images/characters/ed.png" alt="Ed" />
+                    <span>Ed</span>
+                </li>
+                <li class="char-card" data-char="ehonda">
+                    <img src="assets/images/characters/ehonda.png" alt="E. Honda" />
+                    <span>E. Honda</span>
+                </li>
+                <li class="char-card" data-char="elena">
+                    <img src="assets/images/characters/elena.png" alt="Elena" />
+                    <span>Elena</span>
+                </li>
+                <li class="char-card" data-char="gouki_akuma">
+                    <img src="assets/images/characters/gouki_akuma.png" alt="Gouki / Akuma" />
+                    <span>Gouki / Akuma</span>
+                </li>
+                <li class="char-card" data-char="guile">
+                    <img src="assets/images/characters/guile.png" alt="Guile" />
+                    <span>Guile</span>
+                </li>
+                <li class="char-card" data-char="ingrid">
+                    <img src="assets/images/characters/ingrid.png" alt="Ingrid" />
+                    <span>Ingrid</span>
+                </li>
+                <li class="char-card" data-char="jamie">
+                    <img src="assets/images/characters/jamie.png" alt="Jamie" />
+                    <span>Jamie</span>
+                </li>
+                <li class="char-card" data-char="jp">
+                    <img src="assets/images/characters/jp.png" alt="JP" />
+                    <span>JP</span>
+                </li>
+                <li class="char-card" data-char="juri">
+                    <img src="assets/images/characters/juri.png" alt="Juri" />
+                    <span>Juri</span>
+                </li>
+                <li class="char-card" data-char="ken">
+                    <img src="assets/images/characters/ken.png" alt="Ken" />
+                    <span>Ken</span>
+                </li>
+                <li class="char-card" data-char="kimberly">
+                    <img src="assets/images/characters/kimberly.png" alt="Kimberly" />
+                    <span>Kimberly</span>
+                </li>
+                <li class="char-card" data-char="lily">
+                    <img src="assets/images/characters/lily.png" alt="Lily" />
+                    <span>Lily</span>
+                </li>
+                <li class="char-card" data-char="luke">
+                    <img src="assets/images/characters/luke.png" alt="Luke" />
+                    <span>Luke</span>
+                </li>
+                <li class="char-card" data-char="mai">
+                    <img src="assets/images/characters/mai.png" alt="Mai" />
+                    <span>Mai</span>
+                </li>
+                <li class="char-card" data-char="manon">
+                    <img src="assets/images/characters/manon.png" alt="Manon" />
+                    <span>Manon</span>
+                </li>
+                <li class="char-card" data-char="marisa">
+                    <img src="assets/images/characters/marisa.png" alt="Marisa" />
+                    <span>Marisa</span>
+                </li>
+                <li class="char-card" data-char="rashid">
+                    <img src="assets/images/characters/rashid.png" alt="Rashid" />
+                    <span>Rashid</span>
+                </li>
+                <li class="char-card" data-char="ryu">
+                    <img src="assets/images/characters/ryu.png" alt="Ryu" />
+                    <span>Ryu</span>
+                </li>
+                <li class="char-card" data-char="sagat">
+                    <img src="assets/images/characters/sagat.png" alt="Sagat" />
+                    <span>Sagat</span>
+                </li>
+                <li class="char-card" data-char="terry">
+                    <img src="assets/images/characters/terry.png" alt="Terry" />
+                    <span>Terry</span>
+                </li>
+                <li class="char-card" data-char="tifa">
+                    <img src="assets/images/characters/tifa.png" alt="tifa" />
+                    <span>Tifa</span>
+                </li>
+                <li class="char-card" data-char="vega_mbison">
+                    <img src="assets/images/characters/vega_mbison.png" alt="M. Bison" />
+                    <span>M. Bison</span>
+                </li>
+                <li class="char-card" data-char="yasmine">
+                    <img src="assets/images/characters/yasmine.png" alt="Yasmine" />
+                    <span>Yasmine</span>
+                </li>
+                <li class="char-card" data-char="zangief">
+                    <img src="assets/images/characters/zangief.png" alt="Zangief" />
+                    <span>Zangief</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div id="helpmodal" class="modal-overlay hidden" aria-hidden="true">
         <div class="overlay-bg modal-backdrop" aria-hidden="true"></div>
         <div class="modal-panel tutorial-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
             <h2 class="modal-title" id="help-title">HELP</h2>
@@ -240,7 +296,8 @@
             </div>
         </div>
     </div>
-<script src="assets/js/training.js?v=20261223-help"></script>
+    <script src="assets/js/training.js?v=20261223-help"></script>
 
-</body></html>
+</body>
 
+</html>

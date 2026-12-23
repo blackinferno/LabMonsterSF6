@@ -3,8 +3,8 @@
    only for page context (View full notes goes to index Info). */
 (function () {
   'use strict';
-  var APP_VERSION = (document.body.getAttribute('data-version') || '1.1.0').trim();
-  var FEATURE_VERSION = '1.1.0';
+  var APP_VERSION = (document.body.getAttribute('data-version') || '1.2.0').trim();
+  var FEATURE_VERSION = '1.2.0';
   var LAST_SEEN_KEY = 'lm_last_seen_version';
   var slide = 0, groups = [], updateInfo = null, updateShown = false;
   function $(id) { return document.getElementById(id); }
@@ -32,10 +32,10 @@
       version: 'Current version: v' + APP_VERSION, noItems: 'No updates available for this range.',
       section: 'Version',
       feature: [
-        ['Replay Review Added', 'A new REPLAY page has been added to Lab Monster.'],
-        ['Review your matches', 'Look back at a match frame by frame to see what happened and where it turned.'],
-        ['What It Can Do', 'Visualize the match, generate what dealt damage, whiff lists, combos during the game, add comments, embed videos, and export a file for AI review.'],
-        ['Requirement', 'You need a separate tool to export replays for this function to work. Look around the SAMPLE first; see HELP for setup.']
+        ['Training Added', 'A new TRAINING page has been added to Lab Monster.', 1],
+        ['Combo Trials', 'Tag a combo Combo Trial and it appears as a trial. Set its difficulty and opponent character.', 3],
+        ['Drills', 'Add whiff-punish and interrupt drills from the REPLAY Whiffs and Gaps tabs, then organize them into sets.', 2],
+        ['Export to the Game', 'Export trials and drills to the STREET FIGHTER 6 OVERDRIVE EDITION folder and practice them in game. See HELP for details.', 5]
       ],
       updTitle: 'Update Available', updMsg: 'A new version is available.',
       updLatest: 'Latest: v{version}', updCurrent: 'Current: v{version}', later: 'Later', update: 'UPDATE'
@@ -46,10 +46,10 @@
       version: '現在のバージョン: v' + APP_VERSION, noItems: '表示できる更新項目がありません。',
       section: 'バージョン',
       feature: [
-        ['リプレイレビューの追加', 'Lab Monsterに新しいREPLAYページが追加されました。'],
-        ['試合を振り返る', '試合をフレーム単位で見返し、何が起きたか、どこで流れが変わったかを確認できます。'],
-        ['できること', '試合の可視化、何がダメージを与えたか、空振りの一覧、使用したコンボなどのリストアップ、コメントの記載、動画の埋め込み、AI用分析ファイルの書き出しができます。'],
-        ['要求事項', 'この機能を使用するにはリプレイを出力する別途キャプチャツールが必要です。まずSAMPLEで機能を試してみてください。導入方法はヘルプを確認してください。']
+        ['トレーニングの追加', 'Lab Monsterに新しいTRAININGページが追加されました。', 1],
+        ['コンボトライアル', 'コンボにCombo Trialタグを付けるとトライアルとして表示されます。難易度と相手キャラクターを設定できます。', 3],
+        ['ドリル', 'REPLAYのWhiffsとGapsタブから差し返し・割り込みドリルを追加し、セットに整理できます。', 2],
+        ['ゲームへ書き出し', 'トライアルとドリルをSTREET FIGHTER 6 OVERDRIVE EDITIONフォルダへ書き出して、ゲーム内で練習できます。詳しくはヘルプを確認してください。', 5]
       ],
       updTitle: '更新があります', updMsg: '新しいバージョンが公開されています。',
       updLatest: '最新: v{version}', updCurrent: '現在: v{version}', later: '後で', update: 'UPDATE'
@@ -156,11 +156,15 @@
       /* Checkbox lives in the visible tutorial actions row (same as index). */
       var label = checkbox.closest('.welcome-checkbox');
       if (label) tutorialActions.prepend(label);
-      /* Screenshots help-14-<page>_<lang> only, no fallback: missing hides figure. */
-      image.onerror = function () { figure.classList.add('hidden'); };
+      /* Training screenshots help-15-<shot>; JP falls back to EN, missing hides figure. */
+      var shot = s.feature[slide][2] || (slide + 1);
+      image.onerror = function () {
+        if (lang() !== 'en' && image.src.indexOf('_en.png') < 0) image.src = 'assets/images/help/help-15-' + shot + '_en.png';
+        else figure.classList.add('hidden');
+      };
       image.onload = function () { figure.classList.remove('hidden'); };
       figure.classList.add('hidden');
-      image.src = 'assets/images/help/help-14-' + (slide + 1) + '_' + lang() + '.png';
+      image.src = 'assets/images/help/help-15-' + shot + '_' + lang() + '.png';
       $('welcomePrev').disabled = slide === 0;
       $('welcomeNext').disabled = slide === s.feature.length - 1;
     } else {

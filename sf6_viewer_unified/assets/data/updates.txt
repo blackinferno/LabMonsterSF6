@@ -1,4 +1,4 @@
-CURRENT_VERSION: 1.1.0
+CURRENT_VERSION: 1.2.0
 ## UPDATE 1.2.0 | 2026-12-23 | important | tags: Training, Replay, Help
 ### EN
 - Added the TRAINING page: manage combo trials and practice drills, and export them into the game with STREET FIGHTER 6 OVERDRIVE EDITION mod by Wael3rd.
