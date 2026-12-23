@@ -13,6 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
     <link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261216-v114">
     <link rel="stylesheet" href="assets/css/combo_view.css?v=20261217-113500">
+    <link rel="stylesheet" href="assets/css/tag-colors.css?v=20261222d">
     <link rel="stylesheet" href="assets/css/replay.css?v=20261217-210936">
 </head>
 
@@ -48,6 +49,7 @@
                 <a class="app-tab" href="index.html?view=tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
                     TREE</a>
                 <span class="app-tab active" role="tab" aria-selected="true" aria-current="page" data-i18n="nav.replay">REPLAY</span>
+                <a class="app-tab" href="training.html" role="tab" aria-selected="false">TRAINING</a>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
                     <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
@@ -396,8 +398,7 @@
                             <button id="ctl-step-fwd" title="Step +1f" aria-label="Step forward 1 frame"><svg
                                     viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                                     <path fill="currentColor" d="M5 5h2.5v14H5zM10 6l9 6-9 6z" />
-                                </svg></button>
-                            <button id="ctl-fwd5" title="Forward 5s" aria-label="Forward 5 seconds"><svg
+                                </svg></button>                            <button id="ctl-fwd5" title="Forward 5s" aria-label="Forward 5 seconds"><svg
                                     viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M13 5.5v13l7.5-6.5z" />
                                     <path d="M3.5 5.5v13L11 12z" />
@@ -429,7 +430,7 @@
                                 title="Comments on timeline and frame meter"><input type="checkbox" id="layer-comments"
                                     checked> Comments</label><label title="Clock-frozen / burnout / install mesh"><input
                                     type="checkbox" id="layer-mesh" checked> Mesh</label><span id="occ-chip"
-                                hidden><span id="occ-chip-text"></span><button id="occ-chip-x"
+                                hidden><span id="occ-chip-text"></span><button id="occ-chip-drill" hidden title="Save interrupt drill to Training list" aria-label="Save interrupt drill to Training list"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11"/><path d="M3.5 9v6"/><path d="M17.5 6.5v11"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg></button><button id="occ-chip-x"
                                     title="Clear occurrence highlight (Esc)"
                                     aria-label="Clear occurrence highlight">×</button></span>
                             <span class="spacer"></span>
@@ -796,8 +797,7 @@
                     <tr>
                         <td class="cell0">
                             <p style="font-size:13px;line-height:16px;"><span
-                                    style="font-size:16px;line-height:18px;">&nbsp;</span><img alt="" width="28"
-                                    height="28" src="assets/images/icons/arrow_3.png"><img alt="" width="28" height="28"
+                                    style="font-size:16px;line-height:18px;">&nbsp;</span><img alt="" width="28"                                    height="28" src="assets/images/icons/arrow_3.png"><img alt="" width="28" height="28"
                                     src="assets/images/icons/key-or.png"><img alt="" width="27" height="27"
                                     src="assets/images/icons/key-plus.png"></p>
                         </td>
@@ -981,7 +981,13 @@
     </div>
 
     <script src="assets/vendor/jszip.min.js"></script>
-    <script src="assets/js/replay.js?v=20261218-021500"></script>
+    <script src="assets/js/replay-core.js"></script>
+<script src="assets/js/replay-library.js"></script>
+<script src="assets/js/replay-stage.js"></script>
+<script src="assets/js/replay-panels.js?v=20261221-161900"></script>
+<script src="assets/js/replay-export.js?v=20261221-161900"></script>
+<script src="assets/js/replay-review.js"></script>
+
     <script src="assets/js/welcome.js?v=20261217-220000"></script>
     <script src="assets/js/updater_banner.js?v=20261217-234700"></script>
 </body>

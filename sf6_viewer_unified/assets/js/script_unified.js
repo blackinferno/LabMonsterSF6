@@ -1708,6 +1708,9 @@ const I18N_CORE = {
     'help.group.combo': 'コンボリスト',
     'help.group.tree': 'コンボツリー',
     'help.group.replay': 'リプレイ',
+    'help.group.training': 'トレーニング',
+    'help.howto.training': 'トレーニング',
+    'info.training.title': 'TRAINING',
     'help.group.analysis': '分析機能（予定）',
     'help.howto.heading': '機能別ワークフロー',
     'help.howto.frame_compare': 'フレームデータ比較',
@@ -1887,6 +1890,9 @@ const I18N_CORE = {
     'help.group.combo': 'Combo List',
     'help.group.tree': 'Combo Tree',
     'help.group.replay': 'Replay',
+    'help.group.training': 'Training',
+    'help.howto.training': 'Training',
+    'info.training.title': 'TRAINING',
     'help.group.analysis': 'Analysis (Planned)',
     'help.howto.heading': 'Function-Based Workflows',
     'help.howto.frame_compare': 'Frame Data Compare',
@@ -4279,10 +4285,10 @@ function initInfoModals() {
     /* How-to order follows page order: Combo List, Frame Data, Combo Tree, Replay. */
     (() => {
       const panel = document.getElementById('help-howto'); if (!panel) return;
-      const navOrder = ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management', 'help-howto-frame-compare', 'help-howto-combo-tree', 'help-howto-replay'];
+      const navOrder = ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management', 'help-howto-frame-compare', 'help-howto-combo-tree', 'help-howto-replay', 'help-howto-training'];
       const nav = panel.querySelector('.help-subtoc');
       if (nav) navOrder.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
-      const groups = [['Combo List', 'help.group.combo', ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management']], ['Frame Data', 'help.group.frame', ['help-howto-frame-compare']], ['Combo Tree', 'help.group.tree', ['help-howto-combo-tree']], ['Replay', 'help.group.replay', ['help-howto-replay']]];
+      const groups = [['Combo List', 'help.group.combo', ['help-howto-combo-entry', 'help-howto-shortcuts', 'help-howto-table-control', 'help-howto-search', 'help-howto-combo-details', 'help-howto-combo-compare', 'help-howto-import', 'help-howto-export', 'help-howto-data-management']], ['Frame Data', 'help.group.frame', ['help-howto-frame-compare']], ['Combo Tree', 'help.group.tree', ['help-howto-combo-tree']], ['Replay', 'help.group.replay', ['help-howto-replay']], ['Training', 'help.group.training', ['help-howto-training']]];
       groups.forEach(([name, key, ids]) => {
         const h = document.createElement('p'); h.className = 'help-view-heading'; h.dataset.i18n = key; h.textContent = (typeof translateKey === 'function' && translateKey(key, getCurrentLang())) || name; panel.appendChild(h);
         ids.forEach(id => { const s = document.getElementById(id); if (s) panel.appendChild(s); });
@@ -4293,7 +4299,7 @@ function initInfoModals() {
     /* Features tab follows the same page order. */
     (() => {
       const panel = document.getElementById('help-features'); if (!panel) return;
-      const order = ['help-feature-combo', 'help-feature-frame', 'help-feature-tree', 'help-feature-replay', 'help-feature-analysis'];
+      const order = ['help-feature-combo', 'help-feature-frame', 'help-feature-tree', 'help-feature-replay', 'help-feature-training', 'help-feature-analysis'];
       const nav = panel.querySelector('.help-subtoc');
       if (nav) order.forEach(id => { const b = nav.querySelector(`[data-help-target="${id}"]`); if (b) nav.appendChild(b); });
       order.forEach(id => {

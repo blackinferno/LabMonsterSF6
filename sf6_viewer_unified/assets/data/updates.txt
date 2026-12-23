@@ -1,4 +1,32 @@
 CURRENT_VERSION: 1.1.0
+## UPDATE 1.2.0 | 2026-12-23 | important | tags: Training, Replay, Help
+### EN
+- Added the TRAINING page: manage combo trials and practice drills, and export them into the game with STREET FIGHTER 6 OVERDRIVE EDITION mod by Wael3rd.
+- You can also import combo trials and practice drills from the STREET FIGHTER 6 OVERDRIVE EDITION mod.
+- Added Gap tab in the REPLAY page and a function to added as a drill.
+- AI can now also suggest drills in the report. You can click the marker it to add to the drill.
+- Tag a combo Combo Trial in the combo list and it appears in TRAINING automatically; tags stay in sync between the two.
+- Send combos, whiffs, and missed chances from the REPLAY page to TRAINING as trials and punish / interrupt drills.
+- Trials have difficulty groups, a selectable opponent character, and a trophy mark for ones you have mastered.
+- Recorded trials (REC badge) in STREET FIGHTER 6 OVERDRIVE EDITION keep exact in-game timing and spacing, and merge into matching combo you already have.
+- Drills can be grouped into named sets and exported together, up to 30 per file; importing a drill file brings it in as a set.
+- Revised coloring of tags to be more groups and distinct
+- Fixed few UI issues
+- Fixed some moves in the combo in the REPLAY page being duplicated.
+
+### JP
+- TRAININGページを追加。コンボトライアルと練習ドリルを管理し、Wael3rdのSTREET FIGHTER 6 OVERDRIVE EDITION用に書き出せます。
+- STREET FIGHTER 6 OVERDRIVE EDITIONで作成ｈしたのコンボトライアルと練習ドリルをインポートすることも可能です。
+- REPLAYページに隙間タブを追加して、ドリルとしてTRAININGページに追加できる機能を追加。
+- コンボリストでコンボにCombo Trialタグを付けるとTRAININGに自動で表示され、タグは両方で同期されます。
+- REPLAYページからコンボ・空振り・逃したチャンスを、トライアルや差し返し／割り込みドリルとしてTRAININGへ送れます。
+- トライアルには難易度グループ、相手キャラの選択、習得済みを示すトロフィーマークがあります。
+- 収録済みトライアル（RECバッジ）はゲーム内の正確なタイミングと距離を保ち、既にある同じトライアルに統合されます。
+- ドリルは名前付きセットにまとめて、1ファイル最大30個まで一緒に書き出せます。ドリルファイルは、セットとして取り込まれます。
+- タグの色をグループ分けし、差別化をしました。
+- UIの不具合などを修正
+- REPLAYページで、一部の技が重複している現象を修正しました。
+
 ## UPDATE 1.1.0 | 2026-12-17 | important | tags: Replay, Help, UI, Documentation
 ### EN
 - Added the REPLAY page: review captured matches with playback, timeline, frame meter, and input display.
@@ -221,12 +249,11 @@ CURRENT_VERSION: 1.1.0
 - [予定] UI改善（ツールチップ/詳細検索/小画面対応） :: 項目説明の明確化、検索UI整理、小さい画面表示時の視認性改善。
 - [予定] 継続的なパフォーマンス最適化 :: 起動、検索/並び替え、大規模データ表示の処理を改善。
 - [導入済み] リプレイレビュー :: 保存したリプレイの再現、タイムライン、マッチ分析、コメント、AIレビュー機能。
-- [予定] トレーニングモードで行ったコンボの取り込み :: トレーニングで記録したコンボを、正確なダメージ・ゲージ付きでコンボリストへ取り込む機能。
-- [予定] 上記を可能にする別途ツールの開発。
-- [予定] SF6_Tools用のコンボを書き出すツール :: 保存したコンボをSF6_Toolsのカスタムコンボトライアルで使える形式で書き出しす機能。（Lab Monsterのアイコンに変更するパッチ付）
+- [導入済み] STREET FIGHTER 6 OVERDRIVE EDITIONで行ったコンボの取り込み :: STREET FIGHTER 6 OVERDRIVE EDITIONで記録したコンボを、正確なダメージ・ゲージ付きでトライアルとして取り込む機能。
+- [導入済み] STREET FIGHTER 6 OVERDRIVE EDITION用のコンボを書き出すツール :: 保存したコンボをSTREET FIGHTER 6 OVERDRIVE EDITIONのカスタムコンボトライアルで使える形式で書き出しす機能。
 - [予定] 複数リプレイの集計 :: プレイヤー名を指定して、そのプレイヤーの試合の絞り込み、それらの集計から見えてくる対戦メモを表示する機能。
 - [予定] 実際のゲーム画面の録画との連動機能 :: OBSを介して、録画したゲーム画面とリプレイを同期させる機能。
-- [予定] リプレイから練習へ :: 空振りや反撃ミスの場面を、トレーニングモードで練習できるように書き出する機能。
+- [導入済み] リプレイから練習へ :: 空振りや反撃ミスの場面を、トレーニングモードで練習できるように書き出する機能。
 - [予定] Tauriへの移行 :: 現行機能の拡充や将来の機能拡張などに備えてTauriへの移行。
 ### EN
 - [Implemented] Tags, favorites, and star ratings :: Add metadata to make combo management and filtering easier.
@@ -235,24 +262,19 @@ CURRENT_VERSION: 1.1.0
 - [Planned] Continuous UI polish (tooltips/advanced search/small-screen support) :: Clarify field guidance, organize search UI, and improve compact-window readability.
 - [Planned] Continuous performance optimization :: Keep improving startup, search/sort, and large-table rendering performance.
 - [Implemented] Replay review :: Playback of captured matches with timeline, match analysis, comments, and AI review.
-- [Planned] Importing combos from training mode :: Import combos recorded in training mode into the combo list with exact damage and gauge values.
-- [Planned] Development of a separate tool to achieve the above.
-- [Planned] SF6_Tools combo export :: Export saved combos in the SF6_Tools custom combo trial format, with an LM icon replacement patch.
+- [Implemented] Importing combos from game :: Import combos recorded with STREET FIGHTER 6 OVERDRIVE EDITION mode as trial with exact damage and gauge values.
+- [Implemented] STREET FIGHTER 6 OVERDRIVE EDITION combo export :: Export saved combos in the STREET FIGHTER 6 OVERDRIVE EDITION's custom combo trial format.
 - [Planned] Multi-replay aggregate stats :: Enter and save a player name to quickly filter their matches, and display visible matchup notes drafted from the aggregate.
 - [Planned] OBS batch recording :: One normal-speed recording with a saved start offset per replay for synced playback.
-- [Planned] Replay to drill :: Export whiff and missed-punish moments straight into practice drills.
+- [Implemented] Replay to drill :: Export whiff and missed-punish moments straight into practice drills and export for use in STREET FIGHTER 6 OVERDRIVE EDITION.
 - [Planned] Switch to Tauri :: Switch to Tauri to allow expansion of existing functions and in anticipation of new functions.
 
 ## ROADMAP STRETCH
 ### JP
 - [導入済み] 運びなどの実数値などの自動計算 :: 検証すべき要素が多いため、実現性を継続検討。
 - [導入済み] フレームメーターの自動生成 :: キャンセルタイミングなどをどのように統一するかなど課題が多いため、長期検討。
-- [導入済み] コンボ品質の分析レポート :: 品質指標の定義が必要で、実装コストが高いため長期検討。
-- [予定] コンボ自動生成 :: データ整備と検証コストが非常に高く、実現性を継続検討。
 - [予定] モバイル版（タブレット向け） :: UI再設計が必要なため、優先度は低め。（現時点でもタブレットでは最低限機能するはず）
 ### EN
 - [Implemented] Automatic carry-distance and other in-game value calculations :: Very high data/validation cost; feasibility under review.
 - [Implemented] Automatic frame-meter generation :: Requires normalization of cancel timing and related logic; feasibility under review.
-- [Implemented] Combo quality analytics :: Requires a reliable quality metric; high implementation complexity.
-- [Planned] Automatic combo generation :: Very high data/validation cost; feasibility under review.
 - [Planned] Mobile/tablet build :: Requires substantial UI redesign; low near-term priority. (Should technically work on tablets already.)

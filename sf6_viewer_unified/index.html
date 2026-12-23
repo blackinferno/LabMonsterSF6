@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" />
     <link rel="stylesheet" href="assets/css/capcom_unified.css?v=20261216-v114" />
     <link rel="stylesheet" href="assets/css/combo_view.css" />
+    <link rel="stylesheet" href="assets/css/tag-colors.css?v=20261222d" />
     <link rel="stylesheet" href="assets/css/combo_tree.css" />
 </head>
 
@@ -45,6 +46,7 @@
                 <button class="app-tab" data-view-tab="tree" role="tab" aria-selected="false" data-i18n="nav.tree">COMBO
                     TREE</button>
                 <a class="app-tab" href="replay.html" role="tab" aria-selected="false" data-i18n="nav.replay">REPLAY</a>
+                <a class="app-tab" href="training.html" role="tab" aria-selected="false">TRAINING</a>
                 <div class="app-tools">
                     <button type="button" id="appHelpBtn" class="header-help-btn" data-i18n="help.button">HELP</button>
                     <button type="button" id="appInfoBtn" class="header-help-btn" data-i18n="info.button">INFO</button>
@@ -2950,6 +2952,7 @@
                             Tree</button>
                         <button type="button" data-help-target="help-feature-replay"
                             data-i18n="help.group.replay">Replay</button>
+                        <button type="button" data-help-target="help-feature-training" data-i18n="help.group.training">Training</button>
                         <button type="button" data-help-target="help-feature-analysis" data-i18n="help.group.analysis">
                             Analysis (Planned)</button>
                     </nav>
@@ -3155,6 +3158,39 @@
                                 its review back — comments and combo suggestions appear alongside your own.</li>
                         </ul>
                     </section>
+                    <p class="help-view-heading" data-i18n="help.group.training">Training</p>
+                    <section id="help-feature-training" class="help-subcard">
+                        <h3>Overview</h3>
+                        <ul class="help-list-tight">
+                            <li>The TRAINING tab manages combo trials and practice drills you can export into the game with SF6 ModSuite Custom Combo Trials.</li>
+                            <li>Trials are combos to perform. Drills are situations to respond to, such as whiff punishes and interrupts.</li>
+                        </ul>
+                        <h3>Combo trials</h3>
+                        <ul class="help-list-tight">
+                            <li>Tag a combo Combo Trial in the combo list and it appears here automatically. Editing the combo updates the trial; removing the tag removes the trial.</li>
+                            <li>Trials are grouped by difficulty: BEGINNER, INTERMEDIATE, and ADVANCED. Drag a trial into another group, or right-click it, to change its difficulty.</li>
+                            <li>Click the vs chip on a trial to choose the opponent character. Combos marked for Zangief or big characters pick their opponent automatically.</li>
+                            <li>A REC badge means the trial carries data recorded in-game, for exact timing and spacing. Importing a recorded trial that matches an existing Training trial merges into it, keeping your tags, difficulty, and opponent. The recorded data is also kept on the combo in the combo list, so removing the trial and adding it again later restores it.</li>
+                        </ul>
+                        <h3>Drills and drill sets</h3>
+                        <ul class="help-list-tight">
+                            <li>Drills are character-specific: pick the opponent character first, then search and organize that character's drills. Nothing is shown until a character is picked, just like trials.</li>
+                            <li>On the REPLAY page, use the barbell button on a Whiffs row to queue a whiff-punish drill, and on a Gaps row (missed or slow interrupts, shown as the pressure string) to queue an interrupt drill. AI review drill candidates have the same barbell button. Queued drills land in the Parked set.</li>
+                            <li>Group drills into named sets from the right-click menu, or drag them between sets. A set header shows the selected character's count (n/30) and its export button exports only that character's drills in the set, as Character_SetName.json. Selecting drills and exporting exports just those instead.</li>
+                            <li>Deleting a set deletes the drills inside it too (locked drills stay in Parked). Importing a drill file brings its drills in as a set named after the file.</li>
+                        </ul>
+                        <h3>Tags and Satisfied</h3>
+                        <ul class="help-list-tight">
+                            <li>Trial tags are shared with the combo list: change them in either place and both update. Drill tags describe the training situation instead, such as whiff punish, interrupt, oki, or anti-air.</li>
+                            <li>Mark a trial Satisfied with the trophy when you have it down. It stays in your list, just shown as done, and the combo's Practicing / Mastered tag follows.</li>
+                        </ul>
+                        <h3>Exporting to the game</h3>
+                        <ul class="help-list-tight">
+                            <li>Export writes ModSuite trial and drill files. Put them in the ModSuite custom trials folder (reframework/data/SF6_CustomTrials_data) and they appear in-game. If you pick that folder once, exports go there directly.</li>
+                            <li>Import takes trial and drill files or a whole folder, with a preview that marks duplicates and recorded trials that will merge into existing ones.</li>
+                            <li>Trials made from combo notation alone still export; recorded (REC) trials match the original timing and spacing best.</li>
+                        </ul>
+                    </section>
                     <p class="help-view-heading" data-i18n="help.group.analysis">Analysis (Planned)</p>
                     <section id="help-feature-analysis" class="help-subcard">
                         <h3>Report</h3>
@@ -3189,7 +3225,8 @@
                             data-i18n="help.howto.frame_compare">Frame Data Compare</button>
                         <button type="button" data-help-target="help-howto-combo-tree"
                             data-i18n="help.howto.combo_tree">Combo Tree</button><button type="button"
-                            data-help-target="help-howto-replay" data-i18n="help.howto.replay">Replay Review</button>
+                            data-help-target="help-howto-replay" data-i18n="help.howto.replay">Replay Review</button><button type="button"
+                            data-help-target="help-howto-training" data-i18n="help.howto.training">Training</button>
                     </nav>
                     <p class="help-view-heading" data-i18n="help.howto.heading">Function-Based Workflows</p>
                     <section id="help-howto-frame-compare" class="help-subcard">
@@ -3482,6 +3519,33 @@
                                         <b>VIDEO</b> button and entering a link or selecting a local video file.
                                     </li>
                                 </ul>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="help-howto-training" class="help-subcard">
+                        <h3 data-i18n="help.howto.training">Training</h3>
+                        <div class="help-grid">
+                            <div>
+                                <h3 data-i18n="help.common.what_it_does">What It Does</h3>
+                                <ul class="help-list-tight">
+                                    <li>Trials are combos to perform; drills are situations to respond to, such as whiff punishes and interrupts. Collect them, organize them, and export them into the game with SF6 ModSuite.</li>
+                                    <li>Both panels are character-first: trials are picked by your character (and Classic / Modern), drills by the opponent character. Nothing is shown until a character is picked, and search works within that character.</li>
+                                    <li>Trials stay linked to the combo list, drills are grouped into sets, and both can come from the REPLAY page or from imported files.</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 data-i18n="help.common.how_to_do">How To Do It</h3>
+                                <ol class="help-list-tight">
+                                    <li>Tag a combo Combo Trial in the combo list and it appears as a trial automatically. Editing the combo or its tags updates the trial; removing the tag removes the trial.</li>
+                                    <li>On the REPLAY page, use the barbell button: on a combo for a trial, on a Whiffs row for a whiff-punish drill, and on a Gaps row for an interrupt drill. AI review drill candidates work the same way. Queued drills land in the Parked set.</li>
+                                    <li>Open TRAINING and pick your character for trials and the opponent character for drills.</li>
+                                    <li>Set each trial's difficulty by dragging it between BEGINNER / INTERMEDIATE / ADVANCED or from the right-click menu, and click its vs chip to choose the opponent (Zangief and big-character combos pick theirs automatically).</li>
+                                    <li>A REC badge means recorded in-game timing and spacing. Importing a matching recorded trial merges it into your existing trial, and the recorded data is kept on the combo, so removing and re-adding the trial restores it.</li>
+                                    <li>Group drills into sets from the right-click menu or by dragging. A set header count and export follow the selected opponent character (n/30, Character_SetName.json); or select drills and export just those.</li>
+                                    <li>Trial tags sync with the combo list; drill tags describe the situation. Mark a trial Satisfied with the trophy as you master it.</li>
+                                    <li>Select entries and Export, or use a set's export button, then place the files in the ModSuite custom trials folder (reframework/data/SF6_CustomTrials_data). Import brings trial and drill files back in, with a preview for duplicates and merges.</li>
+                                    <li>Deleting a drill set deletes the drills inside it too, except locked drills, which stay in Parked.</li>
+                                </ol>
                             </div>
                         </div>
                     </section>
@@ -4154,6 +4218,8 @@
                             LOG</button>
                         <button type="button" data-info-target="info-replay"
                             data-i18n="info.replay.title">REPLAY</button>
+                        <button type="button" data-info-target="info-training"
+                            data-i18n="info.training.title">TRAINING</button>
                         <button type="button" data-info-target="info-roadmap" data-i18n="info.roadmap.title">FUTURE
                             PLAN</button>
                     </nav>
@@ -4249,6 +4315,13 @@
                             footer; replays older than the Game Ver. badge OBSOLETE — captured values stay exact,
                             frame-data-derived labels may differ after a patch. Replay files stay on your machine;
                             player identifiers are stripped except the short ID used for Buckler profile links.</p>
+                    </section>
+                    <section id="info-training" class="help-subcard">
+                        <h3 data-i18n="info.training.title">TRAINING</h3>
+                        <p>The TRAINING tab collects combo trials (combos to perform) and practice drills (situations to respond to) and exports them for SF6 ModSuite Custom Combo Trials. Both panels are character-first: pick your character for trials, the opponent character for drills, and search within that character.</p>
+                        <p>Trials come from tagging a combo Combo Trial in the combo list, from the barbell button on a REPLAY combo, or from importing trial files. They stay in sync with the combo list, are grouped by difficulty (BEGINNER / INTERMEDIATE / ADVANCED), and carry a vs chip for the opponent character. A REC badge means in-game recorded timing and spacing; matching recorded trials merge into existing ones and the data is kept on the combo, so re-adding the trial restores it. The trophy marks a trial Satisfied.</p>
+                        <p>Drills come from the barbell button on REPLAY Whiffs (whiff punish) and Gaps (interrupt) rows, from AI review drill candidates, or from importing drill files. They land in the Parked set and can be grouped into named sets; a set header count and export follow the selected opponent character, up to 30 drills per file. Deleting a set deletes its drills too, except locked ones, which stay in Parked. Drill tags describe the training situation, separate from combo tags.</p>
+                        <p>Export from TRAINING and place the files in reframework/data/SF6_CustomTrials_data to use them in-game; import brings files or a whole folder back in with a duplicate and merge preview.</p>
                     </section>
                     <section id="info-roadmap" class="help-subcard">
                         <h3 data-i18n="info.roadmap.title">FUTURE PLAN</h3>
@@ -4724,7 +4797,10 @@
         <script src="assets/js/script_unified.js?v=20261217-215000" charset="utf-8" defer></script>
         <script src="assets/js/updater_banner.js?v=20261217-234700" charset="utf-8" defer></script>
         <script src="assets/js/notation_dict.js" charset="utf-8" defer></script>
-        <script src="assets/js/combos.js" charset="utf-8" defer></script>
+        <script src="assets/js/combos-core.js?v=20261222-115200" charset="utf-8" defer></script>
+        <script src="assets/js/combos-calc.js?v=20261222-115000" charset="utf-8" defer></script>
+        <script src="assets/js/combos-ui.js?v=20261222-115200" charset="utf-8" defer></script>
+        <script src="assets/js/combos-tree.js?v=20261222-115000" charset="utf-8" defer></script>
         <script>
             document.addEventListener("DOMContentLoaded", () => {
                 const THEME_STORAGE_KEY = "lm_site_theme";
